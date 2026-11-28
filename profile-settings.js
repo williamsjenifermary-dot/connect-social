@@ -134,7 +134,7 @@ function compressCover(file) {
 
     img.src = imageUrl;
   });
-  
+}
   byId("saveProfile").addEventListener("click", async () => {
     if (!me || !profile) return;
     const button = byId("saveProfile");
