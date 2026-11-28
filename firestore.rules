@@ -39,6 +39,20 @@ match /stories/{storyId} {
     && resource.data.uid == request.auth.uid;
 
   allow update: if false;
+  match /views/{viewerUid} {
+    allow read: if signedIn()
+      && (request.auth.uid == viewerUid
+          || get(/databases/$(database)/documents/stories/$(storyId)).data.uid == request.auth.uid);
+
+    allow create: if signedIn()
+      && request.auth.uid == viewerUid
+      && exists(/databases/$(database)/documents/stories/$(storyId))
+      && get(/databases/$(database)/documents/stories/$(storyId)).data.uid != request.auth.uid
+      && request.resource.data.uid == request.auth.uid
+      && request.resource.data.createdAt is timestamp;
+
+    allow update, delete: if false;
+  }
 }
     match /friendRequests/{requestId} {
       allow read: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
