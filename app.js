@@ -89,7 +89,7 @@ function compressPostImage(file){return new Promise((resolve,reject)=>{if(!file.
 $("#postImage").onchange=async()=>{const file=$("#postImage").files[0];if(!file)return;try{selectedPostImage=await compressPostImage(file);$("#postPreviewImg").src="data:image/jpeg;base64,"+selectedPostImage;show($("#postImagePreview"),true);}catch(err){selectedPostImage="";$("#postImage").value="";alert(err.message);}};
 $("#removePostImage").onclick=()=>{selectedPostImage="";$("#postImage").value="";$("#postPreviewImg").removeAttribute("src");show($("#postImagePreview"),false);};
 $("#postForm").onsubmit=async e=>{e.preventDefault();const text=$("#postText").value.trim();if(!text&&!selectedPostImage){alert("Write something or add a photo before posting.");return;}try{await db.collection("posts").add({uid:me.uid,username:profile.username,displayName:profile.displayName,photoURL:profile.photoURL||"",text,imageData:selectedPostImage,createdAt:serverTime(),likeCount:0});$("#postForm").reset();selectedPostImage="";$("#postPreviewImg").removeAttribute("src");show($("#postImagePreview"),false);}catch(err){alert("Post failed: "+err.message);}};
-function watchPosts(){if(stopPosts)stopPosts();commentStops.forEach(f=>f());commentStops=[];stopPosts=db.collection("posts").orderBy("createdAt","desc").limit(50).onSnapshot(s=>{$("#posts").innerHTML=s.docs.map(d=>{const p=d.data();return '<article class="post card"><div class="post-head">'+avatar(p.photoURL,p.displayName)+'<div><b>'+esc(p.displayName||p.username)+'</b><small>@'+esc(p.username||"")+'</small></div></div><p>'+esc(p.text)+'</p>'+(p.imageData?'<img class="post-image" src="data:image/jpeg;base64,'+esc(p.imageData)+'" alt="Post photo" loading="lazy">':'')+'<div class="post-actions"><button data-action="like" data-id="'+d.id+'">♥ Like ('+(p.likeCount||0)+')</button><button data-action="comment" data-id="'+d.id+'">💬 Comment</button></div><div id="comments-'+d.id+'" class="comments"></div><form class="comment-form" data-post="'+d.id+'"><input name="comment" maxlength="300" placeholder="Write a comment…" required><button class="secondary">Send</button></form></article>';}).join("")||'<p class="muted">No posts yet. Be the first to share something!</p>';s.docs.forEach(d=>{const stop=d.ref.collection("comments").orderBy("createdAt","asc").limit(20).onSnapshot(cs=>{const box=$("#comments-"+d.id);if(box)box.innerHTML=cs.docs.map(c=>{const x=c.data();return '<p class="comment"><b>'+esc(x.displayName)+':</b> '+esc(x.text)+'</p>';}).join("");});commentStops.push(stop);});});}
+function watchPosts(){if(stopPosts)stopPosts();commentStops.forEach(f=>f());commentStops=[];stopPosts=db.collection("posts").orderBy("createdAt","desc").limit(50).onSnapshot(s=>{$("#posts").innerHTML=s.docs.map(d=>{const p=d.data();return '<article id="post-'+d.id+'" class="post card"><div class="post-head">'+avatar(p.photoURL,p.displayName)+'<div><b>'+esc(p.displayName||p.username)+'</b><small>@'+esc(p.username||"")+'</small></div></div><p>'+esc(p.text)+'</p>'+(p.imageData?'<img class="post-image" src="data:image/jpeg;base64,'+esc(p.imageData)+'" alt="Post photo" loading="lazy">':'')+'<div class="post-actions"><button data-action="like" data-id="'+d.id+'">♥ Like ('+(p.likeCount||0)+')</button><button data-action="comment" data-id="'+d.id+'">💬 Comment</button></div><div id="comments-'+d.id+'" class="comments"></div><form class="comment-form" data-post="'+d.id+'"><input name="comment" maxlength="300" placeholder="Write a comment…" required><button class="secondary">Send</button></form></article>';}).join("")||'<p class="muted">No posts yet. Be the first to share something!</p>';s.docs.forEach(d=>{const stop=d.ref.collection("comments").orderBy("createdAt","asc").limit(20).onSnapshot(cs=>{const box=$("#comments-"+d.id);if(box)box.innerHTML=cs.docs.map(c=>{const x=c.data();return '<p class="comment"><b>'+esc(x.displayName)+':</b> '+esc(x.text)+'</p>';}).join("");});commentStops.push(stop);});});}
 let stopStories=null;
 
 function watchStories(){
@@ -153,8 +153,8 @@ $("#closeStory").onclick=()=>{
   show($("#storyViewer"),false);
   $("#viewStoryImage").removeAttribute("src");
 };
-$("#posts").onclick=async e=>{const b=e.target.closest("button[data-action]");if(!b)return;const id=b.dataset.id;if(b.dataset.action==="like"){const ref=db.collection("posts").doc(id),like=ref.collection("likes").doc(me.uid);let added=false;await db.runTransaction(async t=>{const s=await t.get(like);if(s.exists){t.delete(like);t.update(ref,{likeCount:firebase.firestore.FieldValue.increment(-1)});}else{t.set(like,{uid:me.uid,createdAt:serverTime()});t.update(ref,{likeCount:firebase.firestore.FieldValue.increment(1)});added=true;}});if(added){const post=await ref.get(),owner=post.data();if(owner&&owner.uid!==me.uid)await notify(owner.uid,"like",profile.displayName+" liked your post.",profile.displayName,{text:owner.text||"",hasPhoto:!!owner.imageData});}}else{const input=$("#comments-"+id);input.scrollIntoView({behavior:"smooth",block:"center"});}};
-$("#posts").onsubmit=async e=>{if(!e.target.matches(".comment-form"))return;e.preventDefault();const id=e.target.dataset.post,text=e.target.comment.value.trim();if(!text)return;const postRef=db.collection("posts").doc(id);await postRef.collection("comments").add({uid:me.uid,displayName:profile.displayName,text,createdAt:serverTime()});const postSnap=await postRef.get(),postData=postSnap.data();if(postData&&postData.uid!==me.uid)await notify(postData.uid,"comment",profile.displayName+" commented on your post.",profile.displayName,{text:postData.text||"",hasPhoto:!!postData.imageData});e.target.reset();};
+$("#posts").onclick=async e=>{const b=e.target.closest("button[data-action]");if(!b)return;const id=b.dataset.id;if(b.dataset.action==="like"){const ref=db.collection("posts").doc(id),like=ref.collection("likes").doc(me.uid);let added=false;await db.runTransaction(async t=>{const s=await t.get(like);if(s.exists){t.delete(like);t.update(ref,{likeCount:firebase.firestore.FieldValue.increment(-1)});}else{t.set(like,{uid:me.uid,createdAt:serverTime()});t.update(ref,{likeCount:firebase.firestore.FieldValue.increment(1)});added=true;}});if(added){const post=await ref.get(),owner=post.data();if(owner&&owner.uid!==me.uid)await notify(owner.uid,"like",profile.displayName+" liked your post.",profile.displayName,{text:owner.text||"",hasPhoto:!!owner.imageData},{postId:id});}
+$("#posts").onsubmit=async e=>{if(!e.target.matches(".comment-form"))return;e.preventDefault();const id=e.target.dataset.post,text=e.target.comment.value.trim();if(!text)return;const postRef=db.collection("posts").doc(id);await postRef.collection("comments").add({uid:me.uid,displayName:profile.displayName,text,createdAt:serverTime()});const postSnap=await postRef.get(),postData=postSnap.data();if(postData&&postData.uid!==me.uid)await notify(postData.uid,"comment",profile.displayName+" commented on your post.",profile.displayName,{text:postData.text||"",hasPhoto:!!postData.imageData},{postId:id});
 async function loadComments(){/* Comments are loaded lazily when a post is opened; comment submissions are stored in Firestore. */}
 $("#userSearch").oninput=()=>{const q=cleanName($("#userSearch").value);if(stopSearch)stopSearch();if(q.length<2){$("#searchResults").innerHTML='<p class="muted">Type at least 2 characters.</p>';return;}stopSearch=db.collection("users").orderBy("usernameLower").startAt(q).endAt(q+"\uf8ff").limit(15).onSnapshot(s=>{$("#searchResults").innerHTML=s.docs.filter(d=>d.id!==me.uid).map(d=>personCard(d.data(),"request","Add friend")).join("")||'<p>No matching users found.</p>';});};
 $("#searchResults").onclick=async e=>{const b=e.target.closest("button[data-action=request]");if(!b)return;const target=b.dataset.uid;try{const existing=await db.collection("friendRequests").where("from","==",me.uid).where("to","==",target).get();if(!existing.empty){alert("Request already sent.");return;}await db.collection("friendRequests").add({from:me.uid,to:target,fromName:profile.displayName,createdAt:serverTime(),status:"pending"});await notify(target,"friend_request",profile.displayName+" sent you a friend request.",profile.displayName);b.textContent="Request sent";b.disabled=true;}catch(err){alert(err.message);}};
@@ -213,7 +213,7 @@ function watchNotifications(){
         const n=d.data();
         const preview=n.postPreview||"";
 
-        return '<div class="notice '+(n.read?"read":"unread")+'" data-id="'+d.id+'">'+
+        return '<div class="notice '+(n.read?"read":"unread")+'" data-id="'+d.id+'" data-type="'+esc(n.type||"")+'" data-post-id="'+esc(n.postId||"")+'" data-from="'+esc(n.from||"")+'">'+
           esc(n.text)+' <small>'+(n.read?"Read":"• New")+'</small>'+
           (preview||n.hasPhoto?
             '<div class="notice-preview">'+
@@ -229,7 +229,41 @@ function watchNotifications(){
         '<p class="muted">Could not load notifications: '+esc(err.message)+'</p>';
     });
 }
-$("#notifications").onclick=async e=>{const row=e.target.closest(".notice[data-id]");if(row)await db.collection("notifications").doc(row.dataset.id).update({read:true});};
+$("#notifications").onclick=async e=>{
+  const row=e.target.closest(".notice[data-id]");
+  if(!row)return;
+
+  try{
+    await db.collection("notifications").doc(row.dataset.id).update({read:true});
+
+    if(row.dataset.type==="like"||row.dataset.type==="comment"){
+      setPage("feed");
+      const post=document.getElementById("post-"+row.dataset.postId);
+      if(post)post.scrollIntoView({behavior:"smooth",block:"center"});
+    }
+
+    else if(row.dataset.type==="message"){
+      const uid=row.dataset.from;
+      if(!uid)return;
+      const s=await db.collection("users").doc(uid).get();
+      if(!s.exists)return;
+      activeFriend={...s.data(),uid};
+      $("#chatName").textContent=activeFriend.displayName||activeFriend.username;
+      $("#chatStatus").textContent=activeFriend.online?"● Online":"○ Offline";
+      setPage("chats");
+      await db.collection("chats").doc(chatId(me.uid,uid))
+        .set({members:[me.uid,uid]},{merge:true});
+      watchMessages();
+      watchTyping();
+    }
+
+    else if(row.dataset.type==="friend_request"||row.dataset.type==="friend_accepted"){
+      setPage("friends");
+    }
+  }catch(err){
+    alert("Could not open notification: "+err.message);
+  }
+};
 $("#markAllRead").onclick=async()=>{const snap=await db.collection("notifications").where("to","==",me.uid).where("read","==",false).limit(30).get();if(snap.empty)return;const batch=db.batch();snap.docs.forEach(d=>batch.update(d.ref,{read:true}));await batch.commit();};
 async function presence(online){if(!me)return;await db.collection("users").doc(me.uid).set({online,lastSeen:serverTime()},{merge:true});}
 auth.onAuthStateChanged(async u=>{me=u;if(!u){show($("#authView"),true);show($("#homeView"),false);[stopPosts,stopMessages,stopRequests,stopFriends,stopNotifications,stopSearch].forEach(f=>f&&f());return;}try{await loadProfile();show($("#authView"),false);show($("#homeView"),true);setPage("feed");watchPosts();watchStories();watchRequests();watchFriends();watchNotifications();await presence(true);window.addEventListener("beforeunload",()=>presence(false));}catch(e){console.error(e);alert("Connect could not load your profile. Check Firebase setup and security rules: "+e.message);}});
