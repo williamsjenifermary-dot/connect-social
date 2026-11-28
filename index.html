@@ -40,6 +40,11 @@
       <input id="storyImage" type="file" accept="image/*" hidden>
     </label>
     <div id="storiesList" class="stories-list"></div>
+    <div id="storyViewer" class="story-viewer hidden">
+  <button id="closeStory" type="button">✕</button>
+  <img id="viewStoryImage" alt="Story photo">
+  <h3 id="viewStoryName"></h3>
+    </div>
   </div>
 </div><div class="card composer"><h2>What's happening?</h2><form id="postForm"><textarea id="postText" maxlength="500" placeholder="Share something with your friends..."></textarea><div class="post-tools"><label class="photo-picker" for="postImage">📷 Add photo</label><input id="postImage" type="file" accept="image/*" hidden><button class="primary" type="submit">Post</button></div><div id="postImagePreview" class="image-preview hidden"><img id="postPreviewImg" alt="Selected photo preview"><button type="button" id="removePostImage" class="secondary">Remove photo</button></div></form></div><div id="posts"></div></div>
 <div id="searchPage" class="page hidden"><div class="card"><h2>Find people</h2><input id="userSearch" placeholder="Search usernames..."><div id="searchResults"></div></div></div>
