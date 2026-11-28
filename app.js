@@ -198,7 +198,37 @@ $("#messageInput").addEventListener("input",()=>{if(!activeFriend)return;setMyTy
 $("#messageInput").addEventListener("blur",()=>{if(typingTimer)clearTimeout(typingTimer);setMyTyping(false);});
 function watchMessages(){if(stopMessages)stopMessages();if(!activeFriend)return;const id=chatId(me.uid,activeFriend.uid);stopMessages=db.collection("chats").doc(id).collection("messages").orderBy("createdAt","asc").limit(100).onSnapshot(s=>{const unread=s.docs.filter(d=>{const m=d.data();return m.uid!==me.uid&&m.readBy!==me.uid;});unread.forEach(d=>d.ref.update({readBy:me.uid,readAt:serverTime()}).catch(err=>console.warn("Could not mark message as read:",err)));$("#messages").innerHTML=s.docs.map(d=>{const m=d.data(),mine=m.uid===me.uid;const receipt=mine?'<small class="message-receipt">'+(m.readBy===activeFriend.uid?'✓✓ Seen':'✓ Sent')+'</small>':'';return '<div class="bubble '+(mine?'mine':'')+'"><b>'+esc(m.displayName)+':</b> '+esc(m.text)+receipt+'</div>';}).join("");$("#messages").scrollTop=$("#messages").scrollHeight;});}
 $("#messageForm").onsubmit=async e=>{e.preventDefault();if(!activeFriend){alert("Choose a friend first.");return;}const text=$("#messageInput").value.trim();if(!text)return;if(typingTimer)clearTimeout(typingTimer);await setMyTyping(false);const id=chatId(me.uid,activeFriend.uid);try{await db.collection("chats").doc(id).set({members:[me.uid,activeFriend.uid],updatedAt:serverTime()},{merge:true});await db.collection("chats").doc(id).collection("messages").add({uid:me.uid,displayName:profile.displayName,text,createdAt:serverTime()});await notify(activeFriend.uid,"message","New message from "+profile.displayName,profile.displayName);$("#messageForm").reset();}catch(err){alert("Message failed: "+err.message);}};
-function watchNotifications(){if(stopNotifications)stopNotifications();stopNotifications=db.collection("notifications").where("to","==",me.uid).orderBy("createdAt","desc").limit(30).onSnapshot(s=>{const unread=s.docs.filter(d=>!d.data().read).length;$("#notificationBadge").textContent=unread?String(unread):"";$("#notifications").innerHTML=s.docs.map(d=>{const n=d.data();const preview=n.postPreview||"";return '<div class="notice '+(n.read?"read":"unread")+'" data-id="'+d.id+'">'+esc(n.text)+' <small>'+(n.read?"Read":"• New")+'</small>'+(preview||n.hasPhoto?'<div class="notice-preview">'+(preview?esc(preview):"")+(n.hasPhoto?'<span class="notice-photo-label">📷 Includes a photo</span>':"")+'</div>':"")+'</div>';}).join("")||'<p class="muted">No notifications yet.</p>';});}
+function watchNotifications(){
+  if(stopNotifications)stopNotifications();
+
+  stopNotifications=db.collection("notifications")
+    .where("to","==",me.uid)
+    .orderBy("createdAt","desc")
+    .limit(30)
+    .onSnapshot(s=>{
+      const unread=s.docs.filter(d=>!d.data().read).length;
+      $("#notificationBadge").textContent=unread?String(unread):"";
+
+      $("#notifications").innerHTML=s.docs.map(d=>{
+        const n=d.data();
+        const preview=n.postPreview||"";
+
+        return '<div class="notice '+(n.read?"read":"unread")+'" data-id="'+d.id+'">'+
+          esc(n.text)+' <small>'+(n.read?"Read":"• New")+'</small>'+
+          (preview||n.hasPhoto?
+            '<div class="notice-preview">'+
+            (preview?esc(preview):"")+
+            (n.hasPhoto?'<span class="notice-photo-label">📷 Includes a photo</span>':"")+
+            '</div>':"")+
+          '</div>';
+      }).join("")||'<p class="muted">No notifications yet.</p>';
+
+    },err=>{
+      console.error("Notifications error:",err);
+      $("#notifications").innerHTML=
+        '<p class="muted">Could not load notifications: '+esc(err.message)+'</p>';
+    });
+}
 $("#notifications").onclick=async e=>{const row=e.target.closest(".notice[data-id]");if(row)await db.collection("notifications").doc(row.dataset.id).update({read:true});};
 $("#markAllRead").onclick=async()=>{const snap=await db.collection("notifications").where("to","==",me.uid).where("read","==",false).limit(30).get();if(snap.empty)return;const batch=db.batch();snap.docs.forEach(d=>batch.update(d.ref,{read:true}));await batch.commit();};
 async function presence(online){if(!me)return;await db.collection("users").doc(me.uid).set({online,lastSeen:serverTime()},{merge:true});}
