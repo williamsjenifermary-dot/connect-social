@@ -176,3 +176,72 @@ body.dark .tab.active{background:#26354b;color:#bfdbfe}
 
 /* Live typing indicator */
 .typing-indicator{font-size:12px;color:var(--brand);font-weight:700;align-self:center;white-space:nowrap}
+/* Stories section */
+.stories-section {
+  margin-bottom: 16px;
+}
+
+.stories-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  overflow-x: auto;
+  padding: 10px 0;
+}
+
+.story-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 65px;
+  cursor: pointer;
+}
+
+.story-add span {
+  width: 58px;
+  height: 58px;
+  border: 2px dashed #2563eb;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #2563eb;
+  font-size: 30px;
+}
+
+.story-add small {
+  font-size: 12px;
+}
+
+.stories-list {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.story-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 65px;
+  cursor: pointer;
+}
+
+.story-avatar {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #2563eb;
+  padding: 2px;
+}
+
+.story-name {
+  font-size: 12px;
+  max-width: 70px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
