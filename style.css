@@ -245,3 +245,44 @@ body.dark .tab.active{background:#26354b;color:#bfdbfe}
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Story viewer */
+.story-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #111;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.story-viewer.hidden {
+  display: none;
+}
+
+.story-viewer img {
+  max-width: 100%;
+  max-height: 75vh;
+  object-fit: contain;
+  border-radius: 12px;
+}
+
+.story-viewer h3 {
+  color: white;
+  margin-top: 15px;
+}
+
+#closeStory {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background: white;
+  color: black;
+  border: none;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  font-size: 20px;
+}
