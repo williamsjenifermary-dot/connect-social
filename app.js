@@ -153,7 +153,50 @@ $("#closeStory").onclick=()=>{
   show($("#storyViewer"),false);
   $("#viewStoryImage").removeAttribute("src");
  };
-$("#posts").onclick=async e=>{const b=e.target.closest("button[data-action]");if(!b)return;const id=b.dataset.id;if(b.dataset.action==="delete"){if(!confirm("Delete this post?"))return;const ref=db.collection("posts").doc(id),snap=await ref.get();if(!snap.exists||snap.data().uid!==me.uid){alert("You can only delete your own posts.");return;}await ref.delete();}else if(b.dataset.action==="like"){{const ref=db.collection("posts").doc(id),like=ref.collection("likes").doc(me.uid);let added=false;await db.runTransaction(async t=>{const s=await t.get(like);if(s.exists){t.delete(like);t.update(ref,{likeCount:firebase.firestore.FieldValue.increment(-1)});}else{t.set(like,{uid:me.uid,createdAt:serverTime()});t.update(ref,{likeCount:firebase.firestore.FieldValue.increment(1)});added=true;}});if(added){const post=await ref.get(),owner=post.data();if(owner&&owner.uid!==me.uid)await notify(owner.uid,"like",profile.displayName+" liked your post.",profile.displayName,{text:owner.text||"",hasPhoto:!!owner.imageData});}}else{const input=$("#comments-"+id);input.scrollIntoView({behavior:"smooth",block:"center"});}};
+
+$("#posts").onclick=async e=>{
+  const b=e.target.closest("button[data-action]");
+  if(!b)return;
+  const id=b.dataset.id;
+
+  if(b.dataset.action==="delete"){
+    if(!confirm("Delete this post?"))return;
+    const ref=db.collection("posts").doc(id);
+    const snap=await ref.get();
+    if(!snap.exists||snap.data().uid!==me.uid){
+      alert("You can only delete your own posts.");
+      return;
+    }
+    await ref.delete();
+  }else if(b.dataset.action==="like"){
+    const ref=db.collection("posts").doc(id);
+    const like=ref.collection("likes").doc(me.uid);
+    let added=false;
+
+    await db.runTransaction(async t=>{
+      const s=await t.get(like);
+      if(s.exists){
+        t.delete(like);
+        t.update(ref,{likeCount:firebase.firestore.FieldValue.increment(-1)});
+      }else{
+        t.set(like,{uid:me.uid,createdAt:serverTime()});
+        t.update(ref,{likeCount:firebase.firestore.FieldValue.increment(1)});
+        added=true;
+      }
+    });
+
+    if(added){
+      const post=await ref.get(),owner=post.data();
+      if(owner&&owner.uid!==me.uid){
+        await notify(owner.uid,"like",profile.displayName+" liked your post.",profile.displayName,{text:owner.text||"",hasPhoto:!!owner.imageData});
+      }
+    }
+  }else{
+    const input=$("#comments-"+id);
+    input.scrollIntoView({behavior:"smooth",block:"center"});
+  }
+};
+
 $("#posts").onsubmit=async e=>{if(!e.target.matches(".comment-form"))return;e.preventDefault();const id=e.target.dataset.post,text=e.target.comment.value.trim();if(!text)return;const postRef=db.collection("posts").doc(id);await postRef.collection("comments").add({uid:me.uid,displayName:profile.displayName,text,createdAt:serverTime()});const postSnap=await postRef.get(),postData=postSnap.data();if(postData&&postData.uid!==me.uid)await notify(postData.uid,"comment",profile.displayName+" commented on your post.",profile.displayName,{text:postData.text||"",hasPhoto:!!postData.imageData});e.target.reset();};
  async function loadComments(){/* Comments are loaded lazily when a post is opened; comment submissions are stored in Firestore. */}
 $("#userSearch").oninput=()=>{const q=cleanName($("#userSearch").value);if(stopSearch)stopSearch();if(q.length<2){$("#searchResults").innerHTML='<p class="muted">Type at least 2 characters.</p>';return;}stopSearch=db.collection("users").orderBy("usernameLower").startAt(q).endAt(q+"\uf8ff").limit(15).onSnapshot(s=>{$("#searchResults").innerHTML=s.docs.filter(d=>d.id!==me.uid).map(d=>personCard(d.data(),"request","Add friend")).join("")||'<p>No matching users found.</p>';});};
