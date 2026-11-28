@@ -156,6 +156,28 @@ body.dark .tab.active{background:#26354b;color:#bfdbfe}
 .profile-panel>p.muted{margin-bottom:18px}
 .profile-edit-avatar{display:flex;align-items:center;gap:16px;margin:18px 0}
 .profile-edit-avatar .avatar.large{margin:0}
+.cover-photo-editor {
+  margin: 18px 0;
+}
+
+.cover-photo-preview {
+  height: 150px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px dashed var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.cover-photo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 .avatar-upload{display:inline-block!important;margin:0!important;padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);color:var(--brand);cursor:pointer}
 .avatar-upload input{display:none}
 .field-help{font-size:12px;color:var(--muted);margin:5px 0 14px}
