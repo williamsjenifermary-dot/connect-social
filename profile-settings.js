@@ -131,6 +131,7 @@ if (!response.ok) {
 }
 
 photoURL = result.secure_url;
+      }
 
       message("profileSaveMessage", "Saving your profile details…");
       await db.collection("users").doc(me.uid).set({
