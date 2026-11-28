@@ -25,6 +25,12 @@
 
   function updatePreview() {
     if (!profile) return;
+       const coverPreview = byId("coverPhotoPreview");
+    if (coverPreview) {
+      coverPreview.innerHTML = profile.coverPhotoURL
+        ? '<img src="' + esc(profile.coverPhotoURL) + '" alt="Cover photo">'
+        : "No cover photo selected";
+    } 
     const username = (byId("profileUsername").value || profile.username || "").trim();
     const displayName = (byId("displayName").value || profile.displayName || username).trim();
     const bio = byId("bioInput").value || profile.bio || "";
