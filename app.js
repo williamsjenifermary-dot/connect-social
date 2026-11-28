@@ -125,7 +125,8 @@ function watchStories(){
   if(!item)return;
 
   try{
-    const snap=await db.collection("stories").doc(item.dataset.storyId).get();
+    const ref=db.collection("stories").doc(item.dataset.storyId);
+    const snap=await ref.get();
 
     if(!snap.exists){
       alert("This story is no longer available.");
@@ -138,6 +139,18 @@ function watchStories(){
        story.createdAt.toMillis() <= Date.now()-24*60*60*1000){
       alert("This story has expired.");
       return;
+    }
+
+    if(story.uid!==me.uid){
+      const viewRef=ref.collection("views").doc(me.uid);
+      const viewSnap=await viewRef.get();
+
+      if(!viewSnap.exists){
+        await viewRef.set({
+          uid:me.uid,
+          createdAt:serverTime()
+        });
+      }
     }
 
     $("#viewStoryImage").src="data:image/jpeg;base64,"+story.imageData;
