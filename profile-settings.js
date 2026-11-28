@@ -49,6 +49,7 @@
     if (!file.type.startsWith("image/") || file.size > 3 * 1024 * 1024) {
       message("profileSaveMessage", "Choose an image under 3 MB.");
       byId("avatarInput").value = "";
+      byId("coverPhotoInput").value = "";
       return;
     }
     const reader = new FileReader();
@@ -58,7 +59,23 @@
     };
     reader.readAsDataURL(file);
   });
+byId("coverPhotoInput").addEventListener("change", () => {
+  const file = byId("coverPhotoInput").files[0];
+  if (!file) return;
 
+  if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) {
+    message("profileSaveMessage", "Choose a cover photo under 5 MB.");
+    byId("coverPhotoInput").value = "";
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    byId("coverPhotoPreview").innerHTML =
+      '<img src="' + reader.result + '" alt="Cover photo">';
+  };
+  reader.readAsDataURL(file);
+});
   function compressAvatar(file) {
     return new Promise((resolve, reject) => {
       if (!file.type.startsWith("image/") || file.size > 3 * 1024 * 1024) {
@@ -86,7 +103,38 @@
       img.src = imageUrl;
     });
   }
+function compressCover(file) {
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) {
+      reject(new Error("Choose a cover photo under 5 MB."));
+      return;
+    }
 
+    const imageUrl = URL.createObjectURL(file);
+    const img = new Image();
+
+    img.onload = () => {
+      const scale = Math.min(1, 1200 / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(imageUrl);
+
+      canvas.toBlob(blob => {
+        if (blob) resolve(blob);
+        else reject(new Error("Could not prepare the cover photo."));
+      }, "image/jpeg", 0.8);
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(imageUrl);
+      reject(new Error("Could not open that cover photo."));
+    };
+
+    img.src = imageUrl;
+  });
+        }
   byId("saveProfile").addEventListener("click", async () => {
     if (!me || !profile) return;
     const button = byId("saveProfile");
@@ -106,6 +154,7 @@
       }
 
       let photoURL = profile.photoURL || "";
+      let coverPhotoURL = profile.coverPhotoURL || "";
       const file = byId("avatarInput").files[0];
       if (file) {
         message("profileSaveMessage", "Preparing your profile picture…");
@@ -132,7 +181,34 @@ if (!response.ok) {
 
 photoURL = result.secure_url;
       }
+const coverFile = byId("coverPhotoInput").files[0];
 
+if (coverFile) {
+  message("profileSaveMessage", "Preparing your cover photo…");
+  const compressedCover = await compressCover(coverFile);
+
+  const coverFormData = new FormData();
+  coverFormData.append("file", compressedCover);
+  coverFormData.append("upload_preset", "connect_social_profiles");
+
+  message("profileSaveMessage", "Uploading cover photo…");
+
+  const coverResponse = await fetch(
+    "https://api.cloudinary.com/v1_1/tyrhv2pu/image/upload",
+    {
+      method: "POST",
+      body: coverFormData
+    }
+  );
+
+  const coverResult = await coverResponse.json();
+
+  if (!coverResponse.ok) {
+    throw new Error(coverResult.error?.message || "Cover photo upload failed.");
+  }
+
+  coverPhotoURL = coverResult.secure_url;
+}
       message("profileSaveMessage", "Saving your profile details…");
       await db.collection("users").doc(me.uid).set({
         username,
@@ -140,11 +216,12 @@ photoURL = result.secure_url;
         displayName,
         bio,
         photoURL
+        coverPhotoURL
       }, { merge: true });
 
       message("profileSaveMessage", "Updating your account…");
       await me.updateProfile({ displayName });
-      profile = { ...profile, username, displayName, bio, photoURL };
+      profile = { ...profile, username, displayName, bio, photoURL, coverPhotoURL };
       byId("avatarInput").value = "";
       renderProfile();
       message("profileSaveMessage", "Your profile has been saved.");
