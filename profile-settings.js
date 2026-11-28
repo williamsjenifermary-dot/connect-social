@@ -215,7 +215,7 @@ if (coverFile) {
         usernameLower: username,
         displayName,
         bio,
-        photoURL
+        photoURL,
         coverPhotoURL
       }, { merge: true });
 
