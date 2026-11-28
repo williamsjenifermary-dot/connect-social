@@ -26,6 +26,20 @@ service cloud.firestore {
         allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
       }
     }
+match /stories/{storyId} {
+  allow read: if signedIn();
+
+  allow create: if signedIn()
+    && request.resource.data.uid == request.auth.uid
+    && request.resource.data.imageData is string
+    && request.resource.data.imageData.size() <= 500000
+    && request.resource.data.createdAt is timestamp;
+
+  allow delete: if signedIn()
+    && resource.data.uid == request.auth.uid;
+
+  allow update: if false;
+}
     match /friendRequests/{requestId} {
       allow read: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
       allow create: if signedIn() && request.resource.data.from == request.auth.uid && request.resource.data.status == 'pending';
