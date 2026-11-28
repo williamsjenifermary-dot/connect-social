@@ -64,11 +64,63 @@ if(localStorage.getItem("connectDark")==="1"){$("body").classList.add("dark");$(
 async function loadProfile(){const ref=db.collection("users").doc(me.uid);const snap=await ref.get();const fallback=cleanName(pendingSignupUsername)||cleanName((me.email||"").split("@")[0])||cleanName((me.phoneNumber||"").replace(/\D/g,"").slice(-8))||"member"+String(me.uid).slice(0,6);profile=snap.exists?snap.data():{uid:me.uid,username:fallback,displayName:me.displayName||fallback,bio:"",photoURL:""};await ref.set({uid:me.uid,username:profile.username||fallback,usernameLower:(profile.username||fallback).toLowerCase(),displayName:profile.displayName||me.displayName||fallback,online:true,lastSeen:serverTime()},{merge:true});renderProfile();}
 function renderProfile(){const name=profile.displayName||profile.username;$("#currentUser").textContent=name;const profileName=$("#profileName");if(profileName)profileName.textContent=name;const profileBio=$("#profileBio");if(profileBio)profileBio.textContent=profile.bio||"No bio yet.";$("#profileAvatar").innerHTML=profile.photoURL?'<img src="'+esc(profile.photoURL)+'" alt="Profile picture">':esc(initials(name));$("#displayName").value=profile.displayName||"";$("#bioInput").value=profile.bio||"";}
 // Profile settings save is handled by profile-settings.js.
-function compressPostImage(file){return new Promise((resolve,reject)=>{if(!file.type.startsWith("image/"))return reject(new Error("Choose an image file."));if(file.size>10*1024*1024)return reject(new Error("Choose a photo smaller than 10 MB."));const reader=new FileReader();reader.onerror=()=>reject(new Error("Could not read that photo."));reader.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error("That photo could not be opened."));img.onload=()=>{const scale=Math.min(1,1000/Math.max(img.width,img.height));const canvas=document.createElement("canvas");canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);let quality=.72,data=canvas.toDataURL("image/jpeg",quality).split(",")[1];while(data.length>500000&&quality>.4){quality-=.08;data=canvas.toDataURL("image/jpeg",quality).split(",")[1];}if(data.length>500000)return reject(new Error("This photo is too large after compression. Try another photo."));resolve(data);};img.src=reader.result;};reader.readAsDataURL(file);});}
+function compressPostImage(file){return new Promise((resolve,reject)=>{if(!file.type.startsWith("image/"))return reject(new Error("Choose an image file."));if(file.size>10*1024*1024)return reject(new Error("Choose a photo smaller than 10 MB."));const reader=new FileReader();reader.onerror=()=>reject(new Error("Could not read that photo."));reader.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error("That photo could not be opened."));img.onload=()=>{const scale=Math.min(1,1000/Math.max(img.width,img.height));const canvas=document.createElement("canvas");canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);let quality=.72,data=canvas.toDataURL("image/jpeg",quality).split(",")[1];while(data.length>500000&&quality>.4){quality-=.08;data=canvas.toDataURL("image/jpeg",quality).split(",")[1];}if(data.length>500000)return reject(new Error("This photo is too large after compression. Try another photo."));resolve(data);};img.src=reader.result;};reader.readAsDataURL(file);});}$("#storyImage").onchange=async()=>{
+  const file=$("#storyImage").files[0];
+  if(!file)return;
+
+  try{
+    const imageData=await compressPostImage(file);
+
+    await db.collection("stories").add({
+      uid:me.uid,
+      username:profile.username,
+      displayName:profile.displayName,
+      photoURL:profile.photoURL||"",
+      imageData,
+      createdAt:serverTime()
+    });
+
+    alert("Story uploaded successfully!");
+    $("#storyImage").value="";
+  }catch(err){
+    alert("Story upload failed: "+err.message);
+  }
+};
 $("#postImage").onchange=async()=>{const file=$("#postImage").files[0];if(!file)return;try{selectedPostImage=await compressPostImage(file);$("#postPreviewImg").src="data:image/jpeg;base64,"+selectedPostImage;show($("#postImagePreview"),true);}catch(err){selectedPostImage="";$("#postImage").value="";alert(err.message);}};
 $("#removePostImage").onclick=()=>{selectedPostImage="";$("#postImage").value="";$("#postPreviewImg").removeAttribute("src");show($("#postImagePreview"),false);};
 $("#postForm").onsubmit=async e=>{e.preventDefault();const text=$("#postText").value.trim();if(!text&&!selectedPostImage){alert("Write something or add a photo before posting.");return;}try{await db.collection("posts").add({uid:me.uid,username:profile.username,displayName:profile.displayName,photoURL:profile.photoURL||"",text,imageData:selectedPostImage,createdAt:serverTime(),likeCount:0});$("#postForm").reset();selectedPostImage="";$("#postPreviewImg").removeAttribute("src");show($("#postImagePreview"),false);}catch(err){alert("Post failed: "+err.message);}};
 function watchPosts(){if(stopPosts)stopPosts();commentStops.forEach(f=>f());commentStops=[];stopPosts=db.collection("posts").orderBy("createdAt","desc").limit(50).onSnapshot(s=>{$("#posts").innerHTML=s.docs.map(d=>{const p=d.data();return '<article class="post card"><div class="post-head">'+avatar(p.photoURL,p.displayName)+'<div><b>'+esc(p.displayName||p.username)+'</b><small>@'+esc(p.username||"")+'</small></div></div><p>'+esc(p.text)+'</p>'+(p.imageData?'<img class="post-image" src="data:image/jpeg;base64,'+esc(p.imageData)+'" alt="Post photo" loading="lazy">':'')+'<div class="post-actions"><button data-action="like" data-id="'+d.id+'">♥ Like ('+(p.likeCount||0)+')</button><button data-action="comment" data-id="'+d.id+'">💬 Comment</button></div><div id="comments-'+d.id+'" class="comments"></div><form class="comment-form" data-post="'+d.id+'"><input name="comment" maxlength="300" placeholder="Write a comment…" required><button class="secondary">Send</button></form></article>';}).join("")||'<p class="muted">No posts yet. Be the first to share something!</p>';s.docs.forEach(d=>{const stop=d.ref.collection("comments").orderBy("createdAt","asc").limit(20).onSnapshot(cs=>{const box=$("#comments-"+d.id);if(box)box.innerHTML=cs.docs.map(c=>{const x=c.data();return '<p class="comment"><b>'+esc(x.displayName)+':</b> '+esc(x.text)+'</p>';}).join("");});commentStops.push(stop);});});}
+let stopStories=null;
+
+function watchStories(){
+  if(stopStories)stopStories();
+
+  stopStories=db.collection("stories")
+    .orderBy("createdAt","desc")
+    .limit(100)
+    .onSnapshot(s=>{
+      const now=Date.now();
+
+      const stories=s.docs.filter(d=>{
+        const p=d.data();
+        return p.createdAt &&
+          p.createdAt.toMillis() > now-24*60*60*1000;
+      });
+
+      $("#storiesList").innerHTML=stories.map(d=>{
+        const p=d.data();
+
+        return `
+          <div class="story-item" data-story-id="${d.id}">
+            <img class="story-avatar"
+              src="data:image/jpeg;base64,${p.imageData}"
+              alt="Story">
+            <span class="story-name">${esc(p.displayName||p.username)}</span>
+          </div>
+        `;
+      }).join("");
+    });
+}
 $("#posts").onclick=async e=>{const b=e.target.closest("button[data-action]");if(!b)return;const id=b.dataset.id;if(b.dataset.action==="like"){const ref=db.collection("posts").doc(id),like=ref.collection("likes").doc(me.uid);let added=false;await db.runTransaction(async t=>{const s=await t.get(like);if(s.exists){t.delete(like);t.update(ref,{likeCount:firebase.firestore.FieldValue.increment(-1)});}else{t.set(like,{uid:me.uid,createdAt:serverTime()});t.update(ref,{likeCount:firebase.firestore.FieldValue.increment(1)});added=true;}});if(added){const post=await ref.get(),owner=post.data();if(owner&&owner.uid!==me.uid)await notify(owner.uid,"like",profile.displayName+" liked your post.",profile.displayName,{text:owner.text||"",hasPhoto:!!owner.imageData});}}else{const input=$("#comments-"+id);input.scrollIntoView({behavior:"smooth",block:"center"});}};
 $("#posts").onsubmit=async e=>{if(!e.target.matches(".comment-form"))return;e.preventDefault();const id=e.target.dataset.post,text=e.target.comment.value.trim();if(!text)return;const postRef=db.collection("posts").doc(id);await postRef.collection("comments").add({uid:me.uid,displayName:profile.displayName,text,createdAt:serverTime()});const postSnap=await postRef.get(),postData=postSnap.data();if(postData&&postData.uid!==me.uid)await notify(postData.uid,"comment",profile.displayName+" commented on your post.",profile.displayName,{text:postData.text||"",hasPhoto:!!postData.imageData});e.target.reset();};
 async function loadComments(){/* Comments are loaded lazily when a post is opened; comment submissions are stored in Firestore. */}
