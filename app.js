@@ -77,7 +77,36 @@ $("#searchResults").onclick=async e=>{const b=e.target.closest("button[data-acti
 function watchRequests(){if(stopRequests)stopRequests();stopRequests=db.collection("friendRequests").where("to","==",me.uid).where("status","==","pending").onSnapshot(async s=>{const rows=await Promise.all(s.docs.map(async d=>{const r=d.data(),u=await db.collection("users").doc(r.from).get();return '<div class="person-row">'+(u.exists?avatar(u.data().photoURL,u.data().displayName):"")+'<b>'+esc(r.fromName||"User")+'</b><button class="primary" data-action="accept" data-id="'+d.id+'">Accept</button><button class="secondary" data-action="decline" data-id="'+d.id+'">Decline</button></div>';}));$("#friendRequests").innerHTML=rows.join("")||'<p class="muted">No pending requests.</p>';});}
 $("#friendRequests").onclick=async e=>{const b=e.target.closest("button[data-action]");if(!b)return;const ref=db.collection("friendRequests").doc(b.dataset.id),snap=await ref.get(),r=snap.data();if(b.dataset.action==="accept"){const batch=db.batch();batch.set(db.collection("users").doc(me.uid).collection("friends").doc(r.from),{uid:r.from,createdAt:serverTime()});batch.set(db.collection("users").doc(r.from).collection("friends").doc(me.uid),{uid:me.uid,createdAt:serverTime()});batch.update(ref,{status:"accepted"});await batch.commit();await notify(r.from,"friend_accepted",profile.displayName+" accepted your friend request.",profile.displayName);}else await ref.update({status:"declined"});};
 function watchFriends(){if(stopFriends)stopFriends();stopFriends=db.collection("users").doc(me.uid).collection("friends").onSnapshot(async s=>{const users=await Promise.all(s.docs.map(d=>db.collection("users").doc(d.id).get()));const list=users.filter(x=>x.exists).map(x=>x.data());$("#friendsList").innerHTML=list.map(p=>personCard(p,"chat","Message")).join("")||'<p class="muted">No friends yet. Find people to connect.</p>';$("#chatContacts").innerHTML=list.map(p=>'<button class="contact" data-uid="'+esc(p.uid)+'">'+esc(p.displayName||p.username)+' <small class="'+(p.online?'online':'offline')+'">'+(p.online?'● Online':'○ Offline')+'</small></button>').join("")||'<p class="muted">Add friends to start chatting.</p>';});}
-$("#friendsList").onclick=$("#chatContacts").onclick=async e=>{const b=e.target.closest("button[data-uid]");if(!b)return;const uid=b.dataset.uid;if(b.dataset.action==="chat"||b.closest("#chatContacts")){const s=await db.collection("users").doc(uid).get();if(!s.exists)return;stopTypingWatch();activeFriend=s.data();$("#chatName").textContent=activeFriend.displayName||activeFriend.username;$("#chatStatus").textContent=activeFriend.online?"● Online":"○ Offline";$("#typingIndicator").classList.add("hidden");setPage("chats");await db.collection("chats").doc(chatId(me.uid,activeFriend.uid)).set({members:[me.uid,activeFriend.uid]},{merge:true});watchMessages();watchTyping();}};
+$("#friendsList").onclick=$("#chatContacts").onclick=async e=>{
+  const b=e.target.closest("button[data-uid]");
+  if(!b)return;
+
+  const uid=b.dataset.uid;
+  try{
+    const s=await db.collection("users").doc(uid).get();
+    if(!s.exists){
+      alert("Friend profile not found.");
+      return;
+    }
+
+    stopTypingWatch();
+    activeFriend={...s.data(),uid:uid};
+
+    $("#chatName").textContent=activeFriend.displayName||activeFriend.username;
+    $("#chatStatus").textContent=activeFriend.online?"● Online":"○ Offline";
+    $("#typingIndicator").classList.add("hidden");
+
+    setPage("chats");
+
+    await db.collection("chats").doc(chatId(me.uid,activeFriend.uid))
+      .set({members:[me.uid,activeFriend.uid]},{merge:true});
+
+    watchMessages();
+    watchTyping();
+  }catch(err){
+    alert("Could not open chat: "+err.message);
+  }
+};
 function stopTypingWatch(){if(stopTyping){stopTyping();stopTyping=null;}if(typingHideTimer){clearTimeout(typingHideTimer);typingHideTimer=null;}const indicator=$("#typingIndicator");if(indicator)indicator.classList.add("hidden");}
 function watchTyping(){stopTypingWatch();if(!activeFriend)return;const ref=db.collection("chats").doc(chatId(me.uid,activeFriend.uid)).collection("typing").doc(activeFriend.uid);stopTyping=ref.onSnapshot(s=>{const data=s.exists?s.data():null;const fresh=data&&data.isTyping&&data.updatedAt&&Date.now()-data.updatedAt.toMillis()<7000;const indicator=$("#typingIndicator");if(fresh){indicator.classList.remove("hidden");if(typingHideTimer)clearTimeout(typingHideTimer);typingHideTimer=setTimeout(()=>indicator.classList.add("hidden"),7000);}else indicator.classList.add("hidden");},err=>console.warn("Typing listener error:",err));}
 async function setMyTyping(isTyping){if(!activeFriend||!me)return;try{await db.collection("chats").doc(chatId(me.uid,activeFriend.uid)).collection("typing").doc(me.uid).set({uid:me.uid,isTyping,updatedAt:serverTime()},{merge:true});}catch(err){console.warn("Could not update typing status:",err);}}
