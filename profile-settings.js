@@ -110,21 +110,27 @@
       if (file) {
         message("profileSaveMessage", "Preparing your profile picture…");
         const compressed = await compressAvatar(file);
-        const ref = storage.ref("avatars/" + me.uid + "/" + Date.now() + "-avatar.jpg");
-        const uploadTask = ref.put(compressed, { contentType: "image/jpeg" });
-        photoURL = await new Promise((resolve, reject) => {
-          uploadTask.on("state_changed", snapshot => {
-            const percent = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
-            message("profileSaveMessage", "Uploading profile picture… " + percent + "%");
-          }, reject, async () => {
-            try {
-              resolve(await uploadTask.snapshot.ref.getDownloadURL());
-            } catch (error) {
-              reject(error);
-            }
-          });
-        });
-      }
+        const formData = new FormData();
+formData.append("file", compressed);
+formData.append("upload_preset", "connect_social_profiles");
+
+message("profileSaveMessage", "Uploading profile picture…");
+
+const response = await fetch(
+  "https://api.cloudinary.com/v1_1/tyrhv2pu/image/upload",
+  {
+    method: "POST",
+    body: formData
+  }
+);
+
+const result = await response.json();
+
+if (!response.ok) {
+  throw new Error(result.error?.message || "Profile picture upload failed.");
+}
+
+photoURL = result.secure_url;
 
       message("profileSaveMessage", "Saving your profile details…");
       await db.collection("users").doc(me.uid).set({
