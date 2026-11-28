@@ -134,7 +134,26 @@ function watchStories(){
     }
 
     const story=snap.data();
+if(story.uid===me.uid){
+  const viewsSnap=await ref.collection("views").orderBy("createdAt","desc").get();
 
+  const viewers=await Promise.all(viewsSnap.docs.map(async d=>{
+    const viewer=await db.collection("users").doc(d.id).get();
+    const data=viewer.exists?viewer.data():{};
+
+    return `<div class="story-viewer-row">
+      <span>${esc(data.displayName||data.username||"User")}</span>
+    </div>`;
+  }));
+
+  $("#storyViews").classList.remove("hidden");
+  $("#storyViewersList").innerHTML=viewers.length
+    ?viewers.join("")
+    :"No views yet.";
+}else{
+  $("#storyViews").classList.add("hidden");
+  $("#storyViewersList").innerHTML="";
+}
     if(!story.createdAt ||
        story.createdAt.toMillis() <= Date.now()-24*60*60*1000){
       alert("This story has expired.");
