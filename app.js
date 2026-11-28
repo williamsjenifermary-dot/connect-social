@@ -120,7 +120,39 @@ function watchStories(){
         `;
       }).join("");
     });
-}
+}$("#storiesList").onclick=async e=>{
+  const item=e.target.closest("[data-story-id]");
+  if(!item)return;
+
+  try{
+    const snap=await db.collection("stories").doc(item.dataset.storyId).get();
+
+    if(!snap.exists){
+      alert("This story is no longer available.");
+      return;
+    }
+
+    const story=snap.data();
+
+    if(!story.createdAt ||
+       story.createdAt.toMillis() <= Date.now()-24*60*60*1000){
+      alert("This story has expired.");
+      return;
+    }
+
+    $("#viewStoryImage").src="data:image/jpeg;base64,"+story.imageData;
+    $("#viewStoryName").textContent=story.displayName||story.username||"Story";
+    show($("#storyViewer"),true);
+
+  }catch(err){
+    alert("Could not open story: "+err.message);
+  }
+};
+
+$("#closeStory").onclick=()=>{
+  show($("#storyViewer"),false);
+  $("#viewStoryImage").removeAttribute("src");
+};
 $("#posts").onclick=async e=>{const b=e.target.closest("button[data-action]");if(!b)return;const id=b.dataset.id;if(b.dataset.action==="like"){const ref=db.collection("posts").doc(id),like=ref.collection("likes").doc(me.uid);let added=false;await db.runTransaction(async t=>{const s=await t.get(like);if(s.exists){t.delete(like);t.update(ref,{likeCount:firebase.firestore.FieldValue.increment(-1)});}else{t.set(like,{uid:me.uid,createdAt:serverTime()});t.update(ref,{likeCount:firebase.firestore.FieldValue.increment(1)});added=true;}});if(added){const post=await ref.get(),owner=post.data();if(owner&&owner.uid!==me.uid)await notify(owner.uid,"like",profile.displayName+" liked your post.",profile.displayName,{text:owner.text||"",hasPhoto:!!owner.imageData});}}else{const input=$("#comments-"+id);input.scrollIntoView({behavior:"smooth",block:"center"});}};
 $("#posts").onsubmit=async e=>{if(!e.target.matches(".comment-form"))return;e.preventDefault();const id=e.target.dataset.post,text=e.target.comment.value.trim();if(!text)return;const postRef=db.collection("posts").doc(id);await postRef.collection("comments").add({uid:me.uid,displayName:profile.displayName,text,createdAt:serverTime()});const postSnap=await postRef.get(),postData=postSnap.data();if(postData&&postData.uid!==me.uid)await notify(postData.uid,"comment",profile.displayName+" commented on your post.",profile.displayName,{text:postData.text||"",hasPhoto:!!postData.imageData});e.target.reset();};
 async function loadComments(){/* Comments are loaded lazily when a post is opened; comment submissions are stored in Firestore. */}
