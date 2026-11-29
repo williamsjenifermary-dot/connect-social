@@ -2,7 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
-    function isAdmin() { return signedIn() && request.auth.uid == 'obWVYAKXvlfZejYsp8KNBHHfEAr2'; }
+    function isAdmin() { return signedIn() && request.auth.uid == '8Ec4cV787gMZlJ1T4CL4CUXh9J03'; }
     function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
     match /users/{uid} {
       allow read: if signedIn();
