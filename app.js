@@ -48,6 +48,7 @@ async function openPublicProfile(uid){
         <h2>${verifiedName(uid,p.displayName||p.username||"User")}</h2>
         <p>@${esc(p.username||"")}</p>
         <p>${esc(p.bio||"No bio yet.")}</p>
+        ${p.showAgePublicly&&Number.isInteger(p.age)?`<p>Age: ${p.age}</p>`:""}
         <p>${p.online?"● Online":"○ Offline"}</p>
         <div class="follow-stats"><span><b id="publicFollowersCount">${followersSnap.size}</b> Followers</span><span><b>${followingSnap.size}</b> Following</span></div>
         ${uid!==me.uid?'<button type="button" class="primary" data-follow-uid="'+esc(uid)+'">'+(myFollowSnap.exists?'Following':'Follow')+'</button>':''}
@@ -171,7 +172,7 @@ function compressPostImage(file){return new Promise((resolve,reject)=>{if(!file.
 };
 $("#postImage").onchange=async()=>{const file=$("#postImage").files[0];if(!file)return;try{selectedPostImage=await compressPostImage(file);$("#postPreviewImg").src="data:image/jpeg;base64,"+selectedPostImage;show($("#postImagePreview"),true);}catch(err){selectedPostImage="";$("#postImage").value="";alert(err.message);}};
 $("#removePostImage").onclick=()=>{selectedPostImage="";$("#postImage").value="";$("#postPreviewImg").removeAttribute("src");show($("#postImagePreview"),false);};
-$("#postForm").onsubmit=async e=>{e.preventDefault();const text=$("#postText").value.trim();if(!text&&!selectedPostImage){alert("Write something or add a photo before posting.");return;}try{await db.collection("posts").add({uid:me.uid,username:profile.username,displayName:profile.displayName,photoURL:profile.photoURL||"",text,imageData:selectedPostImage,createdAt:serverTime(),likeCount:0});$("#postForm").reset();selectedPostImage="";$("#postPreviewImg").removeAttribute("src");show($("#postImagePreview"),false);}catch(err){alert("Post failed: "+err.message);}};
+$("#postForm").onsubmit=async e=>{e.preventDefault();const text=$("#postText").value.trim();if(!text&&!selectedPostImage){alert("Write something or add a photo before posting.");return;}try{await db.collection("posts").add({uid:me.uid,username:profile.username,displayName:profile.displayName,photoURL:profile.photoURL||"",gender:profile.gender||"unspecified",text,imageData:selectedPostImage,createdAt:serverTime(),likeCount:0});$("#postForm").reset();selectedPostImage="";$("#postPreviewImg").removeAttribute("src");show($("#postImagePreview"),false);}catch(err){alert("Post failed: "+err.message);}};
 function watchPosts(){
   if(stopPosts)stopPosts();
   commentStops.forEach(f=>f());
