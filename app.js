@@ -327,7 +327,9 @@ $("#friendsList").onclick=$("#chatContacts").onclick=async e=>{
     $("#chatStatus").textContent=activeFriend.online?"● Online":"○ Offline";
     $("#typingIndicator").classList.add("hidden");
 
-    setPage("chats");
+  setPage("chats");
+show($("#chatFriendsView"),false);
+show($("#chatConversationView"),true);
 
     await db.collection("chats").doc(chatId(me.uid,activeFriend.uid))
       .set({members:[me.uid,activeFriend.uid]},{merge:true});
@@ -337,6 +339,22 @@ $("#friendsList").onclick=$("#chatContacts").onclick=async e=>{
   }catch(err){
     alert("Could not open chat: "+err.message);
   }
+};
+$("#backToChatFriends").onclick=()=>{
+  stopTypingWatch();
+
+  if(stopMessages){
+    stopMessages();
+    stopMessages=null;
+  }
+
+  activeFriend=null;
+  show($("#chatConversationView"),false);
+  show($("#chatFriendsView"),true);
+  $("#chatName").textContent="Choose a friend";
+  $("#chatStatus").textContent="";
+  $("#typingIndicator").classList.add("hidden");
+  $("#messages").innerHTML="";
 };
 function stopTypingWatch(){if(stopTyping){stopTyping();stopTyping=null;}if(typingHideTimer){clearTimeout(typingHideTimer);typingHideTimer=null;}const indicator=$("#typingIndicator");if(indicator)indicator.classList.add("hidden");}
 function watchTyping(){stopTypingWatch();if(!activeFriend)return;const ref=db.collection("chats").doc(chatId(me.uid,activeFriend.uid)).collection("typing").doc(activeFriend.uid);stopTyping=ref.onSnapshot(s=>{const data=s.exists?s.data():null;const fresh=data&&data.isTyping&&data.updatedAt&&Date.now()-data.updatedAt.toMillis()<7000;const indicator=$("#typingIndicator");if(fresh){indicator.classList.remove("hidden");if(typingHideTimer)clearTimeout(typingHideTimer);typingHideTimer=setTimeout(()=>indicator.classList.add("hidden"),7000);}else indicator.classList.add("hidden");},err=>console.warn("Typing listener error:",err));}
