@@ -366,3 +366,6 @@ body.dark .tab.active{background:#26354b;color:#bfdbfe}
   padding:5px 9px;
   border-radius:16px;
 }
+
+/* Admin dashboard */
+.admin-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}.admin-stats>div{padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);display:flex;flex-direction:column;gap:3px}.admin-stats strong{font-size:24px;color:var(--brand)}.admin-stats span{font-size:12px;color:var(--muted)}.admin-entry{padding:12px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.admin-entry:last-child{border-bottom:0}.admin-entry small{display:block;color:var(--muted);margin-top:3px}.admin-entry button{margin-top:8px;width:auto}.admin-entry img{display:block;max-width:100%;max-height:220px;object-fit:contain;border-radius:10px;margin-top:8px}@media(max-width:390px){.admin-stats{gap:6px}.admin-stats>div{padding:10px}.admin-stats strong{font-size:20px}}
