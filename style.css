@@ -1327,3 +1327,14 @@ body.dark .app > .topbar .user-pill{color:#f5f6f7 !important;}
     font-weight:600;
   }
 }
+
+
+/* Slightly enlarge the feed area and bring it closer to bottom navigation */
+@media(max-width:760px){
+  main{
+    width:calc(100% - 12px)!important;
+    padding-bottom:64px!important;
+  }
+  .card{padding:15px!important;margin-bottom:12px!important}
+  .post{padding:15px!important}
+}
