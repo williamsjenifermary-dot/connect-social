@@ -29,7 +29,7 @@
 <aside class="sidebar card">
 <button class="nav active" data-page="feed">🏠 Feed</button><button class="nav" data-page="search">🔎 Find people</button>
 <button class="nav" data-page="friends">👥 Friends</button><button class="nav" data-page="chats">💬 Messages <span id="messageBadge"></span></button>
-<button class="nav" data-page="notifications">🔔 Alerts <span id="notificationBadge"></span></button><button class="nav" data-page="profile">👤 Profile</button><button class="nav" id="logoutBtn">↪ Log out</button>
+<button class="nav" data-page="notifications">🔔 Alerts <span id="notificationBadge"></span></button><button class="nav" data-page="profile">👤 Profile</button><button class="nav hidden" id="adminNav" data-page="admin">🛡️ Admin</button><button class="nav" id="logoutBtn">↪ Log out</button>
 </aside><section class="content">
 <div id="feedPage" class="page"><div class="card stories-section">
   <h2>Stories</h2>
@@ -83,6 +83,7 @@
 </div>
   
   <div id="notificationsPage" class="page hidden"><div class="card"><div class="notification-heading"><h2>Notifications</h2><button id="markAllRead" class="secondary" type="button">Mark all as read</button></div><div id="notifications"></div></div></div>
+<div id="adminPage" class="page hidden"><div class="card"><h2>🛡️ Admin Dashboard</h2><p class="muted">Review community members and publicly shared content. Private messages are not shown here.</p><div class="admin-stats"><div><strong id="adminMemberCount">—</strong><span>Members</span></div><div><strong id="adminPostCount">—</strong><span>Posts</span></div><div><strong id="adminStoryCount">—</strong><span>Stories</span></div></div><button class="secondary" id="adminRefresh" type="button">Refresh dashboard</button></div><div class="card"><h2>Members</h2><div id="adminMembers"><p class="muted">Loading…</p></div></div><div class="card"><h2>Recent posts</h2><div id="adminPosts"><p class="muted">Loading…</p></div></div><div class="card"><h2>Stories</h2><div id="adminStories"><p class="muted">Loading…</p></div></div></div>
 <div id="profilePage" class="page hidden">
   <div class="profile-settings-head"><div><h2>Profile settings</h2><p class="muted">Manage your profile and account preferences.</p></div></div>
   <div class="profile-settings-layout">
@@ -148,4 +149,5 @@ firebase.initializeApp(firebaseConfig);
 </script><script src="app.js"></script>
 <script src="auth-code.js"></script>
 <script src="profile-settings.js"></script>
+<script src="admin.js"></script>
 </body></html>
