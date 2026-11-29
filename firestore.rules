@@ -69,25 +69,6 @@ match /stories/{storyId} {
 
     allow update, delete: if false;
 
-    match /reports/{reportId} {
-      allow create: if activeUser() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'open' && request.resource.data.details is string && request.resource.data.details.size() <= 1500;
-      allow read: if isAdmin();
-      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','adminNote','reviewedAt','reviewedBy']);
-      allow delete: if false;
-    }
-    match /supportThreads/{threadId} {
-      allow create: if activeUser() && threadId == request.auth.uid && request.resource.data.uid == request.auth.uid && request.resource.data.members == [request.auth.uid, '8Ec4cV787gMZJljJTCL4CUXh9J03'];
-      allow read: if activeUser() && (isAdmin() || threadId == request.auth.uid);
-      allow update: if isAdmin();
-      allow delete: if false;
-      match /messages/{messageId} {
-        allow read: if activeUser() && (isAdmin() || threadId == request.auth.uid);
-        allow create: if activeUser() && (isAdmin() || threadId == request.auth.uid) && request.resource.data.uid == request.auth.uid && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1200;
-        allow update, delete: if false;
-      }
-    }
-  }
-}
     match /friendRequests/{requestId} {
       allow read: if activeUser() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
       allow create: if activeUser() && request.resource.data.from == request.auth.uid && request.resource.data.status == 'pending';
@@ -114,6 +95,23 @@ match /stories/{storyId} {
     match /chats/{chatId} {
       allow read: if activeUser() && request.auth.uid in resource.data.members;
       allow create, update: if activeUser() && request.auth.uid in request.resource.data.members;
+    }
+    match /reports/{reportId} {
+      allow create: if activeUser() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'open' && request.resource.data.details is string && request.resource.data.details.size() <= 1500;
+      allow read: if isAdmin();
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','adminNote','reviewedAt','reviewedBy']);
+      allow delete: if false;
+    }
+    match /supportThreads/{threadId} {
+      allow create: if activeUser() && threadId == request.auth.uid && request.resource.data.uid == request.auth.uid && request.resource.data.members == [request.auth.uid, '8Ec4cV787gMZJljJTCL4CUXh9J03'];
+      allow read: if activeUser() && (isAdmin() || threadId == request.auth.uid);
+      allow update: if isAdmin();
+      allow delete: if false;
+      match /messages/{messageId} {
+        allow read: if activeUser() && (isAdmin() || threadId == request.auth.uid);
+        allow create: if activeUser() && (isAdmin() || threadId == request.auth.uid) && request.resource.data.uid == request.auth.uid && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1200;
+        allow update, delete: if false;
+      }
     }
   }
 }
