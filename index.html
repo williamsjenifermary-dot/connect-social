@@ -51,7 +51,7 @@
     </div>
   </div>
 </div><div class="card composer"><h2>What's happening?</h2><form id="postForm"><textarea id="postText" maxlength="500" placeholder="Share something with your friends..."></textarea><div class="post-tools"><label class="photo-picker" for="postImage">📷 Add photo</label><input id="postImage" type="file" accept="image/*" hidden><button class="primary" type="submit">Post</button></div><div id="postImagePreview" class="image-preview hidden"><img id="postPreviewImg" alt="Selected photo preview"><button type="button" id="removePostImage" class="secondary">Remove photo</button></div></form></div><div id="posts"></div></div>
-<div id="searchPage" class="page hidden"><div class="card"><h2>Find people</h2><input id="userSearch" placeholder="Search usernames..."><div id="searchResults"></div></div></div>
+<div id="searchPage" class="page hidden"><div class="card"><h2>Find people</h2><input id="userSearch" placeholder="Search usernames..."><div id="searchResults"></div></div><div class="card"><h2>People you may know</h2><p class="muted">Discover members to follow or add as friends.</p><div id="friendSuggestions"><p class="muted">Loading suggestions...</p></div></div></div>
 <div id="friendsPage" class="page hidden"><div class="card"><h2>Friend requests</h2><div id="friendRequests"></div></div><div class="card"><h2>Your friends</h2><div id="friendsList"></div></div></div>
 
 <div id="chatsPage" class="page hidden">
@@ -146,7 +146,7 @@
 <script>
 const firebaseConfig={apiKey:"AIzaSyBKTeql4DWdavKlf8RUtK_zsQGuVR0Xx9k",authDomain:"connect-social-63050.firebaseapp.com",projectId:"connect-social-63050",storageBucket:"connect-social-63050.firebasestorage.app",messagingSenderId:"395434232620",appId:"1:395434232620:web:592cefecd342974918ba89",measurementId:"G-FXS0D0Y991"};
 firebase.initializeApp(firebaseConfig);
-</script><script src="app.js"></script>
+</script><script src="app.js?v=20261129-follow-1"></script>
 <script src="auth-code.js"></script>
 <script src="profile-settings.js"></script>
 <script src="admin.js?v=20261129-6"></script>
