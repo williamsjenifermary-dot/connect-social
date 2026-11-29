@@ -951,3 +951,17 @@ body.dark .app select{
   color:#f5f6f7;
   font-weight:600;
 }
+
+/* Dark mode: make all app content solid white and bold */
+body.dark .app,
+body.dark .app *{
+  color:#ffffff !important;
+  font-weight:700 !important;
+  opacity:1 !important;
+  filter:none !important;
+}
+body.dark .app input::placeholder,
+body.dark .app textarea::placeholder{
+  color:#ffffff !important;
+  opacity:1 !important;
+}
