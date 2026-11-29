@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f0f2f5"><title>Connect Social</title>
-<link rel="stylesheet" href="style.css?v=split-auth-buttons-20261129"><link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css?v=signup-birthday-fields-20261129"><link rel="manifest" href="manifest.json">
 </head>
 <body>
 <div class="app">
@@ -17,8 +17,16 @@
 <label id="usernameField" class="hidden">Username<input id="username" minlength="2" maxlength="24" autocomplete="username" placeholder="Choose a username"></label>
 <div id="signupPersonalFields" class="hidden">
 <label>Gender<select id="signupGender"><option value="">Select gender</option><option value="male">Male</option><option value="female">Female</option><option value="unspecified">Prefer not to say</option></select></label>
-<label>Age<input id="signupAge" type="number" min="13" max="120" inputmode="numeric" placeholder="Enter your age"></label>
-<label class="setting-switch"><span><strong>Show my age publicly</strong><small>Off by default. You can change this later.</small></span><input id="signupShowAge" type="checkbox"></label>
+<div class="signup-birthday">
+<strong>Date of birth</strong>
+<small>Enter your birthday. Your full date of birth stays private.</small>
+<div class="birthday-fields">
+<label>Day<select id="signupBirthDay" required><option value="">Day</option></select></label>
+<label>Month<select id="signupBirthMonth" required><option value="">Month</option></select></label>
+<label>Year<select id="signupBirthYear" required><option value="">Year</option></select></label>
+</div>
+</div>
+<label class="setting-switch"><span><strong>Show my age publicly</strong><small>Off by default. Your birthday is never shown.</small></span><input id="signupShowAge" type="checkbox"></label>
 </div>
 <label id="emailField">Email address<input id="email" type="email" autocomplete="email" placeholder="you@example.com"></label>
 <label id="phoneField" class="hidden">Phone number<input id="phone" type="tel" autocomplete="tel" placeholder="+2348012345678"></label>
