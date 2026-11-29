@@ -25,6 +25,7 @@
   document.getElementById("adminRefresh").addEventListener("click",refresh);
   async function refresh(){
     if(!isAdmin)return;
+    if(typeof window.connectLoadAdminPanels==="function")window.connectLoadAdminPanels();
     ["adminMembers","adminPosts","adminStories"].forEach(id=>document.getElementById(id).innerHTML='<p class="muted">Loading…</p>');
     try{
       const [users,posts,stories]=await Promise.all([
