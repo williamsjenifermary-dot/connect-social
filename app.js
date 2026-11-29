@@ -1,7 +1,7 @@
 const $ = s => document.querySelector(s);
 const auth=firebase.auth(), db=firebase.firestore(), storage=firebase.storage();
 const serverTime=firebase.firestore.FieldValue.serverTimestamp;
-let mode="login", authMethod="email", phoneConfirmation=null, recaptchaVerifier=null, pendingSignupUsername="", emailCodeSent=false, emailCodeVerified=false, emailCodeAddress="", me=null, profile=null, activeFriend=null, selectedPostImage="", stopPosts=null, stopMessages=null, stopTyping=null, stopRequests=null, stopFriends=null, stopNotifications=null, stopSearch=null, typingHideTimer=null, typingTimer=null, commentStops=[];
+let mode="login", authMethod="email", phoneConfirmation=null, recaptchaVerifier=null, pendingSignupUsername="", emailCodeSent=false, emailCodeVerified=false, emailCodeAddress="", me=null, profile=null, activeFriend=null, selectedPostImage="", stopPosts=null, stopMessages=null, stopTyping=null, stopRequests=null, stopFriends=null, stopNotifications=null, stopSearch=null, stopAccountStatus=null, typingHideTimer=null, typingTimer=null, commentStops=[];
 const cleanName=s=>s.trim().toLowerCase().replace(/[^a-z0-9._-]/g,"").slice(0,24);
 const emailFor=s=>cleanName(s)+"@connect-app.local";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
@@ -608,7 +608,7 @@ function isUserOnline(p){
   if(!p.online || !p.lastSeen)return false;
   return Date.now()-p.lastSeen.toDate().getTime()<120000;
 }
-auth.onAuthStateChanged(async u=>{me=u;if(!u){show($("#authView"),true);show($("#homeView"),false);[stopPosts,stopMessages,stopRequests,stopFriends,stopNotifications,stopSearch].forEach(f=>f&&f());return;}try{await loadProfile();show($("#authView"),false);show($("#homeView"),true);setPage("feed");watchPosts();watchStories();watchRequests();watchFriends();watchNotifications();await presence(true);
+auth.onAuthStateChanged(async u=>{me=u;if(stopAccountStatus){stopAccountStatus();stopAccountStatus=null;}if(!u){show($("#authView"),true);show($("#homeView"),false);[stopPosts,stopMessages,stopRequests,stopFriends,stopNotifications,stopSearch].forEach(f=>f&&f());return;}try{stopAccountStatus=db.collection("users").doc(u.uid).onSnapshot(s=>{if(s.exists&&s.data().suspended===true){alert("This Connect Social account is suspended. Reason: "+(s.data().suspensionReason||"Community rules review")+". Contact the app administrator if you believe this is a mistake.");auth.signOut();}});const accountSnap=await db.collection("users").doc(u.uid).get();if(accountSnap.exists&&accountSnap.data().suspended===true){alert("This Connect Social account is suspended. Reason: "+(accountSnap.data().suspensionReason||"Community rules review")+". Contact the app administrator if you believe this is a mistake.");await auth.signOut();return;}await loadProfile();show($("#authView"),false);show($("#homeView"),true);setPage("feed");watchPosts();watchStories();watchRequests();watchFriends();watchNotifications();await presence(true);
 if(window.presenceTimer)clearInterval(window.presenceTimer);
 window.presenceTimer=setInterval(()=>presence(true),30000);
 window.addEventListener("beforeunload",()=>presence(false));
