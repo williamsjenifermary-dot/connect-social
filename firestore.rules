@@ -15,7 +15,7 @@ service cloud.firestore {
         allow create, delete: if activeUser() && (request.auth.uid == uid || request.auth.uid == friendUid);
       }
       match /following/{targetUid} {
-        allow read: if activeUser() && isSelf(uid);
+        allow read: if activeUser();
         allow create: if activeUser() && isSelf(uid) && targetUid != uid && request.resource.data.uid == targetUid && existsAfter(/databases/$(database)/documents/users/$(targetUid)/followers/$(uid));
         allow delete: if activeUser() && isSelf(uid) && !existsAfter(/databases/$(database)/documents/users/$(targetUid)/followers/$(uid));
         allow update: if false;
