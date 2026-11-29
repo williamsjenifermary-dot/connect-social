@@ -92,9 +92,34 @@ document.addEventListener("click",e=>{
  function setPage(page){document.querySelectorAll(".nav[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));document.querySelectorAll(".page").forEach(p=>show(p,p.id===page+"Page"));}
 function resetPhoneFlow(){phoneConfirmation=null;$("#smsCode").value="";show($("#smsCodeField"),false);$("#authSubmit").textContent=mode==="login"?"Send verification code":"Send verification code";if(recaptchaVerifier){try{recaptchaVerifier.clear();}catch(e){}recaptchaVerifier=null;}$("#recaptcha-container").innerHTML="";}
 function resetEmailCodeFlow(){emailCodeSent=false;emailCodeVerified=false;dobCompleted=false;phoneSignupVerified=false;pendingPhoneUser=null;pendingBirth=null;emailCodeAddress="";$("#emailCode").value="";show($("#emailCodeField"),false);show($("#emailCodeVerify"),false);$("#firstName").value="";$("#lastName").value="";document.querySelectorAll('input[name="signupGenderChoice"]').forEach(r=>r.checked=false);$("#signupGender").value="";$("#signupBirthDay").value="";$("#signupBirthMonth").value="";$("#signupBirthYear").value="";$("#password").value="";}
-function updateAuthForm(){const phone=authMethod==="phone",signup=mode==="signup";show($("#authForm"),true);show($("#usernameField"),false);show($("#signupPersonalFields"),signup);show($("#emailField"),!phone);show($("#passwordField"),!phone);show($("#phoneField"),phone);show($("#emailCodeField"),signup&&!phone&&emailCodeSent&&!emailCodeVerified);show($("#emailCodeVerify"),signup&&!phone&&emailCodeSent&&!emailCodeVerified);if(!phone)resetPhoneFlow();setRequired("#email",!phone);setRequired("#phone",phone);setRequired("#password",!phone);setRequired("#firstName",signup);setRequired("#lastName",signup);setRequired("#signupGender",false);setRequired("#signupBirthDay",signup);setRequired("#signupBirthMonth",signup);setRequired("#signupBirthYear",signup);$("#authSubmit").textContent=phone?(signup?"Send verification code":"Send verification code"):(signup?(emailCodeVerified?"Create account":"Send verification code"):"Login");document.querySelectorAll(".method").forEach(x=>x.classList.toggle("active",x.dataset.method===authMethod));}
+function updateAuthForm(){const phone=authMethod==="phone",signup=mode==="signup";show($("#authForm"),true);show($("#usernameField"),false);show($("#signupPersonalFields"),signup);show($("#emailField"),!phone);show($("#passwordField"),!phone);show($("#forgotPasswordBtn"),!phone&&!signup);show($("#phoneField"),phone);show($("#emailCodeField"),signup&&!phone&&emailCodeSent&&!emailCodeVerified);show($("#emailCodeVerify"),signup&&!phone&&emailCodeSent&&!emailCodeVerified);if(!phone)resetPhoneFlow();setRequired("#email",!phone);setRequired("#phone",phone);setRequired("#password",!phone);setRequired("#firstName",signup);setRequired("#lastName",signup);setRequired("#signupGender",false);setRequired("#signupBirthDay",signup);setRequired("#signupBirthMonth",signup);setRequired("#signupBirthYear",signup);$("#authSubmit").textContent=phone?(signup?"Send verification code":"Send verification code"):(signup?(emailCodeVerified?"Create account":"Send verification code"):"Login");document.querySelectorAll(".method").forEach(x=>x.classList.toggle("active",x.dataset.method===authMethod));}
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;resetEmailCodeFlow();document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));note("#authMessage","");updateAuthForm();});
 document.querySelectorAll(".method").forEach(b=>b.onclick=()=>{authMethod=b.dataset.method;resetEmailCodeFlow();note("#authMessage","");updateAuthForm();});
+$("#forgotPasswordBtn").onclick=async()=>{
+ const email=$("#email").value.trim();
+ if(!email||!email.includes("@")){
+  note("#authMessage","Enter the email address linked to your account first.");
+  $("#email").focus();
+  return;
+ }
+ const btn=$("#forgotPasswordBtn");
+ btn.disabled=true;
+ note("#authMessage","Sending password reset email…");
+ try{
+  await auth.sendPasswordResetEmail(email);
+  note("#authMessage","Password reset email sent. Check your inbox and spam folder, then follow the link to create a new password.");
+ }catch(err){
+  const messages={
+   "auth/invalid-email":"Please enter a valid email address.",
+   "auth/user-not-found":"No account was found with that email address.",
+   "auth/too-many-requests":"Too many requests. Please wait a little and try again."
+  };
+  note("#authMessage",messages[err.code]||"Could not send the reset email. Please try again.");
+ }finally{
+  btn.disabled=false;
+ }
+};
+
 document.querySelectorAll('input[name="signupGenderChoice"]').forEach(r=>r.addEventListener("change",()=>{$("#signupGender").value=r.value;}));
 $("#email").addEventListener("input",()=>{if(emailCodeSent&&$("#email").value.trim().toLowerCase()!==emailCodeAddress){resetEmailCodeFlow();updateAuthForm();note("#authMessage","Email changed. Request a new verification code.");}});
 const VERIFICATION_API="https://connect-social-verification.williamsjenifermary.workers.dev";
