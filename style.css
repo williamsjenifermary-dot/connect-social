@@ -1355,3 +1355,18 @@ body.dark .app > .topbar .user-pill{color:#f5f6f7 !important;}
     border-radius:12px 12px 0 0!important;
   }
 }
+
+
+/* Remove the inner bottom padding so the app navigation sits flush against Android system navigation */
+@media(max-width:760px){
+  .sidebar{
+    bottom:0!important;
+    margin-bottom:0!important;
+    padding-bottom:0!important;
+    box-sizing:border-box!important;
+    border-bottom:0!important;
+  }
+  .sidebar .nav{
+    margin-bottom:0!important;
+  }
+}
