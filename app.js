@@ -148,8 +148,6 @@ $("#authForm").onsubmit=async e=>{e.preventDefault();note("#authMessage","Please
   if(!phone){
    const emailValue=enteredValue.toLowerCase();
    if(!emailValue.includes("@")){note("#authMessage","Enter a valid email address or a phone number with country code.");return;}
-  const emailValue=$("#email").value.trim().toLowerCase();
-  if(!emailValue){note("#authMessage","Enter your email address.");return;}
   if(mode==="signup"){
    const first=$("#firstName").value.trim(),last=$("#lastName").value.trim(),gender=$("#signupGender").value;
    if(!first||!last){note("#authMessage","Enter your first name and last name.");return;}
