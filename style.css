@@ -1221,3 +1221,48 @@ body.dark .auth-card .tabs .tab.active{
   justify-content:center !important;
   overflow:hidden !important;
 }
+
+
+/* Android app and small-screen navigation safety */
+@media(max-width:760px){
+  main{padding-bottom:calc(76px + env(safe-area-inset-bottom, 0px));}
+  .sidebar{
+    left:0;
+    right:0;
+    bottom:env(safe-area-inset-bottom, 0px);
+    top:auto;
+    height:64px;
+    min-height:64px;
+    padding:6px 8px;
+    display:flex;
+    flex-direction:row;
+    align-items:stretch;
+    gap:6px;
+    overflow-x:auto;
+    overflow-y:hidden;
+    flex-wrap:nowrap;
+    border-radius:14px 14px 0 0;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+  }
+  .sidebar::-webkit-scrollbar{display:none}
+  .sidebar .nav{
+    flex:0 0 82px;
+    width:82px;
+    min-width:82px;
+    height:50px;
+    padding:7px 4px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    white-space:normal;
+    overflow:visible;
+    text-overflow:clip;
+    font-size:11px;
+    line-height:1.2;
+    border-radius:9px;
+  }
+  .sidebar .nav span{display:inline}
+  .sidebar .nav.active{font-weight:800}
+}
