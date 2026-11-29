@@ -6,6 +6,8 @@ const cleanName=s=>s.trim().toLowerCase().replace(/[^a-z0-9._-]/g,"").slice(0,24
 const emailFor=s=>cleanName(s)+"@connect-app.local";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
 const initials=s=>(s||"?").slice(0,1).toUpperCase();
+const ADMIN_UID="8Ec4cV787gMZlJ1T4CL4CUXh9J03";
+function verifiedName(uid,name){return esc(name)+(uid===ADMIN_UID?' <span class="verified-badge" title="Verified admin" aria-label="Verified admin">✓</span>':"");}
 const show=(el,on)=>el.classList.toggle("hidden",!on);
 function note(id,msg){$(id).textContent=msg;}
 function notify(to,type,text,fromName,postPreview=null){const data={to,type,text,from:me.uid,fromName,read:false,createdAt:serverTime()};if(postPreview){data.postPreview=String(postPreview.text||"").slice(0,160);data.hasPhoto=!!postPreview.hasPhoto;}return db.collection("notifications").add(data);}
@@ -18,7 +20,7 @@ function personCard(p,action,label){
     '</button>'+
     '<div class="person-info">'+
       '<button type="button" class="profile-open" data-profile-uid="'+esc(p.uid)+'">'+
-        '<b>'+esc(p.displayName||p.username)+'</b>'+
+        '<b>'+verifiedName(p.uid,p.displayName||p.username)+'</b>'+
       '</button>'+
       '<small>@'+esc(p.username||"")+'</small>'+
       '<small class="'+(isUserOnline(p)?'online':'offline')+'">'+(isUserOnline(p)?'● Online':'○ Offline')+'</small>'+
@@ -43,7 +45,7 @@ async function openPublicProfile(uid){
     $("#publicProfileContent").innerHTML=`
       <div class="profile-preview-card">
         ${avatar(p.photoURL,p.displayName||p.username)}
-        <h2>${esc(p.displayName||p.username||"User")}</h2>
+        <h2>${verifiedName(uid,p.displayName||p.username||"User")}</h2>
         <p>@${esc(p.username||"")}</p>
         <p>${esc(p.bio||"No bio yet.")}</p>
         <p>${p.online?"● Online":"○ Offline"}</p>
@@ -134,7 +136,7 @@ document.querySelectorAll(".nav[data-page]").forEach(b=>b.onclick=()=>setPage(b.
 $("#themeBtn").onclick=()=>{document.body.classList.toggle("dark");localStorage.setItem("connectDark",document.body.classList.contains("dark")?"1":"0");$("#themeBtn").textContent=document.body.classList.contains("dark")?"☀️ Light":"🌙 Dark";};
 if(localStorage.getItem("connectDark")==="1"){$("body").classList.add("dark");$("#themeBtn").textContent="☀️ Light";}
 async function loadProfile(){const ref=db.collection("users").doc(me.uid);const snap=await ref.get();const fallback=cleanName(pendingSignupUsername)||cleanName((me.email||"").split("@")[0])||cleanName((me.phoneNumber||"").replace(/\D/g,"").slice(-8))||"member"+String(me.uid).slice(0,6);profile=snap.exists?snap.data():{uid:me.uid,username:fallback,displayName:me.displayName||fallback,bio:"",photoURL:""};await ref.set({uid:me.uid,username:profile.username||fallback,usernameLower:(profile.username||fallback).toLowerCase(),displayName:profile.displayName||me.displayName||fallback,online:true,lastSeen:serverTime()},{merge:true});renderProfile();}
-function renderProfile(){const name=profile.displayName||profile.username;$("#currentUser").textContent=name;const profileName=$("#profileName");if(profileName)profileName.textContent=name;const profileBio=$("#profileBio");if(profileBio)profileBio.textContent=profile.bio||"No bio yet.";$("#profileAvatar").innerHTML=profile.photoURL?'<img src="'+esc(profile.photoURL)+'" alt="Profile picture">':esc(initials(name));$("#displayName").value=profile.displayName||"";$("#bioInput").value=profile.bio||"";}
+function renderProfile(){const name=profile.displayName||profile.username;$("#currentUser").innerHTML=verifiedName(me.uid,name);const profileName=$("#profileName");if(profileName)profileName.innerHTML=verifiedName(me.uid,name);const profileBio=$("#profileBio");if(profileBio)profileBio.textContent=profile.bio||"No bio yet.";$("#profileAvatar").innerHTML=profile.photoURL?'<img src="'+esc(profile.photoURL)+'" alt="Profile picture">':esc(initials(name));$("#displayName").value=profile.displayName||"";$("#bioInput").value=profile.bio||"";}
 // Profile settings save is handled by profile-settings.js.
 function compressPostImage(file){return new Promise((resolve,reject)=>{if(!file.type.startsWith("image/"))return reject(new Error("Choose an image file."));if(file.size>10*1024*1024)return reject(new Error("Choose a photo smaller than 10 MB."));const reader=new FileReader();reader.onerror=()=>reject(new Error("Could not read that photo."));reader.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error("That photo could not be opened."));img.onload=()=>{const scale=Math.min(1,1000/Math.max(img.width,img.height));const canvas=document.createElement("canvas");canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);let quality=.72,data=canvas.toDataURL("image/jpeg",quality).split(",")[1];while(data.length>500000&&quality>.4){quality-=.08;data=canvas.toDataURL("image/jpeg",quality).split(",")[1];}if(data.length>500000)return reject(new Error("This photo is too large after compression. Try another photo."));resolve(data);};img.src=reader.result;};reader.readAsDataURL(file);});}$("#storyImage").onchange=async()=>{
   const file=$("#storyImage").files[0];
@@ -177,7 +179,7 @@ function watchPosts(){
           <div class="post-head">
             ${avatar(p.photoURL,p.displayName)}
             <div>
-              <b>${esc(p.displayName||p.username)}</b>
+              <b>${verifiedName(p.uid,p.displayName||p.username)}</b>
               <small>@${esc(p.username||"")}</small>
             </div>
           </div>
@@ -218,7 +220,7 @@ function watchPosts(){
 
               return '<div class="comment">'+
                 avatar(x.photoURL,x.displayName)+
-                '<div class="comment-bubble"><b>'+esc(x.displayName)+'</b>'+
+                '<div class="comment-bubble"><b>'+verifiedName(x.uid,x.displayName)+'</b>'+
                 '<div>'+esc(x.text)+'</div></div>'+
                 '</div>';
             }).join("");
@@ -274,7 +276,7 @@ function watchStories(){
             <img class="story-avatar"
               src="data:image/jpeg;base64,${p.imageData}"
               alt="Story">
-            <span class="story-name">${esc(p.displayName||p.username)}</span>
+            <span class="story-name">${verifiedName(p.uid,p.displayName||p.username)}</span>
           </div>
         `;
       }).join("");
@@ -471,7 +473,7 @@ $("#friendsList").onclick=$("#chatContacts").onclick=async e=>{
     activeFriend={...s.data(),uid:uid};
     $("#chatAvatar").innerHTML=avatar(activeFriend.photoURL,activeFriend.displayName||activeFriend.username);
 
-    $("#chatName").textContent=activeFriend.displayName||activeFriend.username;
+    $("#chatName").innerHTML=verifiedName(activeFriend.uid,activeFriend.displayName||activeFriend.username);
     $("#chatStatus").textContent=activeFriend.online?"● Online":"○ Offline";
     $("#typingIndicator").classList.add("hidden");
 
