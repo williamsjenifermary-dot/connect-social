@@ -71,8 +71,8 @@ match /stories/{storyId} {
     }
     match /chats/{chatId}/typing/{uid} {
       allow read: if activeUser() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
-      allow create, update: if isSelf(uid) && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members && request.resource.data.uid == request.auth.uid && request.resource.data.isTyping is bool;
-      allow delete: if isSelf(uid) && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
+      allow create, update: if activeUser() && isSelf(uid) && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members && request.resource.data.uid == request.auth.uid && request.resource.data.isTyping is bool;
+      allow delete: if activeUser() && isSelf(uid) && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
     }
     match /chats/{chatId}/messages/{messageId} {
       allow read: if activeUser() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
