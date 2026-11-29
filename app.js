@@ -91,7 +91,7 @@ document.addEventListener("click",e=>{
  function setPage(page){document.querySelectorAll(".nav[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));document.querySelectorAll(".page").forEach(p=>show(p,p.id===page+"Page"));}
 function resetPhoneFlow(){phoneConfirmation=null;$("#smsCode").value="";show($("#smsCodeField"),false);$("#authSubmit").textContent=mode==="login"?"Send verification code":"Send verification code";if(recaptchaVerifier){try{recaptchaVerifier.clear();}catch(e){}recaptchaVerifier=null;}$("#recaptcha-container").innerHTML="";}
 function resetEmailCodeFlow(){emailCodeSent=false;emailCodeVerified=false;emailCodeAddress="";$("#emailCode").value="";show($("#emailCodeField"),false);show($("#emailCodeVerify"),false);$("#username").value="";$("#password").value="";}
-function updateAuthForm(){const phone=authMethod==="phone",signup=mode==="signup",emailSignup=signup&&!phone,detailsReady=!emailSignup||emailCodeVerified;show($("#usernameField"),signup&&detailsReady);show($("#signupPersonalFields"),signup&&detailsReady);show($("#emailField"),!phone);show($("#passwordField"),!phone&&detailsReady);show($("#phoneField"),phone);show($("#emailCodeField"),emailSignup&&emailCodeSent&&!emailCodeVerified);show($("#emailCodeVerify"),emailSignup&&emailCodeSent&&!emailCodeVerified);if(!phone)resetPhoneFlow();$("#email").required=!phone;$("#phone").required=phone;$("#password").required=!phone&&detailsReady;$("#username").required=signup&&detailsReady;$("#signupGender").required=signup&&detailsReady;$("#signupAge").required=signup&&detailsReady;$("#authSubmit").textContent=phone?"Send verification code":(emailSignup?(emailCodeVerified?"Create account":"Send verification code"):(signup?"Create account":"Login"));document.querySelectorAll(".method").forEach(x=>x.classList.toggle("active",x.dataset.method===authMethod));}
+function updateAuthForm(){const phone=authMethod==="phone",signup=mode==="signup",emailSignup=signup&&!phone,detailsReady=!emailSignup||emailCodeVerified;show($("#usernameField"),signup&&detailsReady);show($("#signupPersonalFields"),signup&&detailsReady);show($("#emailField"),!phone);show($("#passwordField"),!phone&&detailsReady);show($("#phoneField"),phone);show($("#emailCodeField"),emailSignup&&emailCodeSent&&!emailCodeVerified);show($("#emailCodeVerify"),emailSignup&&emailCodeSent&&!emailCodeVerified);if(!phone)resetPhoneFlow();$("#email").required=!phone;$("#phone").required=phone;$("#password").required=!phone&&detailsReady;$("#username").required=signup&&detailsReady;$("#signupGender").required=signup&&detailsReady;$("#signupBirthDay").required=signup&&detailsReady;$("#signupBirthMonth").required=signup&&detailsReady;$("#signupBirthYear").required=signup&&detailsReady;$("#authSubmit").textContent=phone?"Send verification code":(emailSignup?(emailCodeVerified?"Create account":"Send verification code"):(signup?"Create account":"Login"));document.querySelectorAll(".method").forEach(x=>x.classList.toggle("active",x.dataset.method===authMethod));}
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;resetEmailCodeFlow();document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));note("#authMessage","");updateAuthForm();});
 document.querySelectorAll(".method").forEach(b=>b.onclick=()=>{authMethod=b.dataset.method;resetEmailCodeFlow();note("#authMessage","");updateAuthForm();});
 $("#email").addEventListener("input",()=>{if(emailCodeSent&&$("#email").value.trim().toLowerCase()!==emailCodeAddress){resetEmailCodeFlow();updateAuthForm();note("#authMessage","Email changed. Request a new verification code.");}});
@@ -100,12 +100,17 @@ $("#emailCodeVerify").onclick=async()=>{const email=$("#email").value.trim().toL
 function makeRecaptcha(){if(!recaptchaVerifier){recaptchaVerifier=new firebase.auth.RecaptchaVerifier("recaptcha-container",{size:"normal",callback:()=>{note("#authMessage","Verification complete. Tap Send verification code again if needed.");}, "expired-callback":()=>note("#authMessage","Security check expired. Please try again.")});}return recaptchaVerifier;}
 async function saveNewUserProfile(user,username){
 const name=cleanName(username)||"member"+String(user.uid).slice(0,6);
-const gender=$("#signupGender").value,age=Number($("#signupAge").value),showAgePublicly=$("#signupShowAge").checked;
+const gender=$("#signupGender").value,day=Number($("#signupBirthDay").value),month=Number($("#signupBirthMonth").value),year=Number($("#signupBirthYear").value),showAgePublicly=$("#signupShowAge").checked;
 if(!["male","female","unspecified"].includes(gender))throw new Error("Please select a gender option.");
-if(!Number.isInteger(age)||age<13||age>120)throw new Error("Enter a valid age (13–120).");
+if(!day||!month||!year)throw new Error("Please enter your date of birth (day, month and year).");
+const birth=new Date(year,month-1,day);
+if(birth.getFullYear()!==year||birth.getMonth()!==month-1||birth.getDate()!==day)throw new Error("Please enter a valid date of birth.");
+const today=new Date();let age=today.getFullYear()-year;if(today.getMonth()<month-1||(today.getMonth()===month-1&&today.getDate()<day))age--;
+if(age<13||age>120)throw new Error("You must be at least 13 years old to create an account.");
+const birthDate=year+"-"+String(month).padStart(2,"0")+"-"+String(day).padStart(2,"0");
 const ref=db.collection("users").doc(user.uid);
 await ref.set({uid:user.uid,username:name,usernameLower:name,displayName:name,bio:"",photoURL:"",gender,showAgePublicly,age:showAgePublicly?age:firebase.firestore.FieldValue.delete(),online:true,createdAt:serverTime()},{merge:true});
-await ref.collection("private").doc("details").set({age},{merge:true});
+await ref.collection("private").doc("details").set({age,birthDate,birthDay:day,birthMonth:month,birthYear:year},{merge:true});
 await user.updateProfile({displayName:name});
 }
 $("#authForm").onsubmit=async e=>{e.preventDefault();note("#authMessage","Please wait…");try{
@@ -141,6 +146,11 @@ $("#authForm").onsubmit=async e=>{e.preventDefault();note("#authMessage","Please
  }
 }catch(err){note("#authMessage",({"auth/email-already-in-use":"That email is already registered.","auth/invalid-email":"Enter a valid email address.","auth/invalid-credential":"Email/username or password is incorrect.","auth/user-not-found":"Account not found.","auth/weak-password":"Use a password with at least 6 characters.","auth/operation-not-allowed":"Enable this sign-in method in Firebase Authentication.","auth/invalid-phone-number":"Check the phone number and include its country code.","auth/too-many-requests":"Too many attempts. Please wait and try again.","auth/captcha-check-failed":"Security check failed. Refresh the page and try again."})[err.code]||err.message);if(authMethod==="phone"&&recaptchaVerifier){try{recaptchaVerifier.clear();}catch(e){}recaptchaVerifier=null;}}
 };
+// Populate the date-of-birth selectors used during signup.
+const birthDay=$("#signupBirthDay"),birthMonth=$("#signupBirthMonth"),birthYear=$("#signupBirthYear");
+for(let d=1;d<=31;d++)birthDay.add(new Option(String(d),String(d)));
+["January","February","March","April","May","June","July","August","September","October","November","December"].forEach((name,i)=>birthMonth.add(new Option(name,String(i+1))));
+for(let y=new Date().getFullYear();y>=1900;y--)birthYear.add(new Option(String(y),String(y)));
 updateAuthForm();
 $("#logoutBtn").onclick=()=>auth.signOut();
 document.querySelectorAll(".nav[data-page]").forEach(b=>b.onclick=()=>setPage(b.dataset.page));
