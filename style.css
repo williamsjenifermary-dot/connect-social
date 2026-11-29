@@ -73,7 +73,34 @@ label input,label textarea{margin-top:7px;font-weight:400}
 .avatar.large img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 .online{color:var(--success)!important}.offline{color:var(--muted)!important}
 .comments{padding:9px 0 3px}
-.comment{font-size:14px;margin:7px 0;overflow-wrap:anywhere}
+.comment{
+  display:flex;
+  align-items:flex-start;
+  gap:8px;
+  margin:10px 0;
+  font-size:14px;
+}
+
+.comment .avatar{
+  width:32px;
+  height:32px;
+  border-radius:50%;
+  object-fit:cover;
+  flex-shrink:0;
+}
+
+.comment-bubble{
+  background:var(--soft);
+  padding:9px 12px;
+  border-radius:16px;
+  max-width:85%;
+  overflow-wrap:anywhere;
+}
+
+.comment-bubble b{
+  display:block;
+  margin-bottom:3px;
+}
 .comment-form,.message-form{display:flex;gap:9px;align-items:center}
 .comment-form input,.message-form input{margin:0}
 .comment-form button,.message-form button{width:auto;white-space:nowrap}
