@@ -1113,3 +1113,57 @@ body.dark .auth-card .tabs .tab.active{
     font-size:9px !important;
   }
 }
+
+
+/* Keep profile avatars centered, circular, and consistently sized */
+.profile-preview-card{
+  text-align:center;
+}
+.profile-preview-card>.avatar,
+.profile-preview-card>.avatar.large{
+  box-sizing:border-box;
+  display:block;
+  width:96px;
+  height:96px;
+  min-width:96px;
+  max-width:96px;
+  aspect-ratio:1 / 1;
+  flex:0 0 96px;
+  margin-left:auto;
+  margin-right:auto;
+  border-radius:50%;
+  overflow:hidden;
+  object-fit:cover;
+}
+.profile-preview-card>.avatar.avatar-fallback{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.profile-preview-card>.avatar img,
+.profile-preview-card>.avatar.large img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  border-radius:50%;
+}
+.profile-edit-avatar{
+  align-items:center;
+}
+.profile-edit-avatar>.avatar.large{
+  box-sizing:border-box;
+  width:96px;
+  height:96px;
+  min-width:96px;
+  flex:0 0 96px;
+  border-radius:50%;
+  overflow:hidden;
+}
+.profile-edit-avatar>.avatar.large img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  border-radius:50%;
+}
