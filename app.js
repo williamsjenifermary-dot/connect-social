@@ -177,9 +177,13 @@ function watchPosts(){
 
         return `<article id="post-${d.id}" class="post card">
           <div class="post-head">
-            ${avatar(p.photoURL,p.displayName)}
+            <button type="button" class="profile-open" data-profile-uid="${esc(p.uid)}" aria-label="View ${esc(p.displayName||p.username||"user")}'s profile">
+              ${avatar(p.photoURL,p.displayName||p.username)}
+            </button>
             <div>
-              <b>${verifiedName(p.uid,p.displayName||p.username)}</b>
+              <button type="button" class="profile-open" data-profile-uid="${esc(p.uid)}">
+                <b>${verifiedName(p.uid,p.displayName||p.username)}</b>
+              </button>
               <small>@${esc(p.username||"")}</small>
             </div>
           </div>
@@ -219,8 +223,8 @@ function watchPosts(){
               const x=c.data();
 
               return '<div class="comment">'+
-                avatar(x.photoURL,x.displayName)+
-                '<div class="comment-bubble"><b>'+verifiedName(x.uid,x.displayName)+'</b>'+
+                '<button type="button" class="profile-open" data-profile-uid="'+esc(x.uid)+'" aria-label="View commenter profile">'+avatar(x.photoURL,x.displayName)+'</button>'+
+                '<div class="comment-bubble"><button type="button" class="profile-open" data-profile-uid="'+esc(x.uid)+'"><b>'+verifiedName(x.uid,x.displayName)+'</b></button>'+
                 '<div>'+esc(x.text)+'</div></div>'+
                 '</div>';
             }).join("");
