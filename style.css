@@ -1307,3 +1307,23 @@ body.dark .app > .topbar{
   border-bottom-color:#3e4042 !important;
 }
 body.dark .app > .topbar .user-pill{color:#f5f6f7 !important;}
+
+
+/* Slightly larger, tighter bottom navigation on phones */
+@media(max-width:760px){
+  .sidebar{
+    gap:2px!important;
+    padding:4px 5px!important;
+  }
+  .sidebar .nav{
+    flex:1 0 74px!important;
+    width:74px!important;
+    min-width:74px!important;
+    height:48px!important;
+    min-height:48px!important;
+    padding:6px 4px!important;
+    font-size:11.5px!important;
+    line-height:1.15!important;
+    font-weight:600;
+  }
+}
