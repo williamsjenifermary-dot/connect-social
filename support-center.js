@@ -15,9 +15,7 @@
  if(adminPage)adminPage.addEventListener("click",async e=>{
    const rb=e.target.closest("[data-report-id]");
    if(!rb)return;
-   user=auth.currentUser;
-   isAdmin=!!user&&user.uid===ADMIN_UID;
-   if(!isAdmin){$("adminReports").textContent="Admin session expired. Please sign in again.";return;}
+   if(!isAdmin){$("adminReports").textContent="Admin access is no longer active. Reopen the Admin dashboard.";return;}
    if(rb){
      rb.disabled=true;
      rb.textContent="Saving…";
@@ -25,7 +23,7 @@
        await db.collection("reports").doc(rb.dataset.reportId).update({
          status:"reviewed",
          reviewedAt:firebase.firestore.FieldValue.serverTimestamp(),
-         reviewedBy:user.uid
+         reviewedBy:ADMIN_UID
        });
        await loadReports();
      }catch(err){
