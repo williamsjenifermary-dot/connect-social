@@ -69,6 +69,8 @@ match /stories/{storyId} {
 
     allow update, delete: if false;
 
+  }
+}
     match /friendRequests/{requestId} {
       allow read: if activeUser() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
       allow create: if activeUser() && request.resource.data.from == request.auth.uid && request.resource.data.status == 'pending';
