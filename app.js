@@ -91,16 +91,17 @@ document.addEventListener("click",e=>{
  function setPage(page){document.querySelectorAll(".nav[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));document.querySelectorAll(".page").forEach(p=>show(p,p.id===page+"Page"));}
 function resetPhoneFlow(){phoneConfirmation=null;$("#smsCode").value="";show($("#smsCodeField"),false);$("#authSubmit").textContent=mode==="login"?"Send verification code":"Send verification code";if(recaptchaVerifier){try{recaptchaVerifier.clear();}catch(e){}recaptchaVerifier=null;}$("#recaptcha-container").innerHTML="";}
 function resetEmailCodeFlow(){emailCodeSent=false;emailCodeVerified=false;dobCompleted=false;phoneSignupVerified=false;pendingPhoneUser=null;pendingBirth=null;emailCodeAddress="";$("#emailCode").value="";show($("#emailCodeField"),false);show($("#emailCodeVerify"),false);show($("#signupDobStep"),false);$("#signupDobMessage").textContent="";$("#username").value="";$("#password").value="";}
-function updateAuthForm(){const phone=authMethod==="phone",signup=mode==="signup",emailSignup=signup&&!phone,detailsReady=!emailSignup||(emailCodeVerified&&dobCompleted);show($("#signupDobStep"),(emailSignup&&emailCodeVerified&&!dobCompleted)||(phone&&signup&&phoneSignupVerified&&!dobCompleted));show($("#authForm"),!((emailSignup&&emailCodeVerified&&!dobCompleted)||(phone&&signup&&phoneSignupVerified&&!dobCompleted)));show($("#usernameField"),signup&&detailsReady);show($("#signupPersonalFields"),signup&&detailsReady);show($("#emailField"),!phone);show($("#passwordField"),!phone&&detailsReady);show($("#phoneField"),phone);show($("#emailCodeField"),emailSignup&&emailCodeSent&&!emailCodeVerified);show($("#emailCodeVerify"),emailSignup&&emailCodeSent&&!emailCodeVerified);if(!phone)resetPhoneFlow();$("#email").required=!phone;$("#phone").required=phone;$("#password").required=!phone&&detailsReady;$("#username").required=signup&&detailsReady;$("#signupGender").required=signup&&detailsReady;$("#authSubmit").textContent=phone?"Send verification code":(emailSignup?(emailCodeVerified&&dobCompleted?"Create account":"Send verification code"):(signup?"Create account":"Login"));document.querySelectorAll(".method").forEach(x=>x.classList.toggle("active",x.dataset.method===authMethod));}
+function updateAuthForm(){const phone=authMethod==="phone",signup=mode==="signup";show($("#signupDobStep"),false);show($("#authForm"),true);show($("#usernameField"),false);show($("#signupPersonalFields"),signup);show($("#emailField"),!phone);show($("#passwordField"),!phone);show($("#phoneField"),phone);show($("#emailCodeField"),signup&&!phone&&emailCodeSent&&!emailCodeVerified);show($("#emailCodeVerify"),signup&&!phone&&emailCodeSent&&!emailCodeVerified);if(!phone)resetPhoneFlow();$("#email").required=!phone;$("#phone").required=phone;$("#password").required=!phone;$("#firstName").required=signup;$("#lastName").required=signup;$("#signupGender").required=signup;$("#signupBirthDay").required=signup;$("#signupBirthMonth").required=signup;$("#signupBirthYear").required=signup;$("#authSubmit").textContent=phone?(signup?"Send verification code":"Send verification code"):(signup?(emailCodeVerified?"Create account":"Send verification code"):"Login");document.querySelectorAll(".method").forEach(x=>x.classList.toggle("active",x.dataset.method===authMethod));}
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;resetEmailCodeFlow();document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));note("#authMessage","");updateAuthForm();});
 document.querySelectorAll(".method").forEach(b=>b.onclick=()=>{authMethod=b.dataset.method;resetEmailCodeFlow();note("#authMessage","");updateAuthForm();});
+document.querySelectorAll('input[name="signupGenderChoice"]').forEach(r=>r.addEventListener("change",()=>{$("#signupGender").value=r.value;}));
 $("#email").addEventListener("input",()=>{if(emailCodeSent&&$("#email").value.trim().toLowerCase()!==emailCodeAddress){resetEmailCodeFlow();updateAuthForm();note("#authMessage","Email changed. Request a new verification code.");}});
 const VERIFICATION_API="https://connect-social-verification.williamsjenifermary.workers.dev";
-$("#emailCodeVerify").onclick=async()=>{const email=$("#email").value.trim().toLowerCase(),code=$("#emailCode").value.trim();if(!/^\d{6}$/.test(code)){note("#authMessage","Enter the 6-digit code.");return;}note("#authMessage","Checking your code…");try{const res=await fetch(VERIFICATION_API+"/verify-code",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,code})});const data=await res.json();if(!res.ok||!data.verified)throw new Error(data.error||"Code verification failed.");emailCodeVerified=true;updateAuthForm();note("#authMessage","Email verified. Please enter your date of birth to continue.");}catch(err){note("#authMessage",err.message||"Could not verify the code. Try again.");}};
+$("#emailCodeVerify").onclick=async()=>{const email=$("#email").value.trim().toLowerCase(),code=$("#emailCode").value.trim();if(!/^\\d{6}$/.test(code)){note("#authMessage","Enter the 6-digit code.");return;}note("#authMessage","Checking your code…");try{const res=await fetch(VERIFICATION_API+"/verify-code",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,code})});const data=await res.json();if(!res.ok||!data.verified)throw new Error(data.error||"Code verification failed.");emailCodeVerified=true;updateAuthForm();note("#authMessage","Email verified. Tap Create account to finish.");}catch(err){note("#authMessage",err.message||"Could not verify the code. Try again.");}};
 function makeRecaptcha(){if(!recaptchaVerifier){recaptchaVerifier=new firebase.auth.RecaptchaVerifier("recaptcha-container",{size:"normal",callback:()=>{note("#authMessage","Verification complete. Tap Send verification code again if needed.");}, "expired-callback":()=>note("#authMessage","Security check expired. Please try again.")});}return recaptchaVerifier;}
 async function saveNewUserProfile(user,username){
-const name=cleanName(username)||"member"+String(user.uid).slice(0,6);
-const gender=$("#signupGender").value,day=pendingBirth?.day,month=pendingBirth?.month,year=pendingBirth?.year,showAgePublicly=$("#signupShowAge").checked;
+const first=$("#firstName").value.trim(),last=$("#lastName").value.trim();const displayName=(first+" "+last).trim();const name=cleanName(first+"."+last)||"member"+String(user.uid).slice(0,6);
+const gender=$("#signupGender").value,day=pendingBirth?.day,month=pendingBirth?.month,year=pendingBirth?.year,showAgePublicly=false;
 if(!["male","female","unspecified"].includes(gender))throw new Error("Please select a gender option.");
 if(!day||!month||!year)throw new Error("Please enter your date of birth (day, month and year).");
 const birth=new Date(year,month-1,day);
@@ -109,30 +110,33 @@ const today=new Date();let age=today.getFullYear()-year;if(today.getMonth()<mont
 if(age<13||age>120)throw new Error("You must be at least 13 years old to create an account.");
 const birthDate=year+"-"+String(month).padStart(2,"0")+"-"+String(day).padStart(2,"0");
 const ref=db.collection("users").doc(user.uid);
-await ref.set({uid:user.uid,username:name,usernameLower:name,displayName:name,bio:"",photoURL:"",gender,showAgePublicly,age:showAgePublicly?age:firebase.firestore.FieldValue.delete(),online:true,createdAt:serverTime()},{merge:true});
+await ref.set({uid:user.uid,username:name,usernameLower:name,displayName:displayName||name,firstName:first,lastName:last,bio:"",photoURL:"",gender,showAgePublicly,age:showAgePublicly?age:firebase.firestore.FieldValue.delete(),online:true,createdAt:serverTime()},{merge:true});
 await ref.collection("private").doc("details").set({age,birthDate,birthDay:day,birthMonth:month,birthYear:year},{merge:true});
-await user.updateProfile({displayName:name});
+await user.updateProfile({displayName:displayName||name});
 }
-$("#signupDobContinue").onclick=async()=>{const day=Number($("#signupBirthDay").value),month=Number($("#signupBirthMonth").value),year=Number($("#signupBirthYear").value);if(!day||!month||!year){$("#signupDobMessage").textContent="Select your day, month and year.";return;}const birth=new Date(year,month-1,day);if(birth.getFullYear()!==year||birth.getMonth()!==month-1||birth.getDate()!==day){$("#signupDobMessage").textContent="Please select a valid date.";return;}const today=new Date();let age=today.getFullYear()-year;if(today.getMonth()<month-1||(today.getMonth()===month-1&&today.getDate()<day))age--;if(age<13||age>120){$("#signupDobMessage").textContent="You must meet the minimum age requirement to create an account.";return;}pendingBirth={day,month,year,age};dobCompleted=true;if(authMethod==="phone"&&mode==="signup"&&pendingPhoneUser){try{await saveNewUserProfile(pendingPhoneUser,pendingSignupUsername);pendingPhoneUser=null;pendingSignupUsername="";phoneSignupVerified=false;updateAuthForm();$("#signupDobMessage").textContent="";note("#authMessage","Phone verified and your account is ready. Welcome to Connect Social!");}catch(err){dobCompleted=false;$("#signupDobMessage").textContent=err.message;}}else{updateAuthForm();note("#authMessage","Birthday saved privately. Now complete your account details.");}};
 $("#authForm").onsubmit=async e=>{e.preventDefault();note("#authMessage","Please wait…");try{
  if(authMethod==="email"){
   const emailValue=$("#email").value.trim().toLowerCase();
   if(!emailValue){note("#authMessage","Enter your email address.");return;}
   if(mode==="signup"){
+   const first=$("#firstName").value.trim(),last=$("#lastName").value.trim(),gender=$("#signupGender").value;
+   if(!first||!last){note("#authMessage","Enter your first name and last name.");return;}
+   if(!gender){note("#authMessage","Choose Female or Male.");return;}
+   const day=Number($("#signupBirthDay").value),month=Number($("#signupBirthMonth").value),year=Number($("#signupBirthYear").value);
+   if(!day||!month||!year){note("#authMessage","Select your birthday: day, month and year.");return;}
+   const birth=new Date(year,month-1,day);if(birth.getFullYear()!==year||birth.getMonth()!==month-1||birth.getDate()!==day)throw new Error("Please select a valid date of birth.");
+   let age=new Date().getFullYear()-year;const today=new Date();if(today.getMonth()<month-1||(today.getMonth()===month-1&&today.getDate()<day))age--;
+   if(age<13||age>120)throw new Error("You must meet the minimum age requirement to create an account.");
+   pendingBirth={day,month,year,age};
    if(!emailCodeSent){
     note("#authMessage","Sending your 6-digit code…");
     const res=await fetch(VERIFICATION_API+"/send-code",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:emailValue})});
-    const data=await res.json();
-    if(!res.ok||!data.success)throw new Error(data.error||"Could not send the verification code.");
-    emailCodeSent=true;emailCodeAddress=emailValue;updateAuthForm();
-    note("#authMessage","A 6-digit code has been sent. Check your inbox and spam folder, then enter it below.");
-    return;
+    const data=await res.json();if(!res.ok||!data.success)throw new Error(data.error||"Could not send the verification code.");
+    emailCodeSent=true;emailCodeAddress=emailValue;updateAuthForm();note("#authMessage","A 6-digit code has been sent. Enter it below and verify your email.");return;
    }
-   if(!emailCodeVerified){note("#authMessage","Enter the 6-digit code and tap Verify code first.");return;}
-   const password=$("#password").value,username=cleanName($("#username").value);
-   if(username.length<2){note("#authMessage","Choose a username with at least 2 letters or numbers.");return;}
-   const cred=await auth.createUserWithEmailAndPassword(emailValue,password);
-   await saveNewUserProfile(cred.user,username);
+   if(!emailCodeVerified){note("#authMessage","Verify your email code before creating your account.");return;}
+   const cred=await auth.createUserWithEmailAndPassword(emailValue,$("#password").value);
+   await saveNewUserProfile(cred.user,cleanName(first+"."+last));
    emailCodeVerified=false;emailCodeSent=false;dobCompleted=false;pendingBirth=null;emailCodeAddress="";
    note("#authMessage","Your account has been created. Welcome to Connect Social!");
   }else{
@@ -142,8 +146,8 @@ $("#authForm").onsubmit=async e=>{e.preventDefault();note("#authMessage","Please
   }
  }else{
   const phone=$("#phone").value.trim();if(!/^\+[1-9]\d{7,14}$/.test(phone)){note("#authMessage","Enter your phone number with country code, e.g. +2348012345678.");return;}
-  if(!phoneConfirmation){if(mode==="signup"){pendingSignupUsername=cleanName($("#username").value);if(pendingSignupUsername.length<2){note("#authMessage","Choose a username with at least 2 letters or numbers.");return;}}const verifier=makeRecaptcha();phoneConfirmation=await auth.signInWithPhoneNumber(phone,verifier);show($("#smsCodeField"),true);$("#authSubmit").textContent="Verify code";note("#authMessage","We sent an SMS code. Enter it below.");}
-  else{const result=await phoneConfirmation.confirm($("#smsCode").value.trim());if(mode==="signup"){pendingPhoneUser=result.user;phoneSignupVerified=true;updateAuthForm();note("#authMessage","Phone number verified. Please enter your date of birth to continue.");}else{note("#authMessage","Phone number verified. You are signed in.");}}
+  if(!phoneConfirmation){if(mode==="signup"){pendingSignupUsername=cleanName($("#firstName").value+"."+$("#lastName").value);}const verifier=makeRecaptcha();phoneConfirmation=await auth.signInWithPhoneNumber(phone,verifier);show($("#smsCodeField"),true);$("#authSubmit").textContent="Verify code";note("#authMessage","We sent an SMS code. Enter it below.");}
+  else{const result=await phoneConfirmation.confirm($("#smsCode").value.trim());if(mode==="signup"){const day=Number($("#signupBirthDay").value),month=Number($("#signupBirthMonth").value),year=Number($("#signupBirthYear").value);pendingBirth={day,month,year};await saveNewUserProfile(result.user,pendingSignupUsername);pendingSignupUsername="";note("#authMessage","Phone number verified. Your account is ready.");}else{note("#authMessage","Phone number verified. You are signed in.");}}
  }
 }catch(err){note("#authMessage",({"auth/email-already-in-use":"That email is already registered.","auth/invalid-email":"Enter a valid email address.","auth/invalid-credential":"Email/username or password is incorrect.","auth/user-not-found":"Account not found.","auth/weak-password":"Use a password with at least 6 characters.","auth/operation-not-allowed":"Enable this sign-in method in Firebase Authentication.","auth/invalid-phone-number":"Check the phone number and include its country code.","auth/too-many-requests":"Too many attempts. Please wait and try again.","auth/captcha-check-failed":"Security check failed. Refresh the page and try again."})[err.code]||err.message);if(authMethod==="phone"&&recaptchaVerifier){try{recaptchaVerifier.clear();}catch(e){}recaptchaVerifier=null;}}
 };
