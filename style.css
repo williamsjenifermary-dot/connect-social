@@ -1266,3 +1266,30 @@ body.dark .auth-card .tabs .tab.active{
   .sidebar .nav span{display:inline}
   .sidebar .nav.active{font-weight:800}
 }
+
+/* Compact Android layout: keep the status bar clear and lift app controls */
+@media(max-width:760px){
+  .topbar{height:52px!important;min-height:52px!important;padding:0 12px!important}
+  .brand{font-size:21px!important;line-height:1.1!important}
+  .top-actions{gap:6px!important}
+  .top-actions button{padding:7px 9px!important;font-size:12px!important}
+  main{width:calc(100% - 18px)!important;margin:9px auto 0!important;padding-bottom:100px!important}
+  .layout{gap:8px!important}
+  .content{width:100%!important}
+  .card{padding:13px!important;margin-bottom:11px!important;border-radius:12px!important}
+  .post{padding:13px!important}
+  .page h2{font-size:18px!important;margin-bottom:11px!important}
+  .sidebar{
+    left:8px!important;right:8px!important;
+    bottom:calc(env(safe-area-inset-bottom, 0px) + 9px)!important;
+    height:56px!important;min-height:56px!important;
+    padding:4px!important;gap:3px!important;
+    border:1px solid var(--line)!important;border-radius:13px!important;
+    box-shadow:0 2px 14px rgba(0,0,0,.16)!important;
+  }
+  .sidebar .nav{
+    flex:1 0 76px!important;width:76px!important;min-width:76px!important;
+    height:46px!important;min-height:46px!important;
+    padding:5px 3px!important;font-size:10px!important;line-height:1.1!important;
+  }
+}
