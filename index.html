@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f0f2f5"><title>Connect Social</title>
-<link rel="stylesheet" href="style.css?v=signup-fields-layout-20261129"><link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css?v=signup-fields-visible-fix-20261129"><link rel="manifest" href="manifest.json">
 </head>
 <body>
 <div class="app">
@@ -13,21 +13,6 @@
 <h1>Welcome to Connect</h1><p class="muted">Chat, share and connect with people.</p>
 <div class="tabs"><button class="tab active" data-mode="login">Login</button><button class="tab" data-mode="signup">Sign up</button></div>
 <div class="auth-methods"><button type="button" class="method active" data-method="email">Email</button><button type="button" class="method" data-method="phone">Phone number</button></div>
-<section id="signupDobStep" class="card signup-dob-step hidden" aria-labelledby="signupDobTitle">
-<h2 id="signupDobTitle">When's your birthday?</h2>
-<p class="muted">Add your date of birth to continue creating your Connect Social account. Your full birthday stays private.</p>
-<div class="signup-birthday">
-<strong>Date of birth</strong>
-<small>Enter your birthday. Your full date of birth stays private.</small>
-<div class="birthday-fields">
-<label>Day<select id="signupBirthDay" required><option value="">Day</option></select></label>
-<label>Month<select id="signupBirthMonth" required><option value="">Month</option></select></label>
-<label>Year<select id="signupBirthYear" required><option value="">Year</option></select></label>
-</div>
-</div>
-<button type="button" class="primary" id="signupDobContinue">Continue</button>
-<p id="signupDobMessage" class="message" role="status"></p>
-</section>
 <form id="authForm">
 <div id="signupPersonalFields" class="hidden">
 <div class="name-fields">
