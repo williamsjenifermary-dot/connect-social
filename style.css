@@ -659,3 +659,35 @@ body:not(.dark) .tab.active{background:#20334e;color:#bfdbfe}
     font-size:10px !important;
   }
 }
+
+
+/* Balance Add Friend and Follow buttons */
+#friendSuggestions .person-actions{
+  display:grid !important;
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  width:148px !important;
+  min-width:148px !important;
+  gap:6px !important;
+}
+#friendSuggestions .person-actions button{
+  box-sizing:border-box !important;
+  width:100% !important;
+  min-width:0 !important;
+  min-height:30px !important;
+  padding:6px 5px !important;
+  text-align:center !important;
+  font-size:10px !important;
+  line-height:1.1 !important;
+}
+@media(max-width:480px){
+  #friendSuggestions .person-actions{
+    width:126px !important;
+    min-width:126px !important;
+    gap:5px !important;
+  }
+  #friendSuggestions .person-actions button{
+    min-height:28px !important;
+    padding:5px 3px !important;
+    font-size:9px !important;
+  }
+}
