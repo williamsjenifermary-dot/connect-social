@@ -37,6 +37,12 @@ service cloud.firestore {
         allow read: if activeUser();
         allow create, delete: if activeUser() && isSelf(uid);
       }
+      match /reactions/{uid} {
+        allow read: if activeUser();
+        allow create, delete: if activeUser() && isSelf(uid)
+          && request.resource.data.uid == request.auth.uid;
+        allow update: if false;
+      }
       match /comments/{commentId} {
         allow read: if activeUser();
         allow create: if activeUser() && request.resource.data.uid == request.auth.uid;
