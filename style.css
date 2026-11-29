@@ -1391,3 +1391,34 @@ body.dark .app > .topbar .user-pill{color:#f5f6f7 !important;}
     margin-bottom:0!important;
   }
 }
+
+/* Raise and center mobile navigation labels so they are fully visible */
+@media(max-width:760px){
+  .sidebar{
+    display:flex!important;
+    align-items:center!important;
+    height:62px!important;
+    min-height:62px!important;
+    bottom:0!important;
+    padding:0 5px!important;
+    margin:0!important;
+    box-sizing:border-box!important;
+  }
+  .sidebar .nav{
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    align-self:center!important;
+    height:52px!important;
+    min-height:52px!important;
+    padding:4px 5px!important;
+    margin:0!important;
+    transform:translateY(-2px);
+    text-align:center!important;
+    white-space:normal!important;
+    overflow:visible!important;
+    text-overflow:clip!important;
+    line-height:1.2!important;
+    font-size:12px!important;
+  }
+}
