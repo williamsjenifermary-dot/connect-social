@@ -82,8 +82,9 @@ $("#backFromProfile").onclick=()=>{
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-profile-uid]");
   if(!b)return;
+  e.preventDefault();
   openPublicProfile(b.dataset.profileUid);
-});
+},true);
  function setPage(page){document.querySelectorAll(".nav[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));document.querySelectorAll(".page").forEach(p=>show(p,p.id===page+"Page"));}
 function resetPhoneFlow(){phoneConfirmation=null;$("#smsCode").value="";show($("#smsCodeField"),false);$("#authSubmit").textContent=mode==="login"?"Send verification code":"Send verification code";if(recaptchaVerifier){try{recaptchaVerifier.clear();}catch(e){}recaptchaVerifier=null;}$("#recaptcha-container").innerHTML="";}
 function resetEmailCodeFlow(){emailCodeSent=false;emailCodeVerified=false;emailCodeAddress="";$("#emailCode").value="";show($("#emailCodeField"),false);show($("#emailCodeVerify"),false);$("#username").value="";$("#password").value="";}
