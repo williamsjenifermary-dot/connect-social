@@ -14,8 +14,7 @@
  const adminPage=$("adminPage");
  if(adminPage)adminPage.addEventListener("click",async e=>{
    const rb=e.target.closest("[data-report-id]");
-   const tb=e.target.closest("[data-support-user]");
-   if(!rb&&!tb)return;
+   if(!rb)return;
    user=auth.currentUser;
    isAdmin=!!user&&user.uid===ADMIN_UID;
    if(!isAdmin){$("adminReports").textContent="Admin session expired. Please sign in again.";return;}
@@ -39,12 +38,19 @@
      }
      return;
    }
-   await openAdminThread(tb.dataset.supportUser);
  });
  window.connectLoadAdminPanels=authorized=>{if(authorized===true){isAdmin=true;loadReports();loadInbox();return;}isAdmin=!!auth.currentUser&&auth.currentUser.uid===ADMIN_UID;if(isAdmin){loadReports();loadInbox();}else{$("adminReports").textContent="Admin access not detected. Please sign in with the configured admin account.";}};
  const adminNav=$("adminNav");if(adminNav)adminNav.addEventListener("click",()=>{if(isAdmin)window.connectLoadAdminPanels();});
  async function loadReports(){if(!isAdmin){$("adminReports").textContent="Admin access not detected.";return;} $("adminReports").textContent="Checking reports…";try{const s=await db.collection("reports").orderBy("createdAt","desc").limit(50).get();$("adminReports").innerHTML=s.docs.map(d=>{const r=d.data();return '<div class="report-entry"><b>'+safe(r.category)+' · '+safe(r.status)+'</b><small>'+safe(r.email||r.uid)+' · '+safe(stamp(r.createdAt))+'</small><p>'+safe(r.details)+'</p>'+(r.target?'<small>Target: '+safe(r.target)+'</small>':'')+(r.status==="open"?'<button class="secondary" data-report-id="'+d.id+'">Mark reviewed</button>':'')+'</div>';}).join("")||'<p class="muted">No reports yet.</p>';}catch(err){$("adminReports").textContent="Could not load reports: "+err.message;}}
- async function loadInbox(){if(!isAdmin){$("adminSupport").textContent="Admin access not detected.";return;} $("adminSupport").textContent="Checking support inbox…";try{const s=await db.collection("supportThreads").limit(100).get();$("adminSupport").innerHTML=s.docs.map(d=>'<div class="support-thread-entry"><b>Member: '+safe(d.id)+'</b> <button class="secondary" data-support-user="'+safe(d.id)+'">Open conversation</button></div>').join("")||'<p class="muted">No support conversations yet.</p>';}catch(err){$("adminSupport").textContent="Could not load inbox: "+err.message;}}
+ async function loadInbox(){
+   if(!isAdmin){$("adminSupport").textContent="Admin access not detected.";return;}
+   $("adminSupport").textContent="Checking support inbox…";
+   try{
+     const snap=await db.collection("supportThreads").limit(100).get();
+     $("adminSupport").innerHTML=snap.docs.map(d=>'<div class="support-thread-entry"><b>Member: '+safe(d.id)+'</b> <button type="button" class="secondary" data-support-user="'+safe(d.id)+'">Open conversation</button></div>').join("")||'<p class="muted">No support conversations yet.</p>';
+     $("adminSupport").querySelectorAll("[data-support-user]").forEach(btn=>btn.addEventListener("click",()=>openAdminThread(btn.dataset.supportUser)));
+   }catch(err){$("adminSupport").textContent="Could not load inbox: "+err.message;}
+ }
  async function openAdminThread(uid){
    user=auth.currentUser;
    isAdmin=!!user&&user.uid===ADMIN_UID;
@@ -53,7 +59,9 @@
    if(stopAdminMessages)stopAdminMessages();
    area.innerHTML='<h3>Support conversation</h3><div id="adminThreadMessages" class="support-messages">Loading messages…</div><form id="adminReplyForm" class="support-form"><textarea id="adminReplyText" maxlength="1200" required placeholder="Write a reply…"></textarea><button class="primary" type="submit">Send reply</button></form><button id="backSupportInbox" class="secondary" type="button">Back to inbox</button>';
    const box=$("adminThreadMessages");
-   const ref=db.collection("supportThreads").doc(uid).collection("messages");
+   const threadRef=db.collection("supportThreads").doc(uid);
+   try{const threadSnap=await threadRef.get();if(!threadSnap.exists){area.textContent="This support conversation could not be found.";return;}}catch(err){area.textContent="Could not open conversation: "+err.message;return;}
+   const ref=threadRef.collection("messages");
    stopAdminMessages=ref.orderBy("createdAt","asc").limit(100).onSnapshot(s=>{
      box.innerHTML=s.docs.map(d=>{
        const m=d.data();
