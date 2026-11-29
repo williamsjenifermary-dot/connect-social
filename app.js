@@ -11,8 +11,22 @@ function note(id,msg){$(id).textContent=msg;}
 function notify(to,type,text,fromName,postPreview=null){const data={to,type,text,from:me.uid,fromName,read:false,createdAt:serverTime()};if(postPreview){data.postPreview=String(postPreview.text||"").slice(0,160);data.hasPhoto=!!postPreview.hasPhoto;}return db.collection("notifications").add(data);}
 function chatId(a,b){return [a,b].sort().join("_");}
 function avatar(url,name){return url?'<img class="avatar" src="'+esc(url)+'" alt="">':'<span class="avatar avatar-fallback">'+esc(initials(name))+'</span>';}
-function personCard(p,action,label){return '<div class="person-row">'+avatar(p.photoURL,p.displayName||p.username)+'<div class="person-info"><b>'+esc(p.displayName||p.username)+'</b><small>@'+esc(p.username||"")+'</small><small class="'+(p.online?'online':'offline')+'">'+(p.online?'● Online':'○ Offline')+'</small></div><button class="secondary" data-action="'+action+'" data-uid="'+esc(p.uid)+'">'+label+'</button></div>';}
-function setPage(page){document.querySelectorAll(".nav[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));document.querySelectorAll(".page").forEach(p=>show(p,p.id===page+"Page"));}
+function personCard(p,action,label){
+  return '<div class="person-row">'+
+    '<button type="button" class="profile-open" data-profile-uid="'+esc(p.uid)+'">'+
+      avatar(p.photoURL,p.displayName||p.username)+
+    '</button>'+
+    '<div class="person-info">'+
+      '<button type="button" class="profile-open" data-profile-uid="'+esc(p.uid)+'">'+
+        '<b>'+esc(p.displayName||p.username)+'</b>'+
+      '</button>'+
+      '<small>@'+esc(p.username||"")+'</small>'+
+      '<small class="'+(p.online?'online':'offline')+'">'+(p.online?'● Online':'○ Offline')+'</small>'+
+    '</div>'+
+    '<button class="secondary" data-action="'+action+'" data-uid="'+esc(p.uid)+'">'+label+'</button>'+
+  '</div>';
+} 
+ function setPage(page){document.querySelectorAll(".nav[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));document.querySelectorAll(".page").forEach(p=>show(p,p.id===page+"Page"));}
 function resetPhoneFlow(){phoneConfirmation=null;$("#smsCode").value="";show($("#smsCodeField"),false);$("#authSubmit").textContent=mode==="login"?"Send verification code":"Send verification code";if(recaptchaVerifier){try{recaptchaVerifier.clear();}catch(e){}recaptchaVerifier=null;}$("#recaptcha-container").innerHTML="";}
 function resetEmailCodeFlow(){emailCodeSent=false;emailCodeVerified=false;emailCodeAddress="";$("#emailCode").value="";show($("#emailCodeField"),false);show($("#emailCodeVerify"),false);$("#username").value="";$("#password").value="";}
 function updateAuthForm(){const phone=authMethod==="phone",signup=mode==="signup",emailSignup=signup&&!phone,detailsReady=!emailSignup||emailCodeVerified;show($("#usernameField"),signup&&detailsReady);show($("#emailField"),!phone);show($("#passwordField"),!phone&&detailsReady);show($("#phoneField"),phone);show($("#emailCodeField"),emailSignup&&emailCodeSent&&!emailCodeVerified);show($("#emailCodeVerify"),emailSignup&&emailCodeSent&&!emailCodeVerified);if(!phone)resetPhoneFlow();$("#email").required=!phone;$("#phone").required=phone;$("#password").required=!phone&&detailsReady;$("#username").required=signup&&detailsReady;$("#authSubmit").textContent=phone?"Send verification code":(emailSignup?(emailCodeVerified?"Create account":"Send verification code"):(signup?"Create account":"Login"));document.querySelectorAll(".method").forEach(x=>x.classList.toggle("active",x.dataset.method===authMethod));}
