@@ -36,7 +36,7 @@
       document.getElementById("adminPostCount").textContent=posts.size;
       document.getElementById("adminStoryCount").textContent=stories.size;
       document.getElementById("adminMembers").innerHTML=users.docs.map(d=>{
-        const u=d.data();return '<div class="admin-entry"><b>'+safe(u.displayName||u.username||"Member")+'</b><small>@'+safe(u.username||"unknown")+' · '+(u.online?"Online":"Offline")+'</small><small>UID: '+safe(d.id)+'</small><button type="button" class="secondary" data-admin-view-profile="'+safe(d.id)+'">View profile</button></div>';
+        const u=d.data(),suspended=u.suspended===true;return '<div class="admin-entry"><b>'+safe(u.displayName||u.username||"Member")+'</b><small>@'+safe(u.username||"unknown")+' · '+(u.online?"Online":"Offline")+'</small><small>Account: '+(suspended?'SUSPENDED':'Active')+'</small>'+(suspended&&u.suspensionReason?'<small>Reason: '+safe(u.suspensionReason)+'</small>':'')+'<small>UID: '+safe(d.id)+'</small><button type="button" class="secondary" data-admin-view-profile="'+safe(d.id)+'">View profile</button><button type="button" class="secondary" data-admin-account-action="'+(suspended?'restore':'suspend')+'" data-id="'+safe(d.id)+'" '+(d.id===auth.currentUser.uid?'disabled':'')+'>'+(suspended?'Restore account':'Suspend account')+'</button></div>';
       }).join("")||'<p class="muted">No members found.</p>';
       document.getElementById("adminPosts").innerHTML=posts.docs.map(d=>{
         const p=d.data();return '<div class="admin-entry"><b>'+safe(p.displayName||p.username||"Member")+'</b><small>'+safe(when(p.createdAt))+'</small><p>'+safe(p.text||"(Photo post)")+'</p>'+(p.imageData?'<small>Includes a photo</small>':'')+'<button class="secondary" data-admin-delete="post" data-id="'+safe(d.id)+'">Remove post</button></div>';
@@ -50,6 +50,32 @@
   }
   adminPage.addEventListener("click",async e=>{
     if(!isAdmin)return;
+    const accountButton=e.target.closest("[data-admin-account-action]");
+    if(accountButton){
+      const uid=accountButton.dataset.id,action=accountButton.dataset.adminAccountAction;
+      if(uid===auth.currentUser.uid){alert("You cannot suspend your own administrator account.");return;}
+      if(action==="suspend"){
+        const reason=prompt("Why are you suspending this account? (This reason is visible to the member.)");
+        if(reason===null)return;
+        if(!reason.trim()){alert("Please enter a reason for the suspension.");return;}
+        if(!confirm("Suspend this member's Connect Social account?"))return;
+        accountButton.disabled=true;
+        try{
+          await db.collection("users").doc(uid).update({suspended:true,suspensionReason:reason.trim().slice(0,300),suspendedAt:firebase.firestore.FieldValue.serverTimestamp(),suspendedBy:auth.currentUser.uid});
+          await refresh();
+          alert("Account suspended. The member will be signed out and blocked from using the app.");
+        }catch(err){accountButton.disabled=false;alert("Could not suspend account: "+err.message);}
+      }else{
+        if(!confirm("Restore this member's Connect Social account?"))return;
+        accountButton.disabled=true;
+        try{
+          await db.collection("users").doc(uid).update({suspended:false,suspensionReason:"",suspendedAt:null,suspendedBy:null});
+          await refresh();
+          alert("Account restored. The member can sign in again.");
+        }catch(err){accountButton.disabled=false;alert("Could not restore account: "+err.message);}
+      }
+      return;
+    }
     const profileButton=e.target.closest("[data-admin-view-profile]");
     if(profileButton){
       if(typeof openPublicProfile==="function")openPublicProfile(profileButton.dataset.adminViewProfile);
