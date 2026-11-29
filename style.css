@@ -418,3 +418,58 @@ body:not(.dark) .tab.active{background:#20334e;color:#bfdbfe}
 .comment-bubble .profile-open{background:transparent;color:inherit;border:0;padding:0;text-align:left}
 .story-avatar{border-color:#3984ff}
 @media(max-width:760px){.sidebar{background:#101a2b;border-color:#293a54}.nav.active{background:#1b3457}.profile-preview-card:before{height:120px}}
+
+
+/* Compact friend suggestions and people rows */
+#friendSuggestions .person-row,
+#searchResults .person-row{
+  gap:9px;
+  padding:9px 0;
+}
+#friendSuggestions .avatar,
+#searchResults .avatar{
+  width:38px;
+  height:38px;
+  min-width:38px;
+}
+#friendSuggestions .person-info,
+#searchResults .person-info{
+  gap:1px;
+}
+#friendSuggestions .person-info b,
+#searchResults .person-info b{
+  font-size:13px;
+  line-height:1.25;
+}
+#friendSuggestions .person-info small,
+#searchResults .person-info small{
+  font-size:11px;
+  line-height:1.25;
+}
+#friendSuggestions .person-actions,
+#searchResults .person-actions{
+  gap:5px;
+  flex-wrap:nowrap;
+  margin-left:4px;
+}
+#friendSuggestions .person-actions button,
+#searchResults .person-actions button{
+  padding:6px 9px;
+  min-height:30px;
+  border-radius:8px;
+  font-size:11px;
+  line-height:1.1;
+  font-weight:700;
+}
+#friendSuggestions .card,
+#searchResults .card{
+  padding:12px;
+}
+@media(max-width:480px){
+  #friendSuggestions .person-row,
+  #searchResults .person-row{gap:7px}
+  #friendSuggestions .person-actions,
+  #searchResults .person-actions{gap:4px}
+  #friendSuggestions .person-actions button,
+  #searchResults .person-actions button{padding:6px 7px;font-size:10px}
+}
