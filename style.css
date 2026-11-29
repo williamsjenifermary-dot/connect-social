@@ -1026,3 +1026,9 @@ body.dark .auth-card .tabs .tab.active{
 .gender-circle{width:17px;height:17px;border:2px solid var(--muted);border-radius:50%;display:inline-block;flex:0 0 17px}
 .gender-choice input:checked+.gender-circle{border:5px solid var(--brand)}
 @media(max-width:420px){.name-fields{grid-template-columns:1fr}}
+
+
+/* Compact Message and Follow controls in the Friends list */
+#friendsList .person-actions{display:flex!important;align-items:center!important;gap:5px!important;flex-wrap:nowrap!important;margin-left:auto!important;min-width:0!important}
+#friendsList .person-actions button{box-sizing:border-box!important;width:auto!important;min-width:0!important;min-height:27px!important;padding:5px 8px!important;font-size:10px!important;line-height:1.1!important;border-radius:7px!important;white-space:nowrap!important}
+@media(max-width:480px){#friendsList .person-actions{gap:4px!important}#friendsList .person-actions button{min-height:25px!important;padding:4px 6px!important;font-size:9px!important}}
