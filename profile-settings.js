@@ -17,6 +17,11 @@
     originalRenderProfile();
     if (!profile) return;
     byId("profileUsername").value = profile.username || "";
+    byId("profileGender").value = profile.gender || "unspecified";
+    byId("profileShowAge").checked = profile.showAgePublicly === true;
+    db.collection("users").doc(me.uid).collection("private").doc("details").get().then(s => {
+      if (s.exists) byId("profileAge").value = s.data().age || "";
+    }).catch(err => console.warn("Could not load private age setting:", err));
     byId("accountEmail").textContent = me && me.email ? me.email : "Phone sign-in account";
     byId("showOnlineToggle").checked = profile.showOnlineStatus !== false;
     byId("bioCount").textContent = (profile.bio || "").length + " / 160";
@@ -151,6 +156,11 @@ function compressCover(file) {
       if (username.length < 2) throw new Error("Username must contain at least 2 valid characters.");
       const displayName = byId("displayName").value.trim().slice(0, 40) || username;
       const bio = byId("bioInput").value.trim().slice(0, 160);
+      const gender = byId("profileGender").value;
+      const age = Number(byId("profileAge").value);
+      const showAgePublicly = byId("profileShowAge").checked;
+      if (!["male", "female", "unspecified"].includes(gender)) throw new Error("Choose a gender option.");
+      if (!Number.isInteger(age) || age < 13 || age > 120) throw new Error("Enter a valid age (13–120).");
 
       if (username !== cleanName(profile.username || "")) {
         const existing = await db.collection("users").where("usernameLower", "==", username).limit(1).get();
@@ -221,13 +231,17 @@ if (coverFile) {
         usernameLower: username,
         displayName,
         bio,
+        gender,
+        showAgePublicly,
+        age: showAgePublicly ? age : firebase.firestore.FieldValue.delete(),
         photoURL,
         coverPhotoURL
       }, { merge: true });
 
+      await db.collection("users").doc(me.uid).collection("private").doc("details").set({age}, {merge:true});
       message("profileSaveMessage", "Updating your account…");
       await me.updateProfile({ displayName });
-      profile = { ...profile, username, displayName, bio, photoURL, coverPhotoURL };
+      profile = { ...profile, username, displayName, bio, photoURL, coverPhotoURL, gender, showAgePublicly, age: showAgePublicly ? age : undefined };
       byId("avatarInput").value = "";
       renderProfile();
       message("profileSaveMessage", "Your profile has been saved.");
