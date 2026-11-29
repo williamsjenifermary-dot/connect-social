@@ -26,6 +26,64 @@ function personCard(p,action,label){
     '<button class="secondary" data-action="'+action+'" data-uid="'+esc(p.uid)+'">'+label+'</button>'+
   '</div>';
 } 
+let previousProfilePage=null;
+async function openPublicProfile(uid){
+  try{
+    const snap=await db.collection("users").doc(uid).get();
+
+    if(!snap.exists){
+      alert("This profile is no longer available.");
+      return;
+    }
+
+    const p=snap.data();
+    const postsSnap=await db.collection("posts")
+      .where("uid","==",uid)
+      .orderBy("createdAt","desc")
+      .limit(20)
+      .get();
+
+    $("#publicProfileContent").innerHTML=`
+      <div class="profile-preview-card">
+        ${avatar(p.photoURL,p.displayName||p.username)}
+        <h2>${esc(p.displayName||p.username||"User")}</h2>
+        <p>@${esc(p.username||"")}</p>
+        <p>${esc(p.bio||"No bio yet.")}</p>
+        <p>${p.online?"● Online":"○ Offline"}</p>
+      </div>
+      <h3>Posts</h3>
+      <div id="publicProfilePosts">
+        ${postsSnap.docs.map(d=>{
+          const post=d.data();
+          return '<div class="card"><p>'+esc(post.text||"")+'</p>'+
+            (post.imageData?'<img class="post-image" src="data:image/jpeg;base64,'+post.imageData+'" alt="Post photo">':'')+
+          '</div>';
+        }).join("")||'<p class="muted">No posts yet.</p>'}
+      </div>
+    `;
+
+    previousProfilePage=document.querySelector(".page:not(.hidden)");
+document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
+show($("#viewProfilePage"),true);
+
+  }catch(err){
+    alert("Could not load profile: "+err.message);
+  }
+}
+
+$("#backFromProfile").onclick=()=>{
+  show($("#viewProfilePage"),false);
+  document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
+
+  if(previousProfilePage){
+    previousProfilePage.classList.remove("hidden");
+  }
+};
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-profile-uid]");
+  if(!b)return;
+  openPublicProfile(b.dataset.profileUid);
+});
  function setPage(page){document.querySelectorAll(".nav[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));document.querySelectorAll(".page").forEach(p=>show(p,p.id===page+"Page"));}
 function resetPhoneFlow(){phoneConfirmation=null;$("#smsCode").value="";show($("#smsCodeField"),false);$("#authSubmit").textContent=mode==="login"?"Send verification code":"Send verification code";if(recaptchaVerifier){try{recaptchaVerifier.clear();}catch(e){}recaptchaVerifier=null;}$("#recaptcha-container").innerHTML="";}
 function resetEmailCodeFlow(){emailCodeSent=false;emailCodeVerified=false;emailCodeAddress="";$("#emailCode").value="";show($("#emailCodeField"),false);show($("#emailCodeVerify"),false);$("#username").value="";$("#password").value="";}
