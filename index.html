@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#2563eb"><title>Connect Social</title>
-<link rel="stylesheet" href="style.css?v=20261129-compact-suggestions-1"><link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css?v=20261129-gender-age-1"><link rel="manifest" href="manifest.json">
 </head>
 <body>
 <div class="app">
@@ -15,6 +15,11 @@
 <div class="auth-methods"><button type="button" class="method active" data-method="email">Email</button><button type="button" class="method" data-method="phone">Phone number</button></div>
 <form id="authForm">
 <label id="usernameField" class="hidden">Username<input id="username" minlength="2" maxlength="24" autocomplete="username" placeholder="Choose a username"></label>
+<div id="signupPersonalFields" class="hidden">
+<label>Gender<select id="signupGender"><option value="">Select gender</option><option value="male">Male</option><option value="female">Female</option><option value="unspecified">Prefer not to say</option></select></label>
+<label>Age<input id="signupAge" type="number" min="13" max="120" inputmode="numeric" placeholder="Enter your age"></label>
+<label class="setting-switch"><span><strong>Show my age publicly</strong><small>Off by default. You can change this later.</small></span><input id="signupShowAge" type="checkbox"></label>
+</div>
 <label id="emailField">Email address<input id="email" type="email" autocomplete="email" placeholder="you@example.com"></label>
 <label id="phoneField" class="hidden">Phone number<input id="phone" type="tel" autocomplete="tel" placeholder="+2348012345678"></label>
 <label id="emailCodeField" class="hidden">Email verification code<input id="emailCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="Enter the 6-digit code"></label>
@@ -102,7 +107,10 @@
   <label class="avatar-upload">Change cover photo<input id="coverPhotoInput" type="file" accept="image/*"></label>
        </div>
         <div class="profile-edit-avatar"><div class="avatar large" id="profileAvatar">?</div><label class="avatar-upload">Change profile photo<input id="avatarInput" type="file" accept="image/*"></label></div>
-        <label>Username<input id="profileUsername" maxlength="24" minlength="2" placeholder="Your username"></label>
+        <label>Gender<select id="profileGender"><option value="male">Male</option><option value="female">Female</option><option value="unspecified">Prefer not to say</option></select></label>
+<label>Age<input id="profileAge" type="number" min="13" max="120" inputmode="numeric" placeholder="Your age"></label>
+<label class="setting-switch"><span><strong>Show my age publicly</strong><small>When off, only you can see your age.</small></span><input id="profileShowAge" type="checkbox"></label>
+<label>Username<input id="profileUsername" maxlength="24" minlength="2" placeholder="Your username"></label>
         <p class="field-help">2–24 characters. Letters, numbers, dots, underscores and hyphens.</p>
         <label>Display name<input id="displayName" maxlength="40" placeholder="Your display name"></label>
         <label>Bio<textarea id="bioInput" maxlength="160" placeholder="Tell people about yourself"></textarea></label>
@@ -147,8 +155,8 @@
 <script>
 const firebaseConfig={apiKey:"AIzaSyBKTeql4DWdavKlf8RUtK_zsQGuVR0Xx9k",authDomain:"connect-social-63050.firebaseapp.com",projectId:"connect-social-63050",storageBucket:"connect-social-63050.firebasestorage.app",messagingSenderId:"395434232620",appId:"1:395434232620:web:592cefecd342974918ba89",measurementId:"G-FXS0D0Y991"};
 firebase.initializeApp(firebaseConfig);
-</script><script src="app.js?v=20261129-modern-dark-1"></script>
+</script><script src="app.js?v=20261129-gender-age-1"></script>
 <script src="auth-code.js"></script>
-<script src="profile-settings.js"></script>
+<script src="profile-settings.js?v=20261129-gender-age-1"></script>
 <script src="admin.js?v=20261129-6"></script>
 </body></html>
