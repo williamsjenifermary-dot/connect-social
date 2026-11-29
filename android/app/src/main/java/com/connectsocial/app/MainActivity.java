@@ -14,6 +14,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.JavascriptInterface;
 
 public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 4102;
@@ -36,6 +37,7 @@ public class MainActivity extends Activity {
 
         webView = new WebView(this);
         setContentView(webView);
+        webView.addJavascriptInterface(new AndroidThemeBridge(), "AndroidConnect");
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -111,6 +113,28 @@ public class MainActivity extends Activity {
             getWindow().getDecorView().setSystemUiVisibility(0);
         }
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+    }
+    private class AndroidThemeBridge {
+        @JavascriptInterface
+        public void setNavigationBarTheme(final String color, final boolean lightIcons) {
+            if (color == null || !color.matches("#[0-9a-fA-F]{6}")) return;
+            runOnUiThread(() -> {
+                int parsed = Color.parseColor(color);
+                getWindow().setNavigationBarColor(parsed);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    getWindow().setNavigationBarDividerColor(parsed);
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    getWindow().setNavigationBarContrastEnforced(false);
+                }
+                int flags = getWindow().getDecorView().getSystemUiVisibility();
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    if (lightIcons) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    else flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    getWindow().getDecorView().setSystemUiVisibility(flags);
+                }
+            });
+        }
     }
 
     @Override
