@@ -473,3 +473,45 @@ body:not(.dark) .tab.active{background:#20334e;color:#bfdbfe}
   #friendSuggestions .person-actions button,
   #searchResults .person-actions button{padding:6px 7px;font-size:10px}
 }
+
+
+/* Extra-small friend suggestion controls */
+#friendSuggestions .person-row,
+#searchResults .person-row{
+  gap:7px;
+  padding:6px 0;
+}
+#friendSuggestions .avatar,
+#searchResults .avatar{
+  width:30px;
+  height:30px;
+  min-width:30px;
+}
+#friendSuggestions .person-info b,
+#searchResults .person-info b{font-size:12px}
+#friendSuggestions .person-info small,
+#searchResults .person-info small{font-size:10px}
+#friendSuggestions .person-actions,
+#searchResults .person-actions{
+  gap:4px;
+  margin-left:auto;
+}
+#friendSuggestions .person-actions button,
+#searchResults .person-actions button{
+  padding:4px 7px;
+  min-height:25px;
+  border-radius:7px;
+  font-size:10px;
+  line-height:1;
+  font-weight:650;
+}
+#friendSuggestions .card,
+#searchResults .card{padding:9px}
+@media(max-width:480px){
+  #friendSuggestions .person-actions button,
+  #searchResults .person-actions button{
+    padding:4px 6px;
+    min-height:24px;
+    font-size:9px;
+  }
+}
