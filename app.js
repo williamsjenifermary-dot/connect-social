@@ -343,6 +343,7 @@ $("#friendsList").onclick=$("#chatContacts").onclick=async e=>{
 
     stopTypingWatch();
     activeFriend={...s.data(),uid:uid};
+    $("#chatAvatar").innerHTML=avatar(activeFriend.photoURL,activeFriend.displayName||activeFriend.username);
 
     $("#chatName").textContent=activeFriend.displayName||activeFriend.username;
     $("#chatStatus").textContent=activeFriend.online?"● Online":"○ Offline";
