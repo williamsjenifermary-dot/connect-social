@@ -913,3 +913,41 @@ body.dark .app .sidebar.card{
   opacity:1 !important;
   filter:none !important;
 }
+
+/* Dark theme: stronger, clearer text without changing layout */
+body.dark{
+  --text:#f5f6f7;
+  --muted:#d0d3d7;
+}
+body.dark .app,
+body.dark .app p,
+body.dark .app span,
+body.dark .app label,
+body.dark .app small,
+body.dark .app li,
+body.dark .app h1,
+body.dark .app h2,
+body.dark .app h3,
+body.dark .app .nav,
+body.dark .app .person-info,
+body.dark .app .notice,
+body.dark .app .post,
+body.dark .app .card{
+  color:var(--text);
+  font-weight:600;
+}
+body.dark .app small,
+body.dark .app .muted,
+body.dark .app .notice small{
+  color:var(--muted) !important;
+  font-weight:500;
+}
+body.dark .app button{
+  font-weight:700;
+}
+body.dark .app input,
+body.dark .app textarea,
+body.dark .app select{
+  color:#f5f6f7;
+  font-weight:600;
+}
