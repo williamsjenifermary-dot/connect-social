@@ -84,6 +84,34 @@ public class MainActivity extends Activity {
         }
     }
 
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        showSystemBars();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) showSystemBars();
+    }
+
+    private void showSystemBars() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            getWindow().setDecorFitsSystemWindows(true);
+            if (getWindow().getInsetsController() != null) {
+                getWindow().getInsetsController().show(
+                    android.view.WindowInsets.Type.statusBars()
+                    | android.view.WindowInsets.Type.navigationBars()
+                );
+            }
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(0);
+        }
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
