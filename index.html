@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f0f2f5"><title>Connect Social</title>
-<link rel="stylesheet" href="style.css?v=profile-avatar-circle-20261129"><link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css?v=post-camera-comments-20261129"><link rel="manifest" href="manifest.json">
 </head>
 <body>
 <div class="app">
@@ -67,7 +67,7 @@
       </div>
     </div>
   </div>
-</div><div class="card composer"><h2>What's happening?</h2><form id="postForm"><textarea id="postText" maxlength="500" placeholder="Share something with your friends..."></textarea><div class="post-tools"><label class="photo-picker" for="postImage">📷 Add photo</label><input id="postImage" type="file" accept="image/*" hidden><button class="primary" type="submit">Post</button></div><div id="postImagePreview" class="image-preview hidden"><img id="postPreviewImg" alt="Selected photo preview"><button type="button" id="removePostImage" class="secondary">Remove photo</button></div></form></div><div id="posts"></div></div>
+</div><div class="card composer"><h2>What's happening?</h2><form id="postForm"><textarea id="postText" maxlength="500" placeholder="Share something with your friends..."></textarea><div class="post-tools"><label class="photo-picker" for="postImage">🖼️ Gallery</label><input id="postImage" type="file" accept="image/*" hidden><label class="photo-picker" for="postCamera">📸 Camera</label><input id="postCamera" type="file" accept="image/*" capture="environment" hidden><button class="primary" type="submit">Post</button></div><div id="postImagePreview" class="image-preview hidden"><img id="postPreviewImg" alt="Selected photo preview"><button type="button" id="removePostImage" class="secondary">Remove photo</button></div></form></div><div id="posts"></div></div>
 <div id="searchPage" class="page hidden"><div class="card"><h2>Find people</h2><input id="userSearch" placeholder="Search usernames..."><div id="searchResults"></div></div><div class="card"><h2>People you may know</h2><p class="muted">Discover members to follow or add as friends.</p><div id="friendSuggestions"><p class="muted">Loading suggestions...</p></div></div></div>
 <div id="friendsPage" class="page hidden"><div class="card"><h2>Friend requests</h2><div id="friendRequests"></div></div><div class="card"><h2>Your friends</h2><div id="friendsList"></div></div></div>
 
