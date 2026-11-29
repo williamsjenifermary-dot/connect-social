@@ -12,11 +12,11 @@ const show=(el,on)=>el.classList.toggle("hidden",!on);
 function note(id,msg){$(id).textContent=msg;}
 function notify(to,type,text,fromName,postPreview=null){const data={to,type,text,from:me.uid,fromName,read:false,createdAt:serverTime()};if(postPreview){data.postPreview=String(postPreview.text||"").slice(0,160);data.hasPhoto=!!postPreview.hasPhoto;}return db.collection("notifications").add(data);}
 function chatId(a,b){return [a,b].sort().join("_");}
-function avatar(url,name){return url?'<img class="avatar" src="'+esc(url)+'" alt="">':'<span class="avatar avatar-fallback">'+esc(initials(name))+'</span>';}
+function avatar(url,name,gender){return url?'<img class="avatar" src="'+esc(url)+'" alt="">':'<span class="avatar avatar-fallback gender-avatar gender-'+(gender==="male"?"male":gender==="female"?"female":"neutral")+'" role="img" aria-label="Default profile picture">'+(gender==="male"?"👨":gender==="female"?"👩":"👤")+'</span>';}
 function personCard(p,action,label){
   return '<div class="person-row">'+
     '<button type="button" class="profile-open" data-profile-uid="'+esc(p.uid)+'">'+
-      avatar(p.photoURL,p.displayName||p.username)+
+      avatar(p.photoURL,p.displayName||p.username,p.gender)+
     '</button>'+
     '<div class="person-info">'+
       '<button type="button" class="profile-open" data-profile-uid="'+esc(p.uid)+'">'+
@@ -44,7 +44,7 @@ async function openPublicProfile(uid){
 
     $("#publicProfileContent").innerHTML=`
       <div class="profile-preview-card">
-        ${avatar(p.photoURL,p.displayName||p.username)}
+        ${avatar(p.photoURL,p.displayName||p.username,p.gender)}
         <h2>${verifiedName(uid,p.displayName||p.username||"User")}</h2>
         <p>@${esc(p.username||"")}</p>
         <p>${esc(p.bio||"No bio yet.")}</p>
@@ -89,14 +89,23 @@ document.addEventListener("click",e=>{
  function setPage(page){document.querySelectorAll(".nav[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));document.querySelectorAll(".page").forEach(p=>show(p,p.id===page+"Page"));}
 function resetPhoneFlow(){phoneConfirmation=null;$("#smsCode").value="";show($("#smsCodeField"),false);$("#authSubmit").textContent=mode==="login"?"Send verification code":"Send verification code";if(recaptchaVerifier){try{recaptchaVerifier.clear();}catch(e){}recaptchaVerifier=null;}$("#recaptcha-container").innerHTML="";}
 function resetEmailCodeFlow(){emailCodeSent=false;emailCodeVerified=false;emailCodeAddress="";$("#emailCode").value="";show($("#emailCodeField"),false);show($("#emailCodeVerify"),false);$("#username").value="";$("#password").value="";}
-function updateAuthForm(){const phone=authMethod==="phone",signup=mode==="signup",emailSignup=signup&&!phone,detailsReady=!emailSignup||emailCodeVerified;show($("#usernameField"),signup&&detailsReady);show($("#emailField"),!phone);show($("#passwordField"),!phone&&detailsReady);show($("#phoneField"),phone);show($("#emailCodeField"),emailSignup&&emailCodeSent&&!emailCodeVerified);show($("#emailCodeVerify"),emailSignup&&emailCodeSent&&!emailCodeVerified);if(!phone)resetPhoneFlow();$("#email").required=!phone;$("#phone").required=phone;$("#password").required=!phone&&detailsReady;$("#username").required=signup&&detailsReady;$("#authSubmit").textContent=phone?"Send verification code":(emailSignup?(emailCodeVerified?"Create account":"Send verification code"):(signup?"Create account":"Login"));document.querySelectorAll(".method").forEach(x=>x.classList.toggle("active",x.dataset.method===authMethod));}
+function updateAuthForm(){const phone=authMethod==="phone",signup=mode==="signup",emailSignup=signup&&!phone,detailsReady=!emailSignup||emailCodeVerified;show($("#usernameField"),signup&&detailsReady);show($("#signupPersonalFields"),signup&&detailsReady);show($("#emailField"),!phone);show($("#passwordField"),!phone&&detailsReady);show($("#phoneField"),phone);show($("#emailCodeField"),emailSignup&&emailCodeSent&&!emailCodeVerified);show($("#emailCodeVerify"),emailSignup&&emailCodeSent&&!emailCodeVerified);if(!phone)resetPhoneFlow();$("#email").required=!phone;$("#phone").required=phone;$("#password").required=!phone&&detailsReady;$("#username").required=signup&&detailsReady;$("#authSubmit").textContent=phone?"Send verification code":(emailSignup?(emailCodeVerified?"Create account":"Send verification code"):(signup?"Create account":"Login"));document.querySelectorAll(".method").forEach(x=>x.classList.toggle("active",x.dataset.method===authMethod));}
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;resetEmailCodeFlow();document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));note("#authMessage","");updateAuthForm();});
 document.querySelectorAll(".method").forEach(b=>b.onclick=()=>{authMethod=b.dataset.method;resetEmailCodeFlow();note("#authMessage","");updateAuthForm();});
 $("#email").addEventListener("input",()=>{if(emailCodeSent&&$("#email").value.trim().toLowerCase()!==emailCodeAddress){resetEmailCodeFlow();updateAuthForm();note("#authMessage","Email changed. Request a new verification code.");}});
 const VERIFICATION_API="https://connect-social-verification.williamsjenifermary.workers.dev";
 $("#emailCodeVerify").onclick=async()=>{const email=$("#email").value.trim().toLowerCase(),code=$("#emailCode").value.trim();if(!/^\d{6}$/.test(code)){note("#authMessage","Enter the 6-digit code.");return;}note("#authMessage","Checking your code…");try{const res=await fetch(VERIFICATION_API+"/verify-code",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,code})});const data=await res.json();if(!res.ok||!data.verified)throw new Error(data.error||"Code verification failed.");emailCodeVerified=true;updateAuthForm();note("#authMessage","Email verified. Now choose your username and password.");}catch(err){note("#authMessage",err.message||"Could not verify the code. Try again.");}};
 function makeRecaptcha(){if(!recaptchaVerifier){recaptchaVerifier=new firebase.auth.RecaptchaVerifier("recaptcha-container",{size:"normal",callback:()=>{note("#authMessage","Verification complete. Tap Send verification code again if needed.");}, "expired-callback":()=>note("#authMessage","Security check expired. Please try again.")});}return recaptchaVerifier;}
-async function saveNewUserProfile(user,username){const name=cleanName(username)||"member"+String(user.uid).slice(0,6);await db.collection("users").doc(user.uid).set({uid:user.uid,username:name,usernameLower:name,displayName:name,bio:"",photoURL:"",online:true,createdAt:serverTime()},{merge:true});await user.updateProfile({displayName:name});}
+async function saveNewUserProfile(user,username){
+const name=cleanName(username)||"member"+String(user.uid).slice(0,6);
+const gender=$("#signupGender").value,age=Number($("#signupAge").value),showAgePublicly=$("#signupShowAge").checked;
+if(!["male","female","unspecified"].includes(gender))throw new Error("Please select a gender option.");
+if(!Number.isInteger(age)||age<13||age>120)throw new Error("Enter a valid age (13–120).");
+const ref=db.collection("users").doc(user.uid);
+await ref.set({uid:user.uid,username:name,usernameLower:name,displayName:name,bio:"",photoURL:"",gender,showAgePublicly,age:showAgePublicly?age:firebase.firestore.FieldValue.delete(),online:true,createdAt:serverTime()},{merge:true});
+await ref.collection("private").doc("details").set({age},{merge:true});
+await user.updateProfile({displayName:name});
+}
 $("#authForm").onsubmit=async e=>{e.preventDefault();note("#authMessage","Please wait…");try{
  if(authMethod==="email"){
   const emailValue=$("#email").value.trim().toLowerCase();
@@ -136,7 +145,7 @@ document.querySelectorAll(".nav[data-page]").forEach(b=>b.onclick=()=>setPage(b.
 $("#themeBtn").onclick=()=>{document.body.classList.toggle("dark");localStorage.setItem("connectDark",document.body.classList.contains("dark")?"1":"0");$("#themeBtn").textContent=document.body.classList.contains("dark")?"☀️ Light":"🌙 Dark";};
 if(localStorage.getItem("connectDark")!=="0"){$("body").classList.add("dark");$("#themeBtn").textContent="☀️ Light";}else{$("#themeBtn").textContent="🌙 Dark";}
 async function loadProfile(){const ref=db.collection("users").doc(me.uid);const snap=await ref.get();const fallback=cleanName(pendingSignupUsername)||cleanName((me.email||"").split("@")[0])||cleanName((me.phoneNumber||"").replace(/\D/g,"").slice(-8))||"member"+String(me.uid).slice(0,6);profile=snap.exists?snap.data():{uid:me.uid,username:fallback,displayName:me.displayName||fallback,bio:"",photoURL:""};await ref.set({uid:me.uid,username:profile.username||fallback,usernameLower:(profile.username||fallback).toLowerCase(),displayName:profile.displayName||me.displayName||fallback,online:true,lastSeen:serverTime()},{merge:true});renderProfile();}
-function renderProfile(){const name=profile.displayName||profile.username;$("#currentUser").innerHTML=verifiedName(me.uid,name);const profileName=$("#profileName");if(profileName)profileName.innerHTML=verifiedName(me.uid,name);const profileBio=$("#profileBio");if(profileBio)profileBio.textContent=profile.bio||"No bio yet.";$("#profileAvatar").innerHTML=profile.photoURL?'<img src="'+esc(profile.photoURL)+'" alt="Profile picture">':esc(initials(name));$("#displayName").value=profile.displayName||"";$("#bioInput").value=profile.bio||"";}
+function renderProfile(){const name=profile.displayName||profile.username;$("#currentUser").innerHTML=verifiedName(me.uid,name);const profileName=$("#profileName");if(profileName)profileName.innerHTML=verifiedName(me.uid,name);const profileBio=$("#profileBio");if(profileBio)profileBio.textContent=profile.bio||"No bio yet.";$("#profileAvatar").innerHTML=profile.photoURL?'<img src="'+esc(profile.photoURL)+'" alt="Profile picture">':avatar("",name,profile.gender);$("#displayName").value=profile.displayName||"";$("#bioInput").value=profile.bio||"";}
 // Profile settings save is handled by profile-settings.js.
 function compressPostImage(file){return new Promise((resolve,reject)=>{if(!file.type.startsWith("image/"))return reject(new Error("Choose an image file."));if(file.size>10*1024*1024)return reject(new Error("Choose a photo smaller than 10 MB."));const reader=new FileReader();reader.onerror=()=>reject(new Error("Could not read that photo."));reader.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error("That photo could not be opened."));img.onload=()=>{const scale=Math.min(1,1000/Math.max(img.width,img.height));const canvas=document.createElement("canvas");canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);let quality=.72,data=canvas.toDataURL("image/jpeg",quality).split(",")[1];while(data.length>500000&&quality>.4){quality-=.08;data=canvas.toDataURL("image/jpeg",quality).split(",")[1];}if(data.length>500000)return reject(new Error("This photo is too large after compression. Try another photo."));resolve(data);};img.src=reader.result;};reader.readAsDataURL(file);});}$("#storyImage").onchange=async()=>{
   const file=$("#storyImage").files[0];
@@ -178,7 +187,7 @@ function watchPosts(){
         return `<article id="post-${d.id}" class="post card">
           <div class="post-head">
             <button type="button" class="profile-open" data-profile-uid="${esc(p.uid)}" aria-label="View ${esc(p.displayName||p.username||"user")}'s profile">
-              ${avatar(p.photoURL,p.displayName||p.username)}
+              ${avatar(p.photoURL,p.displayName||p.username,p.gender)}
             </button>
             <div>
               <button type="button" class="profile-open" data-profile-uid="${esc(p.uid)}">
@@ -223,7 +232,7 @@ function watchPosts(){
               const x=c.data();
 
               return '<div class="comment">'+
-                '<button type="button" class="profile-open" data-profile-uid="'+esc(x.uid)+'" aria-label="View commenter profile">'+avatar(x.photoURL,x.displayName)+'</button>'+
+                '<button type="button" class="profile-open" data-profile-uid="'+esc(x.uid)+'" aria-label="View commenter profile">'+avatar(x.photoURL,x.displayName,x.gender)+'</button>'+
                 '<div class="comment-bubble"><button type="button" class="profile-open" data-profile-uid="'+esc(x.uid)+'"><b>'+verifiedName(x.uid,x.displayName)+'</b></button>'+
                 '<div>'+esc(x.text)+'</div></div>'+
                 '</div>';
@@ -436,7 +445,7 @@ async function loadFriendSuggestions(){try{const s=await db.collection("users").
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-follow-uid]");if(!b)return;const target=b.dataset.followUid;if(!me||target===me.uid)return;b.disabled=true;try{const followingRef=db.collection("users").doc(me.uid).collection("following").doc(target),followersRef=db.collection("users").doc(target).collection("followers").doc(me.uid);const exists=await followingRef.get();const batch=db.batch();if(exists.exists){batch.delete(followingRef);batch.delete(followersRef);}else{batch.set(followingRef,{uid:target,createdAt:serverTime()});batch.set(followersRef,{uid:me.uid,createdAt:serverTime()});}await batch.commit();b.textContent=exists.exists?"Follow":"Following";b.classList.toggle("primary",!exists.exists);const count=$("#publicFollowersCount");if(count){const n=await db.collection("users").doc(target).collection("followers").get();count.textContent=n.size;}}catch(err){alert("Could not update follow: "+err.message);b.disabled=false;}});
 $("#userSearch").oninput=()=>{const q=cleanName($("#userSearch").value);if(stopSearch)stopSearch();if(q.length<2){$("#searchResults").innerHTML='<p class="muted">Type at least 2 characters.</p>';return;}stopSearch=db.collection("users").orderBy("usernameLower").startAt(q).endAt(q+"\uf8ff").limit(15).onSnapshot(async s=>{$("#searchResults").innerHTML=s.docs.filter(d=>d.id!==me.uid).map(d=>personCard({...d.data(),uid:d.id},"request","Add friend")).join("")||'<p>No matching users found.</p>';await refreshFollowButtons($("#searchResults"));});};
 document.addEventListener("click",async e=>{const b=e.target.closest("#searchResults [data-action=request], #friendSuggestions [data-action=request]");if(!b)return;const target=b.dataset.uid;try{const existing=await db.collection("friendRequests").where("from","==",me.uid).where("to","==",target).get();if(!existing.empty){alert("Request already sent.");return;}await db.collection("friendRequests").add({from:me.uid,to:target,fromName:profile.displayName,createdAt:serverTime(),status:"pending"});await notify(target,"friend_request",profile.displayName+" sent you a friend request.",profile.displayName);b.textContent="Request sent";b.disabled=true;}catch(err){alert(err.message);}});
-function watchRequests(){if(stopRequests)stopRequests();stopRequests=db.collection("friendRequests").where("to","==",me.uid).where("status","==","pending").onSnapshot(async s=>{const rows=await Promise.all(s.docs.map(async d=>{const r=d.data(),u=await db.collection("users").doc(r.from).get();return '<div class="person-row">'+(u.exists?avatar(u.data().photoURL,u.data().displayName):"")+'<b>'+esc(r.fromName||"User")+'</b><button class="primary" data-action="accept" data-id="'+d.id+'">Accept</button><button class="secondary" data-action="decline" data-id="'+d.id+'">Decline</button></div>';}));$("#friendRequests").innerHTML=rows.join("")||'<p class="muted">No pending requests.</p>';});}
+function watchRequests(){if(stopRequests)stopRequests();stopRequests=db.collection("friendRequests").where("to","==",me.uid).where("status","==","pending").onSnapshot(async s=>{const rows=await Promise.all(s.docs.map(async d=>{const r=d.data(),u=await db.collection("users").doc(r.from).get();return '<div class="person-row">'+(u.exists?avatar(u.data().photoURL,u.data().displayName,u.data().gender):"")+'<b>'+esc(r.fromName||"User")+'</b><button class="primary" data-action="accept" data-id="'+d.id+'">Accept</button><button class="secondary" data-action="decline" data-id="'+d.id+'">Decline</button></div>';}));$("#friendRequests").innerHTML=rows.join("")||'<p class="muted">No pending requests.</p>';});}
 $("#friendRequests").onclick=async e=>{const b=e.target.closest("button[data-action]");if(!b)return;const ref=db.collection("friendRequests").doc(b.dataset.id),snap=await ref.get(),r=snap.data();if(b.dataset.action==="accept"){const batch=db.batch();batch.set(db.collection("users").doc(me.uid).collection("friends").doc(r.from),{uid:r.from,createdAt:serverTime()});batch.set(db.collection("users").doc(r.from).collection("friends").doc(me.uid),{uid:me.uid,createdAt:serverTime()});batch.update(ref,{status:"accepted"});await batch.commit();await notify(r.from,"friend_accepted",profile.displayName+" accepted your friend request.",profile.displayName);}else await ref.update({status:"declined"});};
 
 function watchFriends(){
@@ -451,7 +460,7 @@ function watchFriends(){
 
     $("#chatContacts").innerHTML=list.map(p=>
       '<button class="contact" data-uid="'+esc(p.uid)+'">'+
-        avatar(p.photoURL,p.displayName||p.username)+
+        avatar(p.photoURL,p.displayName||p.username,p.gender)+
         '<span>'+esc(p.displayName||p.username)+
         '<small class="'+(p.online?'online':'offline')+'">'+
         (p.online?'● Online':'○ Offline')+
@@ -475,7 +484,7 @@ $("#friendsList").onclick=$("#chatContacts").onclick=async e=>{
 
     stopTypingWatch();
     activeFriend={...s.data(),uid:uid};
-    $("#chatAvatar").innerHTML=avatar(activeFriend.photoURL,activeFriend.displayName||activeFriend.username);
+    $("#chatAvatar").innerHTML=avatar(activeFriend.photoURL,activeFriend.displayName||activeFriend.username,activeFriend.gender);
 
     $("#chatName").innerHTML=verifiedName(activeFriend.uid,activeFriend.displayName||activeFriend.username);
     $("#chatStatus").textContent=activeFriend.online?"● Online":"○ Offline";
