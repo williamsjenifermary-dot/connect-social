@@ -590,3 +590,72 @@ body:not(.dark) .tab.active{background:#20334e;color:#bfdbfe}
   #friendSuggestions{grid-template-columns:1fr}
   #friendSuggestions .person-row{padding:11px}
 }
+
+
+/* Correct alignment: identity stays left, actions stay right */
+#friendSuggestions .person-row{
+  display:grid !important;
+  grid-template-columns:42px minmax(0,1fr) auto !important;
+  align-items:center !important;
+  flex-wrap:nowrap !important;
+  gap:10px !important;
+}
+#friendSuggestions .person-row>.profile-open{
+  margin:0 !important;
+  justify-self:start !important;
+  width:42px;
+  min-width:42px;
+}
+#friendSuggestions .person-info{
+  display:flex !important;
+  flex-direction:column !important;
+  flex:initial !important;
+  min-width:0 !important;
+  width:auto !important;
+  justify-self:start !important;
+  align-items:flex-start !important;
+  text-align:left !important;
+  margin:0 !important;
+}
+#friendSuggestions .person-info .profile-open{
+  display:block !important;
+  width:auto !important;
+  max-width:100% !important;
+  margin:0 !important;
+  justify-self:start !important;
+  white-space:normal !important;
+}
+#friendSuggestions .person-actions{
+  display:flex !important;
+  flex:initial !important;
+  width:auto !important;
+  min-width:max-content;
+  margin:0 !important;
+  justify-self:end !important;
+  flex-wrap:nowrap !important;
+  gap:6px !important;
+}
+#friendSuggestions .person-actions button{
+  width:auto !important;
+  margin:0 !important;
+  white-space:nowrap !important;
+}
+@media(max-width:480px){
+  #friendSuggestions .person-row{
+    grid-template-columns:36px minmax(0,1fr) auto !important;
+    gap:7px !important;
+    padding:10px !important;
+  }
+  #friendSuggestions .person-row>.profile-open,
+  #friendSuggestions .person-row>.profile-open .avatar{
+    width:36px !important;
+    min-width:36px !important;
+    height:36px !important;
+  }
+  #friendSuggestions .person-actions{gap:4px !important}
+  #friendSuggestions .person-actions button{
+    padding:5px 6px !important;
+    min-height:27px !important;
+    font-size:10px !important;
+  }
+}
