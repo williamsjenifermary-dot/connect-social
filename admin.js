@@ -1,6 +1,6 @@
 // Admin dashboard — access is restricted by the signed-in Firebase UID and Firestore rules.
 (function(){
-  const ADMIN_UID="obWVYAKXvlfZejYsp8KNBHHfEAr2";
+  const ADMIN_UID="8Ec4cV787gMZlJ1T4CL4CUXh9J03";
   const adminNav=document.getElementById("adminNav");
   const adminPage=document.getElementById("adminPage");
   if(!adminNav||!adminPage)return;
