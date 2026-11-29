@@ -1293,3 +1293,17 @@ body.dark .auth-card .tabs .tab.active{
     padding:5px 3px!important;font-size:10px!important;line-height:1.1!important;
   }
 }
+
+
+/* Header under the Android status strip follows the selected app theme */
+.app > .topbar{
+  background:var(--surface) !important;
+  color:var(--text) !important;
+  border-bottom-color:var(--line) !important;
+}
+body.dark .app > .topbar{
+  background:#242526 !important;
+  color:#f5f6f7 !important;
+  border-bottom-color:#3e4042 !important;
+}
+body.dark .app > .topbar .user-pill{color:#f5f6f7 !important;}
