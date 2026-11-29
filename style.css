@@ -1008,3 +1008,11 @@ body.dark .auth-card .tabs .tab.active{
   border-color:#1877f2 !important;
   color:#ffffff !important;
 }
+
+/* Signup date-of-birth fields */
+.signup-birthday{margin:14px 0 8px;text-align:left}
+.signup-birthday>strong{display:block;font-size:14px;margin-bottom:4px}
+.signup-birthday>small{display:block;color:var(--muted);font-size:12px;margin-bottom:9px}
+.birthday-fields{display:grid;grid-template-columns:1fr 1.4fr 1.2fr;gap:8px}
+.birthday-fields label{margin:0;font-size:12px}
+.birthday-fields select{margin-top:6px;padding:11px 8px;min-width:0}
