@@ -1036,3 +1036,80 @@ body.dark .auth-card .tabs .tab.active{
 
 /* Report Center and support chat */
 .support-messages{display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow:auto;padding:12px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;margin:14px 0}.support-message{max-width:85%;padding:10px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line);overflow-wrap:anywhere}.support-message.mine{align-self:flex-end;background:var(--brand-soft)}.support-message small{display:block;margin-top:5px;color:var(--muted);font-size:11px}.support-form{display:grid;gap:9px}.support-form textarea{min-height:76px}.report-entry,.support-thread-entry{padding:12px 0;border-bottom:1px solid var(--line)}.report-entry p,.support-thread-entry p{overflow-wrap:anywhere}
+
+
+/* Friends page: keep member identity on the left and actions on the right */
+#friendsList .person-row{
+  display:grid !important;
+  grid-template-columns:44px minmax(0,1fr) auto !important;
+  align-items:center !important;
+  gap:10px !important;
+  flex-wrap:nowrap !important;
+}
+#friendsList .person-row>.profile-open:first-child{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:44px !important;
+  min-width:44px !important;
+  height:44px !important;
+  margin:0 !important;
+  justify-self:start !important;
+}
+#friendsList .person-info{
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:flex-start !important;
+  justify-self:start !important;
+  min-width:0 !important;
+  width:100% !important;
+  margin:0 !important;
+  text-align:left !important;
+}
+#friendsList .person-info>.profile-open{
+  display:block !important;
+  width:auto !important;
+  max-width:100% !important;
+  margin:0 !important;
+  text-align:left !important;
+  white-space:normal !important;
+}
+#friendsList .person-info b{
+  display:block !important;
+  overflow-wrap:anywhere !important;
+  line-height:1.25 !important;
+}
+#friendsList .person-actions{
+  display:flex !important;
+  align-items:center !important;
+  justify-self:end !important;
+  width:auto !important;
+  min-width:max-content !important;
+  margin:0 !important;
+  gap:5px !important;
+  flex-wrap:nowrap !important;
+}
+#friendsList .person-actions button{
+  margin:0 !important;
+  white-space:nowrap !important;
+}
+@media(max-width:480px){
+  #friendsList .person-row{
+    grid-template-columns:36px minmax(0,1fr) auto !important;
+    gap:7px !important;
+  }
+  #friendsList .person-row>.profile-open:first-child,
+  #friendsList .person-row>.profile-open:first-child .avatar{
+    width:36px !important;
+    min-width:36px !important;
+    height:36px !important;
+  }
+  #friendsList .person-info b{font-size:12px !important}
+  #friendsList .person-info small{font-size:10px !important}
+  #friendsList .person-actions{gap:4px !important}
+  #friendsList .person-actions button{
+    padding:4px 6px !important;
+    min-height:25px !important;
+    font-size:9px !important;
+  }
+}
