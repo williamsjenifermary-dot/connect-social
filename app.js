@@ -1,4 +1,4 @@
-myconst $ = s => document.querySelector(s);
+const $ = s => document.querySelector(s);
 const auth=firebase.auth(), db=firebase.firestore(), storage=firebase.storage();
 const serverTime=firebase.firestore.FieldValue.serverTimestamp;
 let mode="login", authMethod="email", phoneConfirmation=null, recaptchaVerifier=null, pendingSignupUsername="", emailCodeSent=false, emailCodeVerified=false, emailCodeAddress="", me=null, profile=null, activeFriend=null, selectedPostImage="", stopPosts=null, stopMessages=null, stopTyping=null, stopRequests=null, stopFriends=null, stopNotifications=null, stopSearch=null, typingHideTimer=null, typingTimer=null, commentStops=[];
