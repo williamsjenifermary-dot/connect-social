@@ -26,8 +26,8 @@
     try{
       const [users,posts,stories]=await Promise.all([
         db.collection("users").limit(100).get(),
-        db.collection("posts").limit(100).get(),
-        db.collection("stories").limit(100).get()
+        db.collection("posts").orderBy("createdAt","desc").limit(100).get(),
+        db.collection("stories").orderBy("createdAt","desc").limit(100).get()
       ]);
       document.getElementById("adminMemberCount").textContent=users.size;
       document.getElementById("adminPostCount").textContent=posts.size;
