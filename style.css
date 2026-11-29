@@ -1370,3 +1370,24 @@ body.dark .app > .topbar .user-pill{color:#f5f6f7 !important;}
     margin-bottom:0!important;
   }
 }
+
+/* Slightly larger mobile navigation buttons — preserve the flush bottom dock */
+@media(max-width:760px){
+  .sidebar{
+    height:62px!important;
+    min-height:62px!important;
+    bottom:0!important;
+    margin-bottom:0!important;
+    padding:4px 5px 0!important;
+    box-sizing:border-box!important;
+  }
+  .sidebar .nav{
+    height:54px!important;
+    min-height:54px!important;
+    padding:6px 5px!important;
+    font-size:12px!important;
+    line-height:1.2!important;
+    box-sizing:border-box!important;
+    margin-bottom:0!important;
+  }
+}
