@@ -8,7 +8,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const initials=s=>(s||"?").slice(0,1).toUpperCase();
 const ADMIN_UID="8Ec4cV787gMZLjlJTCL4CUXh9J03";
 function verifiedName(uid,name){return esc(name)+(uid===ADMIN_UID?' <svg class="verified-badge" viewBox="0 0 20 20" role="img" aria-label="Verified admin" title="Verified admin"><path fill="#1877F2" d="M10 0.8l2.1 1.2 2.4-.2 1.2 2.1 2.1 1.2-.2 2.4 1.2 2.1-1.2 2.1.2 2.4-2.1 1.2-1.2 2.1-2.4-.2L10 19.2l-2.1-1.2-2.4.2-1.2-2.1-2.1-1.2.2-2.4L1.2 10l1.2-2.1-.2-2.4 2.1-1.2 1.2-2.1 2.4.2z"/><path d="M5.8 10.2l2.7 2.6 5.7-5.8" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>':"");}
-const show=(el,on)=>el.classList.toggle("hidden",!on);
+const show=(el,on)=>{if(el)el.classList.toggle("hidden",!on);};
 function note(id,msg){$(id).textContent=msg;}
 function notify(to,type,text,fromName,postPreview=null){const data={to,type,text,from:me.uid,fromName,read:false,createdAt:serverTime()};if(postPreview){data.postPreview=String(postPreview.text||"").slice(0,160);data.hasPhoto=!!postPreview.hasPhoto;}return db.collection("notifications").add(data);}
 function chatId(a,b){return [a,b].sort().join("_");}
