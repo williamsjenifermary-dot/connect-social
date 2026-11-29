@@ -965,3 +965,46 @@ body.dark .app textarea::placeholder{
   color:#ffffff !important;
   opacity:1 !important;
 }
+
+/* Login and Sign Up: two clearly separated, equal-width buttons */
+.auth-card .tabs{
+  display:grid !important;
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  gap:12px !important;
+  padding:0 !important;
+  background:transparent !important;
+  border:0 !important;
+  border-radius:0 !important;
+  margin:22px 0 !important;
+}
+.auth-card .tabs .tab{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:100% !important;
+  min-width:0 !important;
+  min-height:46px !important;
+  padding:12px 10px !important;
+  border:1px solid var(--line) !important;
+  border-radius:10px !important;
+  background:var(--surface-2) !important;
+  color:var(--text) !important;
+  font-weight:700 !important;
+  box-shadow:none !important;
+}
+.auth-card .tabs .tab.active{
+  background:var(--brand) !important;
+  border-color:var(--brand) !important;
+  color:#ffffff !important;
+  box-shadow:0 2px 8px rgba(20,35,65,.16) !important;
+}
+body.dark .auth-card .tabs .tab{
+  background:#303234 !important;
+  border-color:#505256 !important;
+  color:#ffffff !important;
+}
+body.dark .auth-card .tabs .tab.active{
+  background:#1877f2 !important;
+  border-color:#1877f2 !important;
+  color:#ffffff !important;
+}
