@@ -6,7 +6,7 @@ const cleanName=s=>s.trim().toLowerCase().replace(/[^a-z0-9._-]/g,"").slice(0,24
 const emailFor=s=>cleanName(s)+"@connect-app.local";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
 const initials=s=>(s||"?").slice(0,1).toUpperCase();
-const ADMIN_UID="8Ec4cV787gMZlJ1T4CL4CUXh9J03";
+const ADMIN_UID="8Ec4cV787gMZLjlJTCL4CUXh9J03";
 function verifiedName(uid,name){return esc(name)+(uid===ADMIN_UID?' <span class="verified-badge" title="Verified admin" aria-label="Verified admin">✓</span>':"");}
 const show=(el,on)=>el.classList.toggle("hidden",!on);
 function note(id,msg){$(id).textContent=msg;}
