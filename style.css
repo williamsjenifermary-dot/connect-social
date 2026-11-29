@@ -1016,3 +1016,13 @@ body.dark .auth-card .tabs .tab.active{
 .birthday-fields{display:grid;grid-template-columns:1fr 1.4fr 1.2fr;gap:8px}
 .birthday-fields label{margin:0;font-size:12px}
 .birthday-fields select{margin-top:6px;padding:11px 8px;min-width:0}
+
+/* Signup form: clear Facebook-style name, birthday and gender layout */
+.name-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.signup-gender{margin:12px 0;display:grid;gap:9px}
+.gender-choices{display:flex;gap:22px;flex-wrap:wrap}
+.gender-choice{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:9px;padding:10px 14px;min-width:110px;cursor:pointer}
+.gender-choice input{position:absolute;opacity:0;width:1px;height:1px}
+.gender-circle{width:17px;height:17px;border:2px solid var(--muted);border-radius:50%;display:inline-block;flex:0 0 17px}
+.gender-choice input:checked+.gender-circle{border:5px solid var(--brand)}
+@media(max-width:420px){.name-fields{grid-template-columns:1fr}}
