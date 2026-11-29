@@ -23,7 +23,7 @@ function personCard(p,action,label){
       '<small>@'+esc(p.username||"")+'</small>'+
       '<small class="'+(isUserOnline(p)?'online':'offline')+'">'+(isUserOnline(p)?'● Online':'○ Offline')+'</small>'+
     '</div>'+
-    '<button class="secondary" data-action="'+action+'" data-uid="'+esc(p.uid)+'">'+label+'</button>'+
+    '<div class="person-actions"><button class="secondary" data-action="'+action+'" data-uid="'+esc(p.uid)+'">'+label+'</button><button class="secondary" data-follow-uid="'+esc(p.uid)+'">Follow</button></div>'+
   '</div>';
 } 
 let previousProfilePage=null;
@@ -37,10 +37,8 @@ async function openPublicProfile(uid){
     }
 
     const p=snap.data();
-    const postsSnap=await db.collection("posts")
-  .where("uid","==",uid)
-  .limit(20)
-  .get();
+    const postsSnap=await db.collection("posts").where("uid","==",uid).limit(20).get();
+    const [followersSnap,followingSnap,myFollowSnap]=await Promise.all([db.collection("users").doc(uid).collection("followers").get(),db.collection("users").doc(uid).collection("following").get(),db.collection("users").doc(me.uid).collection("following").doc(uid).get()]);
 
     $("#publicProfileContent").innerHTML=`
       <div class="profile-preview-card">
@@ -49,6 +47,8 @@ async function openPublicProfile(uid){
         <p>@${esc(p.username||"")}</p>
         <p>${esc(p.bio||"No bio yet.")}</p>
         <p>${p.online?"● Online":"○ Offline"}</p>
+        <div class="follow-stats"><span><b id="publicFollowersCount">${followersSnap.size}</b> Followers</span><span><b>${followingSnap.size}</b> Following</span></div>
+        ${uid!==me.uid?'<button type="button" class="primary" data-follow-uid="'+esc(uid)+'">'+(myFollowSnap.exists?'Following':'Follow')+'</button>':''}
       </div>
       <h3>Posts</h3>
       <div id="publicProfilePosts">
@@ -424,8 +424,11 @@ $("#posts").onsubmit=async e=>{if(!e.target.matches(".comment-form"))return;e.pr
 });
 const postSnap=await postRef.get(),postData=postSnap.data();if(postData&&postData.uid!==me.uid)await notify(postData.uid,"comment",profile.displayName+" commented on your post.",profile.displayName,{text:postData.text||"",hasPhoto:!!postData.imageData});e.target.reset();};
  async function loadComments(){/* Comments are loaded lazily when a post is opened; comment submissions are stored in Firestore. */}
-$("#userSearch").oninput=()=>{const q=cleanName($("#userSearch").value);if(stopSearch)stopSearch();if(q.length<2){$("#searchResults").innerHTML='<p class="muted">Type at least 2 characters.</p>';return;}stopSearch=db.collection("users").orderBy("usernameLower").startAt(q).endAt(q+"\uf8ff").limit(15).onSnapshot(s=>{$("#searchResults").innerHTML=s.docs.filter(d=>d.id!==me.uid).map(d=>personCard(d.data(),"request","Add friend")).join("")||'<p>No matching users found.</p>';});};
-$("#searchResults").onclick=async e=>{const b=e.target.closest("button[data-action=request]");if(!b)return;const target=b.dataset.uid;try{const existing=await db.collection("friendRequests").where("from","==",me.uid).where("to","==",target).get();if(!existing.empty){alert("Request already sent.");return;}await db.collection("friendRequests").add({from:me.uid,to:target,fromName:profile.displayName,createdAt:serverTime(),status:"pending"});await notify(target,"friend_request",profile.displayName+" sent you a friend request.",profile.displayName);b.textContent="Request sent";b.disabled=true;}catch(err){alert(err.message);}};
+async function refreshFollowButtons(root=document){await Promise.all([...root.querySelectorAll("[data-follow-uid]")].map(async b=>{if(b.dataset.followUid===me.uid){b.remove();return;}try{const s=await db.collection("users").doc(me.uid).collection("following").doc(b.dataset.followUid).get();b.textContent=s.exists?"Following":"Follow";b.classList.toggle("primary",s.exists);}catch(e){console.warn("Follow status unavailable:",e);}}));}
+async function loadFriendSuggestions(){try{const s=await db.collection("users").orderBy("createdAt","desc").limit(30).get();const candidates=s.docs.filter(d=>d.id!==me.uid);const cards=await Promise.all(candidates.map(async d=>{const [following,friend]=await Promise.all([db.collection("users").doc(me.uid).collection("following").doc(d.id).get(),db.collection("users").doc(me.uid).collection("friends").doc(d.id).get()]);return following.exists||friend.exists?"":personCard({...d.data(),uid:d.id},"request","Add friend");}));$("#friendSuggestions").innerHTML=cards.filter(Boolean).slice(0,10).join("")||'<p class="muted">No new suggestions right now.</p>';await refreshFollowButtons($("#friendSuggestions"));}catch(e){$("#friendSuggestions").innerHTML='<p class="muted">Could not load suggestions: '+esc(e.message)+'</p>';}}
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-follow-uid]");if(!b)return;const target=b.dataset.followUid;if(!me||target===me.uid)return;b.disabled=true;try{const followingRef=db.collection("users").doc(me.uid).collection("following").doc(target),followersRef=db.collection("users").doc(target).collection("followers").doc(me.uid);const exists=await followingRef.get();const batch=db.batch();if(exists.exists){batch.delete(followingRef);batch.delete(followersRef);}else{batch.set(followingRef,{uid:target,createdAt:serverTime()});batch.set(followersRef,{uid:me.uid,createdAt:serverTime()});}await batch.commit();b.textContent=exists.exists?"Follow":"Following";b.classList.toggle("primary",!exists.exists);const count=$("#publicFollowersCount");if(count){const n=await db.collection("users").doc(target).collection("followers").get();count.textContent=n.size;}}catch(err){alert("Could not update follow: "+err.message);b.disabled=false;}});
+$("#userSearch").oninput=()=>{const q=cleanName($("#userSearch").value);if(stopSearch)stopSearch();if(q.length<2){$("#searchResults").innerHTML='<p class="muted">Type at least 2 characters.</p>';return;}stopSearch=db.collection("users").orderBy("usernameLower").startAt(q).endAt(q+"\uf8ff").limit(15).onSnapshot(async s=>{$("#searchResults").innerHTML=s.docs.filter(d=>d.id!==me.uid).map(d=>personCard({...d.data(),uid:d.id},"request","Add friend")).join("")||'<p>No matching users found.</p>';await refreshFollowButtons($("#searchResults"));});};
+document.addEventListener("click",async e=>{const b=e.target.closest("#searchResults [data-action=request], #friendSuggestions [data-action=request]");if(!b)return;const target=b.dataset.uid;try{const existing=await db.collection("friendRequests").where("from","==",me.uid).where("to","==",target).get();if(!existing.empty){alert("Request already sent.");return;}await db.collection("friendRequests").add({from:me.uid,to:target,fromName:profile.displayName,createdAt:serverTime(),status:"pending"});await notify(target,"friend_request",profile.displayName+" sent you a friend request.",profile.displayName);b.textContent="Request sent";b.disabled=true;}catch(err){alert(err.message);}});
 function watchRequests(){if(stopRequests)stopRequests();stopRequests=db.collection("friendRequests").where("to","==",me.uid).where("status","==","pending").onSnapshot(async s=>{const rows=await Promise.all(s.docs.map(async d=>{const r=d.data(),u=await db.collection("users").doc(r.from).get();return '<div class="person-row">'+(u.exists?avatar(u.data().photoURL,u.data().displayName):"")+'<b>'+esc(r.fromName||"User")+'</b><button class="primary" data-action="accept" data-id="'+d.id+'">Accept</button><button class="secondary" data-action="decline" data-id="'+d.id+'">Decline</button></div>';}));$("#friendRequests").innerHTML=rows.join("")||'<p class="muted">No pending requests.</p>';});}
 $("#friendRequests").onclick=async e=>{const b=e.target.closest("button[data-action]");if(!b)return;const ref=db.collection("friendRequests").doc(b.dataset.id),snap=await ref.get(),r=snap.data();if(b.dataset.action==="accept"){const batch=db.batch();batch.set(db.collection("users").doc(me.uid).collection("friends").doc(r.from),{uid:r.from,createdAt:serverTime()});batch.set(db.collection("users").doc(r.from).collection("friends").doc(me.uid),{uid:me.uid,createdAt:serverTime()});batch.update(ref,{status:"accepted"});await batch.commit();await notify(r.from,"friend_accepted",profile.displayName+" accepted your friend request.",profile.displayName);}else await ref.update({status:"declined"});};
 
@@ -437,6 +440,7 @@ function watchFriends(){
     const list=users.filter(x=>x.exists).map(x=>x.data());
 
     $("#friendsList").innerHTML=list.map(p=>personCard(p,"chat","Message")).join("")||'<p class="muted">No friends yet. Find people to connect.</p>';
+    await refreshFollowButtons($("#friendsList"));
 
     $("#chatContacts").innerHTML=list.map(p=>
       '<button class="contact" data-uid="'+esc(p.uid)+'">'+
@@ -608,7 +612,7 @@ function isUserOnline(p){
   if(!p.online || !p.lastSeen)return false;
   return Date.now()-p.lastSeen.toDate().getTime()<120000;
 }
-auth.onAuthStateChanged(async u=>{me=u;if(stopAccountStatus){stopAccountStatus();stopAccountStatus=null;}if(!u){show($("#authView"),true);show($("#homeView"),false);[stopPosts,stopMessages,stopRequests,stopFriends,stopNotifications,stopSearch].forEach(f=>f&&f());return;}try{let suspensionHandled=false,suspensionReason="";const handleSuspension=()=>{if(suspensionHandled)return;suspensionHandled=true;alert("This Connect Social account is suspended. Reason: "+(suspensionReason||"Community rules review")+". Contact the app administrator if you believe this is a mistake.");auth.signOut();};stopAccountStatus=db.collection("users").doc(u.uid).onSnapshot(s=>{if(s.exists&&s.data().suspended===true){suspensionReason=s.data().suspensionReason||"";handleSuspension();}});const accountSnap=await db.collection("users").doc(u.uid).get();if(accountSnap.exists&&accountSnap.data().suspended===true){suspensionReason=accountSnap.data().suspensionReason||"";handleSuspension();return;}await loadProfile();show($("#authView"),false);show($("#homeView"),true);setPage("feed");watchPosts();watchStories();watchRequests();watchFriends();watchNotifications();await presence(true);
+auth.onAuthStateChanged(async u=>{me=u;if(stopAccountStatus){stopAccountStatus();stopAccountStatus=null;}if(!u){show($("#authView"),true);show($("#homeView"),false);[stopPosts,stopMessages,stopRequests,stopFriends,stopNotifications,stopSearch].forEach(f=>f&&f());return;}try{let suspensionHandled=false,suspensionReason="";const handleSuspension=()=>{if(suspensionHandled)return;suspensionHandled=true;alert("This Connect Social account is suspended. Reason: "+(suspensionReason||"Community rules review")+". Contact the app administrator if you believe this is a mistake.");auth.signOut();};stopAccountStatus=db.collection("users").doc(u.uid).onSnapshot(s=>{if(s.exists&&s.data().suspended===true){suspensionReason=s.data().suspensionReason||"";handleSuspension();}});const accountSnap=await db.collection("users").doc(u.uid).get();if(accountSnap.exists&&accountSnap.data().suspended===true){suspensionReason=accountSnap.data().suspensionReason||"";handleSuspension();return;}await loadProfile();show($("#authView"),false);show($("#homeView"),true);setPage("feed");watchPosts();watchStories();watchRequests();watchFriends();watchNotifications();loadFriendSuggestions();await presence(true);
 if(window.presenceTimer)clearInterval(window.presenceTimer);
 window.presenceTimer=setInterval(()=>presence(true),30000);
 window.addEventListener("beforeunload",()=>presence(false));
