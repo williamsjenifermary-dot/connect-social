@@ -343,7 +343,25 @@ function watchTyping(){stopTypingWatch();if(!activeFriend)return;const ref=db.co
 async function setMyTyping(isTyping){if(!activeFriend||!me)return;try{await db.collection("chats").doc(chatId(me.uid,activeFriend.uid)).collection("typing").doc(me.uid).set({uid:me.uid,isTyping,updatedAt:serverTime()},{merge:true});}catch(err){console.warn("Could not update typing status:",err);}}
 $("#messageInput").addEventListener("input",()=>{if(!activeFriend)return;setMyTyping(true);if(typingTimer)clearTimeout(typingTimer);typingTimer=setTimeout(()=>setMyTyping(false),2500);});
 $("#messageInput").addEventListener("blur",()=>{if(typingTimer)clearTimeout(typingTimer);setMyTyping(false);});
-function watchMessages(){if(stopMessages)stopMessages();if(!activeFriend)return;const id=chatId(me.uid,activeFriend.uid);stopMessages=db.collection("chats").doc(id).collection("messages").orderBy("createdAt","asc").limit(100).onSnapshot(s=>{const unread=s.docs.filter(d=>{const m=d.data();return m.uid!==me.uid&&m.readBy!==me.uid;});unread.forEach(d=>d.ref.update({readBy:me.uid,readAt:serverTime()}).catch(err=>console.warn("Could not mark message as read:",err)));$("#messages").innerHTML=s.docs.map(d=>{const m=d.data(),mine=m.uid===me.uid;const receipt=mine?'<small class="message-receipt">'+(m.readBy===activeFriend.uid?'✓✓ Seen':'✓ Sent')+'</small>':'';return '<div class="bubble '+(mine?'mine':'')+'"><b>'+esc(m.displayName)+':</b> '+esc(m.text)+receipt+'</div>';}).join("");$("#messages").scrollTop=$("#messages").scrollHeight;});}
+ id=chatId(me.uid,activeFriend.uid);stopMessages=db.collection("chats").doc(id).collection("messages").orderBy("createdAt","asc").limit(100).onSnapshot(s=>{const unread=s.docs.filter(d=>{const m=d.data();return m.uid!==me.uid&&m.readBy!==me.uid;});unread.forEach(d=>d.ref.update({readBy:me.uid,readAt:serverTime()}).catch(err=>console.warn("Could not mark message as read:",err)));$("#messages").innerHTML=s.docs.map(d=>{const m=d.data(),mine=m.uid===me.uid;const receipt=mine?'<small class="message-receipt">'+(m.readBy===activeFriend.uid?'✓✓ Seen':'✓ Sent')+'</small>':'';return '<div class="bubble '+(mine?'mine':'')+'"><b>'+esc(m.displayName)+':</b> '+esc(m.text)+receipt+'</div>';}).join("");$("#messages").scrollTop=$("#messages").scrollHeight;});}
+function watchMessages(){
+  if(stopMessages)stopMessages();
+  if(!activeFriend)return;
+  const id=chatId(me.uid,activeFriend.uid);
+  stopMessages=db.collection("chats").doc(id).collection("messages").orderBy("createdAt","asc").limit(100).onSnapshot(s=>{
+    const unread=s.docs.filter(d=>{
+      const m=d.data();
+      return m.uid!==me.uid&&m.readBy!==me.uid;
+    });
+    unread.forEach(d=>d.ref.update({readBy:me.uid,readAt:serverTime()}).catch(err=>console.warn("Could not mark message as read:",err)));
+    $("#messages").innerHTML=s.docs.map(d=>{
+      const m=d.data(),mine=m.uid===me.uid;
+      const receipt=mine?'<small class="message-receipt">'+(m.readBy===activeFriend.uid?'✓✓ Seen':'✓ Sent')+'</small>':'';
+      return '<div class="bubble '+(mine?'mine':'')+'">'+esc(m.text)+receipt+'</div>';
+    }).join("");
+    $("#messages").scrollTop=$("#messages").scrollHeight;
+  });
+}
 $("#messageForm").onsubmit=async e=>{e.preventDefault();if(!activeFriend){alert("Choose a friend first.");return;}const text=$("#messageInput").value.trim();if(!text)return;if(typingTimer)clearTimeout(typingTimer);await setMyTyping(false);const id=chatId(me.uid,activeFriend.uid);try{await db.collection("chats").doc(id).set({members:[me.uid,activeFriend.uid],updatedAt:serverTime()},{merge:true});await db.collection("chats").doc(id).collection("messages").add({uid:me.uid,displayName:profile.displayName,text,createdAt:serverTime()});await notify(activeFriend.uid,"message","New message from "+profile.displayName,profile.displayName);$("#messageForm").reset();}catch(err){alert("Message failed: "+err.message);}};
 function watchNotifications(){
   if(stopNotifications)stopNotifications();
