@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f0f2f5"><title>Connect Social</title>
-<link rel="stylesheet" href="style.css?v=full-login-preview-20261129"><link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css?v=combined-contact-field-20261130"><link rel="manifest" href="manifest.json">
 </head>
 <body>
 <div class="app">
@@ -13,7 +13,6 @@
 <div class="auth-brand">Connect<span>•</span></div>
 <h1>Welcome to Connect</h1><p class="muted">Chat, share and connect with people.</p>
 <div class="tabs"><button class="tab active" data-mode="login">Login</button><button class="tab" data-mode="signup">Sign up</button></div>
-<div class="auth-methods"><button type="button" class="method active" data-method="email">Email</button><button type="button" class="method" data-method="phone">Phone number</button></div>
 <form id="authForm">
 <div id="signupPersonalFields" class="hidden">
 <div class="name-fields">
@@ -33,8 +32,7 @@
 </div><select id="signupGender" class="hidden"><option value="">Choose</option><option value="female">Female</option><option value="male">Male</option></select>
 </div>
 </div>
-<label id="emailField">Email<input id="email" type="email" autocomplete="email" placeholder="you@example.com"></label>
-<label id="phoneField" class="hidden">Phone number<input id="phone" type="tel" autocomplete="tel" placeholder="+2348012345678"></label>
+<label id="emailField">Email / Phone number<input id="email" type="text" inputmode="text" autocomplete="username" placeholder="Enter your email or phone number"></label>
 <label id="passwordField">New password<input id="password" type="password" minlength="6" autocomplete="new-password" placeholder="At least 6 characters"></label>
 <button type="button" id="forgotPasswordBtn" class="forgot-password hidden">Forgot password?</button>
 <label id="emailCodeField" class="hidden">Email verification code<input id="emailCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="Enter the 6-digit code"></label>
@@ -169,7 +167,7 @@
 <script>
 const firebaseConfig={apiKey:"AIzaSyBKTeql4DWdavKlf8RUtK_zsQGuVR0Xx9k",authDomain:"connect-social-63050.firebaseapp.com",projectId:"connect-social-63050",storageBucket:"connect-social-63050.firebasestorage.app",messagingSenderId:"395434232620",appId:"1:395434232620:web:592cefecd342974918ba89",measurementId:"G-FXS0D0Y991"};
 firebase.initializeApp(firebaseConfig);
-</script><script src="app.js?v=forgot-password-reset-final-20261129"></script>
+</script><script src="app.js?v=combined-contact-field-20261130"></script>
 <script src="profile-settings.js?v=android-compact-layout-20261129"></script>
 <script src="admin.js?v=android-compact-layout-20261129"></script><script src="support-center.js?v=android-compact-layout-20261129"></script>
 </body></html>
