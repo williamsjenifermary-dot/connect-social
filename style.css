@@ -1338,3 +1338,20 @@ body.dark .app > .topbar .user-pill{color:#f5f6f7 !important;}
   .card{padding:15px!important;margin-bottom:12px!important}
   .post{padding:15px!important}
 }
+
+
+/* Dock the mobile navigation directly against the screen edge and remove the large feed gap */
+@media(max-width:760px){
+  main{
+    margin-bottom:0!important;
+    padding-bottom:0!important;
+  }
+  .layout{gap:0!important}
+  .content{padding-bottom:4px!important}
+  .sidebar{
+    left:0!important;
+    right:0!important;
+    bottom:0!important;
+    border-radius:12px 12px 0 0!important;
+  }
+}
