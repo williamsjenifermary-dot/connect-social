@@ -2,6 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.uid == 'obWVYAKXvlfZejYsp8KNBHHfEAr2'; }
     function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
     match /users/{uid} {
       allow read: if signedIn();
@@ -16,7 +17,7 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid && (!('imageData' in request.resource.data) || request.resource.data.imageData.size() <= 500000);
       allow update: if signedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount']) && request.resource.data.likeCount >= 0;
-      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
       match /likes/{uid} {
         allow read: if signedIn();
         allow create, delete: if isSelf(uid);
