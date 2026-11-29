@@ -37,7 +37,7 @@ match /stories/{storyId} {
     && request.resource.data.createdAt is timestamp;
 
   allow delete: if signedIn()
-    && resource.data.uid == request.auth.uid;
+    && (resource.data.uid == request.auth.uid || isAdmin());
 
   allow update: if false;
   match /views/{viewerUid} {
