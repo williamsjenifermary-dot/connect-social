@@ -897,3 +897,19 @@ body.dark .profile-preview-card>.avatar{
   border-color:var(--surface);
   box-shadow:0 2px 8px rgba(0,0,0,.35);
 }
+
+/* Ensure the main app surface stays fully opaque in dark mode */
+body.dark,
+body.dark .app{
+  background-color:#18191a !important;
+  color:#e4e6eb !important;
+  opacity:1 !important;
+  filter:none !important;
+}
+body.dark .app > .topbar,
+body.dark .app > main,
+body.dark .app .layout,
+body.dark .app .sidebar.card{
+  opacity:1 !important;
+  filter:none !important;
+}
