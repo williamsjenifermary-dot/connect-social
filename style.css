@@ -711,3 +711,34 @@ body:not(.dark) .tab.active{background:#20334e;color:#bfdbfe}
     padding-right:1px !important;
   }
 }
+
+
+/* Public profile cover photo */
+.public-cover-photo{
+  width:100%;
+  height:190px;
+  margin:-22px -12px 18px;
+  width:calc(100% + 24px);
+  overflow:hidden;
+  border-radius:14px 14px 0 0;
+  background:var(--surface);
+}
+.public-cover-photo img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.public-cover-placeholder{
+  width:100%;
+  height:100%;
+  background:linear-gradient(135deg,var(--surface-2),var(--brand-soft));
+}
+.profile-preview-card>.avatar{
+  position:relative;
+  margin-top:-48px;
+  border:4px solid var(--surface-2);
+}
+@media(max-width:480px){
+  .public-cover-photo{height:145px}
+}
