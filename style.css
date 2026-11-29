@@ -808,3 +808,44 @@ body.dark .person-row{border-color:var(--line)}
 body.dark .story-avatar{border-color:var(--brand)}
 body.dark .auth-view{background:radial-gradient(ellipse at 15% 15%,rgba(45,136,255,.16),transparent 38%),var(--bg)}
 body.dark .tab.active{background:#3a3b3c;color:#8ab4f8}
+
+
+/* Fix unwanted white boxes around clickable profile photos and names */
+.profile-open{
+  display:inline-flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:0;
+  min-width:0;
+  max-width:100%;
+  margin:0;
+  padding:0;
+  border:0;
+  border-radius:8px;
+  background:transparent !important;
+  color:var(--text);
+  font:inherit;
+  text-align:inherit;
+  line-height:inherit;
+  box-shadow:none !important;
+}
+.profile-open:hover,
+.profile-open:focus,
+.profile-open:active{
+  background:transparent !important;
+  color:var(--text);
+  box-shadow:none !important;
+  transform:none;
+}
+.profile-open .avatar{
+  display:block;
+  flex:0 0 auto;
+}
+.person-info>.profile-open{
+  display:block;
+  width:auto;
+  text-align:left;
+}
+.post-head>.profile-open{
+  flex:0 0 auto;
+}
