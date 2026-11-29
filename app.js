@@ -307,7 +307,28 @@ $("#userSearch").oninput=()=>{const q=cleanName($("#userSearch").value);if(stopS
 $("#searchResults").onclick=async e=>{const b=e.target.closest("button[data-action=request]");if(!b)return;const target=b.dataset.uid;try{const existing=await db.collection("friendRequests").where("from","==",me.uid).where("to","==",target).get();if(!existing.empty){alert("Request already sent.");return;}await db.collection("friendRequests").add({from:me.uid,to:target,fromName:profile.displayName,createdAt:serverTime(),status:"pending"});await notify(target,"friend_request",profile.displayName+" sent you a friend request.",profile.displayName);b.textContent="Request sent";b.disabled=true;}catch(err){alert(err.message);}};
 function watchRequests(){if(stopRequests)stopRequests();stopRequests=db.collection("friendRequests").where("to","==",me.uid).where("status","==","pending").onSnapshot(async s=>{const rows=await Promise.all(s.docs.map(async d=>{const r=d.data(),u=await db.collection("users").doc(r.from).get();return '<div class="person-row">'+(u.exists?avatar(u.data().photoURL,u.data().displayName):"")+'<b>'+esc(r.fromName||"User")+'</b><button class="primary" data-action="accept" data-id="'+d.id+'">Accept</button><button class="secondary" data-action="decline" data-id="'+d.id+'">Decline</button></div>';}));$("#friendRequests").innerHTML=rows.join("")||'<p class="muted">No pending requests.</p>';});}
 $("#friendRequests").onclick=async e=>{const b=e.target.closest("button[data-action]");if(!b)return;const ref=db.collection("friendRequests").doc(b.dataset.id),snap=await ref.get(),r=snap.data();if(b.dataset.action==="accept"){const batch=db.batch();batch.set(db.collection("users").doc(me.uid).collection("friends").doc(r.from),{uid:r.from,createdAt:serverTime()});batch.set(db.collection("users").doc(r.from).collection("friends").doc(me.uid),{uid:me.uid,createdAt:serverTime()});batch.update(ref,{status:"accepted"});await batch.commit();await notify(r.from,"friend_accepted",profile.displayName+" accepted your friend request.",profile.displayName);}else await ref.update({status:"declined"});};
-function watchFriends(){if(stopFriends)stopFriends();stopFriends=db.collection("users").doc(me.uid).collection("friends").onSnapshot(async s=>{const users=await Promise.all(s.docs.map(d=>db.collection("users").doc(d.id).get()));const list=users.filter(x=>x.exists).map(x=>x.data());$("#friendsList").innerHTML=list.map(p=>personCard(p,"chat","Message")).join("")||'<p class="muted">No friends yet. Find people to connect.</p>';$("#chatContacts").innerHTML=list.map(p=>'<button class="contact" data-uid="'+esc(p.uid)+'">'+esc(p.displayName||p.username)+' <small class="'+(p.online?'online':'offline')+'">'+(p.online?'● Online':'○ Offline')+'</small></button>').join("")||'<p class="muted">Add friends to start chatting.</p>';});}
+
+function watchFriends(){
+  if(stopFriends)stopFriends();
+
+  stopFriends=db.collection("users").doc(me.uid).collection("friends").onSnapshot(async s=>{
+    const users=await Promise.all(s.docs.map(d=>db.collection("users").doc(d.id).get()));
+    const list=users.filter(x=>x.exists).map(x=>x.data());
+
+    $("#friendsList").innerHTML=list.map(p=>personCard(p,"chat","Message")).join("")||'<p class="muted">No friends yet. Find people to connect.</p>';
+
+    $("#chatContacts").innerHTML=list.map(p=>
+      '<button class="contact" data-uid="'+esc(p.uid)+'">'+
+        avatar(p.photoURL,p.displayName||p.username)+
+        '<span>'+esc(p.displayName||p.username)+
+        '<small class="'+(p.online?'online':'offline')+'">'+
+        (p.online?'● Online':'○ Offline')+
+        '</small></span>'+
+      '</button>'
+    ).join("")||'<p class="muted">Add friends to start chatting.</p>';
+    });
+}
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
 $("#friendsList").onclick=$("#chatContacts").onclick=async e=>{
   const b=e.target.closest("button[data-uid]");
   if(!b)return;
