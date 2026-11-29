@@ -1199,3 +1199,25 @@ body.dark .auth-card .tabs .tab.active{
   align-items:center;
   justify-content:center;
 }
+
+
+/* Force profile default avatar to remain a true circle */
+.profile-preview-card > span.avatar.avatar-fallback,
+.profile-preview-card > .avatar.avatar-fallback{
+  box-sizing:border-box !important;
+  display:flex !important;
+  width:96px !important;
+  min-width:96px !important;
+  max-width:96px !important;
+  height:96px !important;
+  min-height:96px !important;
+  max-height:96px !important;
+  aspect-ratio:1 / 1 !important;
+  flex:0 0 96px !important;
+  border-radius:50% !important;
+  padding:0 !important;
+  margin:-48px auto 12px !important;
+  align-items:center !important;
+  justify-content:center !important;
+  overflow:hidden !important;
+}
