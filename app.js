@@ -44,6 +44,7 @@ async function openPublicProfile(uid){
 
     $("#publicProfileContent").innerHTML=`
       <div class="profile-preview-card">
+        <div class="public-cover-photo">${p.coverPhotoURL?'<img src="'+esc(p.coverPhotoURL)+'" alt="Cover photo">':'<div class="public-cover-placeholder"></div>'}</div>
         ${avatar(p.photoURL,p.displayName||p.username,p.gender)}
         <h2>${verifiedName(uid,p.displayName||p.username||"User")}</h2>
         <p>@${esc(p.username||"")}</p>
