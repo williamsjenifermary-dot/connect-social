@@ -52,10 +52,8 @@
    }catch(err){$("adminSupport").textContent="Could not load inbox: "+err.message;}
  }
  async function openAdminThread(uid){
-   const activeUser=auth.currentUser||user;
    const area=$("adminSupport");
-   if(!activeUser||activeUser.uid!==ADMIN_UID){area.textContent="Admin session unavailable. Please sign in again.";return;}
-   user=activeUser;isAdmin=true;
+   if(!isAdmin){area.textContent="Admin access is no longer active. Reopen the Admin dashboard.";return;}
    if(stopAdminMessages)stopAdminMessages();
    area.innerHTML='<h3>Support conversation</h3><div id="adminThreadMessages" class="support-messages">Loading messages…</div><form id="adminReplyForm" class="support-form"><textarea id="adminReplyText" maxlength="1200" required placeholder="Write a reply…"></textarea><button class="primary" type="submit">Send reply</button></form><button id="backSupportInbox" class="secondary" type="button">Back to inbox</button>';
    const box=$("adminThreadMessages");
@@ -72,15 +70,13 @@
    $("backSupportInbox").onclick=()=>{if(stopAdminMessages)stopAdminMessages();stopAdminMessages=null;loadInbox();};
    $("adminReplyForm").onsubmit=async e=>{
      e.preventDefault();
-     const activeReplyUser=auth.currentUser||user;
-     if(!activeReplyUser||activeReplyUser.uid!==ADMIN_UID){$("adminThreadMessages").textContent="Admin session unavailable. Please sign in again.";return;}
-     user=activeReplyUser;
+     if(!isAdmin){$("adminThreadMessages").textContent="Admin access is no longer active. Reopen the Admin dashboard.";return;}
      const text=$("adminReplyText").value.trim();
      if(!text)return;
      const btn=e.submitter;
      if(btn)btn.disabled=true;
      try{
-       await ref.add({uid:user.uid,text,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+       await ref.add({uid:ADMIN_UID,text,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
        $("adminReplyText").value="";
      }catch(err){
        box.textContent="Could not send reply: "+err.message;
