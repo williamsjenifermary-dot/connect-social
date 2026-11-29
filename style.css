@@ -849,3 +849,31 @@ body.dark .tab.active{background:#3a3b3c;color:#8ab4f8}
 .post-head>.profile-open{
   flex:0 0 auto;
 }
+
+
+/* Remove residual pale panels behind account identity rows */
+.person-row,
+#friendSuggestions .person-row,
+#searchResults .person-row{
+  background:transparent !important;
+  box-shadow:none !important;
+}
+.person-row .profile-open,
+.person-row .person-info,
+.person-row .person-info .profile-open,
+.post-head .profile-open{
+  background:transparent !important;
+  box-shadow:none !important;
+  opacity:1 !important;
+  filter:none !important;
+  -webkit-tap-highlight-color:transparent;
+  appearance:none;
+  -webkit-appearance:none;
+}
+.person-row .person-info b,
+.person-row .person-info small{
+  background:transparent !important;
+}
+#friendSuggestions .person-row{
+  border-color:var(--line) !important;
+}
