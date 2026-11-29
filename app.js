@@ -21,7 +21,7 @@ function personCard(p,action,label){
         '<b>'+esc(p.displayName||p.username)+'</b>'+
       '</button>'+
       '<small>@'+esc(p.username||"")+'</small>'+
-      '<small class="'+(p.online?'online':'offline')+'">'+(p.online?'● Online':'○ Offline')+'</small>'+
+      '<small class="'+(isUserOnline(p)?'online':'offline')+'">'+(isUserOnline(p)?'● Online':'○ Offline')+'</small>'+
     '</div>'+
     '<button class="secondary" data-action="'+action+'" data-uid="'+esc(p.uid)+'">'+label+'</button>'+
   '</div>';
@@ -412,6 +412,24 @@ $("#notifications").onclick=async e=>{
   }
 };
 $("#markAllRead").onclick=async()=>{const snap=await db.collection("notifications").where("to","==",me.uid).where("read","==",false).limit(30).get();if(snap.empty)return;const batch=db.batch();snap.docs.forEach(d=>batch.update(d.ref,{read:true}));await batch.commit();};
-async function presence(online){if(!me)return;await db.collection("users").doc(me.uid).set({online,lastSeen:serverTime()},{merge:true});}
-auth.onAuthStateChanged(async u=>{me=u;if(!u){show($("#authView"),true);show($("#homeView"),false);[stopPosts,stopMessages,stopRequests,stopFriends,stopNotifications,stopSearch].forEach(f=>f&&f());return;}try{await loadProfile();show($("#authView"),false);show($("#homeView"),true);setPage("feed");watchPosts();watchStories();watchRequests();watchFriends();watchNotifications();await presence(true);window.addEventListener("beforeunload",()=>presence(false));}catch(e){console.error(e);alert("Connect could not load your profile. Check Firebase setup and security rules: "+e.message);}});
+async function presence(online){
+  if(!me)return;
+  try{
+    await db.collection("users").doc(me.uid).set({
+      online,
+      lastSeen:serverTime()
+    },{merge:true});
+  }catch(err){
+    console.error("Presence update failed:",err);
+  }
+}
+function isUserOnline(p){
+  if(!p.online || !p.lastSeen)return false;
+  return Date.now()-p.lastSeen.toDate().getTime()<120000;
+}
+auth.onAuthStateChanged(async u=>{me=u;if(!u){show($("#authView"),true);show($("#homeView"),false);[stopPosts,stopMessages,stopRequests,stopFriends,stopNotifications,stopSearch].forEach(f=>f&&f());return;}try{await loadProfile();show($("#authView"),false);show($("#homeView"),true);setPage("feed");watchPosts();watchStories();watchRequests();watchFriends();watchNotifications();await presence(true);
+if(window.presenceTimer)clearInterval(window.presenceTimer);
+window.presenceTimer=setInterval(()=>presence(true),30000);
+window.addEventListener("beforeunload",()=>presence(false));
+window.addEventListener("beforeunload",()=>presence(false));}catch(e){console.error(e);alert("Connect could not load your profile. Check Firebase setup and security rules: "+e.message);}});
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));
