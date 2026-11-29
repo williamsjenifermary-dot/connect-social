@@ -515,3 +515,8 @@ body:not(.dark) .tab.active{background:#20334e;color:#bfdbfe}
     font-size:9px;
   }
 }
+
+.gender-avatar{display:inline-flex;align-items:center;justify-content:center;background:#e8eef8;font-size:24px;line-height:1}
+.gender-male{background:#dcecff}
+.gender-female{background:#f9e2ed}
+.gender-neutral{background:#e8eaf0}
