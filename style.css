@@ -335,3 +335,34 @@ body.dark .tab.active{background:#26354b;color:#bfdbfe}
   height: 40px;
   font-size: 20px;
 }
+.reaction-picker{
+  display:flex;
+  gap:6px;
+  flex-wrap:wrap;
+  margin:8px 0;
+}
+
+.reaction-picker.hidden{
+  display:none;
+}
+
+.reaction-picker button{
+  width:auto;
+  padding:7px 10px;
+  border-radius:20px;
+  font-size:18px;
+}
+
+.reaction-counts{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin:8px 0;
+  font-size:14px;
+}
+
+.reaction-counts span{
+  background:var(--soft);
+  padding:5px 9px;
+  border-radius:16px;
+}
