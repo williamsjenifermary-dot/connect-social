@@ -161,11 +161,38 @@ function compressPostImage(file){return new Promise((resolve,reject)=>{if(!file.
 $("#postImage").onchange=async()=>{const file=$("#postImage").files[0];if(!file)return;try{selectedPostImage=await compressPostImage(file);$("#postPreviewImg").src="data:image/jpeg;base64,"+selectedPostImage;show($("#postImagePreview"),true);}catch(err){selectedPostImage="";$("#postImage").value="";alert(err.message);}};
 $("#removePostImage").onclick=()=>{selectedPostImage="";$("#postImage").value="";$("#postPreviewImg").removeAttribute("src");show($("#postImagePreview"),false);};
 $("#postForm").onsubmit=async e=>{e.preventDefault();const text=$("#postText").value.trim();if(!text&&!selectedPostImage){alert("Write something or add a photo before posting.");return;}try{await db.collection("posts").add({uid:me.uid,username:profile.username,displayName:profile.displayName,photoURL:profile.photoURL||"",text,imageData:selectedPostImage,createdAt:serverTime(),likeCount:0});$("#postForm").reset();selectedPostImage="";$("#postPreviewImg").removeAttribute("src");show($("#postImagePreview"),false);}catch(err){alert("Post failed: "+err.message);}};
-function watchPosts(){if(stopPosts)stopPosts();commentStops.forEach(f=>f());commentStops=[];stopPosts=db.collection("posts").orderBy("createdAt","desc").limit(50).onSnapshot(s=>{$("#posts").innerHTML=s.docs.map(d=>{const p=d.data();return '<article id="post-'+d.id+'" class="post card"><div class="post-head">'+avatar(p.photoURL,p.displayName)+'<div><b>'+esc(p.displayName||p.username)+'</b><small>@'+esc(p.username||"")+'</small></div></div><p>'+esc(p.text)+'</p>'+(p.imageData?'<img class="post-image" src="data:image/jpeg;base64,'+esc(p.imageData)+'" alt="Post photo" loading="lazy">':'')+'<div class="post-actions"><button data-action="like" data-id="'+d.id+'">♥ Like ('+(p.likeCount||0)+')</button><button data-action="comment" data-id="'+d.id+'">💬 Comment</button>'+(p.uid===me.uid?'<button data-action="delete" data-id="'+d.id+'">🗑 Delete</button>':'')+'</div></div><div id="comments-'+d.id+'" class="comments"></div><form class="comment-form" data-post="'+d.id+'"><input name="comment" maxlength="300" placeholder="Write a comment…" required><button class="secondary">Send</button></form></article>';}).join("")||'<p class="muted">No posts yet. Be the first to share something!</p>';s.docs.forEach(d=>{const stop=d.ref.collection("comments").orderBy("createdAt","asc").limit(20).onSnapshot(cs=>{const box=$("#comments-"+d.id);if(box)box.innerHTML=cs.docs.map(c=>{const x=c.data();return return '<div class="comment">'+
+function watchPosts(){if(stopPosts)stopPosts();commentStops.forEach(f=>f());commentStops=[];stopPosts=db.collection("posts").orderBy("createdAt","desc").limit(50).onSnapshot(s=>{$("#posts").innerHTML=s.docs.map(d=>{const p=d.data();return '<article id="post-'+d.id+'" class="post card"><div class="post-head">'+avatar(p.photoURL,p.displayName)+'<div><b>'+esc(p.displayName||p.username)+'</b><small>@'+esc(p.username||"")+'</small></div></div><p>'+esc(p.text)+'</p>'+(p.imageData?'<img class="post-image" src="data:image/jpeg;base64,'+esc(p.imageData)+'" alt="Post photo" loading="lazy">':'')+'<div class="post-actions"><button data-action="reaction-picker" data-id="'+d.id+'">😊 React</button>
+<div class="reaction-picker hidden" id="reaction-picker-'+d.id+'">
+  <button data-action="react" data-reaction="👍" data-id="'+d.id+'">👍</button>
+  <button data-action="react" data-reaction="❤️" data-id="'+d.id+'">❤️</button>
+  <button data-action="react" data-reaction="🤗" data-id="'+d.id+'">🤗</button>
+  <button data-action="react" data-reaction="😂" data-id="'+d.id+'">😂</button>
+  <button data-action="react" data-reaction="😮" data-id="'+d.id+'">😮</button>
+  <button data-action="react" data-reaction="😢" data-id="'+d.id+'">😢</button>
+  <button data-action="react" data-reaction="😡" data-id="'+d.id+'">😡</button>
+</div>
+<div class="reaction-counts" id="reaction-counts-'+d.id+'"></div><button data-action="comment" data-id="'+d.id+'">💬 Comment</button>'+(p.uid===me.uid?'<button data-action="delete" data-id="'+d.id+'">🗑 Delete</button>':'')+'</div></div><div id="comments-'+d.id+'" class="comments"></div><form class="comment-form" data-post="'+d.id+'"><input name="comment" maxlength="300" placeholder="Write a comment…" required><button class="secondary">Send</button></form></article>';}).join("")||'<p class="muted">No posts yet. Be the first to share something!</p>';s.docs.forEach(d=>{const stop=d.ref.collection("comments").orderBy("createdAt","asc").limit(20).onSnapshot(cs=>{const box=$("#comments-"+d.id);if(box)box.innerHTML=cs.docs.map(c=>{const x=c.data();return return '<div class="comment">'+
   avatar(x.photoURL,x.displayName)+
   '<div class="comment-bubble"><b>'+esc(x.displayName)+'</b>'+
   '<div>'+esc(x.text)+'</div></div>'+
-  '</div>';}).join("");});commentStops.push(stop);});});}
+  '</div>';}).join("");});commentStops.push(stop);const stopReactions=d.ref.collection("reactions").onSnapshot(rs=>{
+  const counts={};
+
+  rs.docs.forEach(r=>{
+    const emoji=r.data().emoji;
+    counts[emoji]=(counts[emoji]||0)+1;
+  });
+
+  const box=$("#reaction-counts-"+d.id);
+
+  if(box){
+    box.innerHTML=Object.entries(counts).map(([emoji,count])=>
+      '<span>'+emoji+' '+count+'</span>'
+    ).join("");
+  }
+});
+
+commentStops.push(stopReactions);});});}
 let stopStories=null
 
 function watchStories(){
@@ -276,7 +303,33 @@ $("#posts").onclick=async e=>{
       return;
     }
     await ref.delete();
-  }else if(b.dataset.action==="like"){
+  }else if(b.dataset.action==="reaction-picker"){
+  const picker=$("#reaction-picker-"+id);
+  if(picker)picker.classList.toggle("hidden");
+
+}else if(b.dataset.action==="react"){
+  const ref=db.collection("posts").doc(id);
+  const reaction=ref.collection("reactions").doc(me.uid);
+  const emoji=b.dataset.reaction;
+
+  await db.runTransaction(async t=>{
+    const s=await t.get(reaction);
+
+    if(s.exists&&s.data().emoji===emoji){
+      t.delete(reaction);
+    }else{
+      t.set(reaction,{
+        uid:me.uid,
+        emoji:emoji,
+        createdAt:serverTime()
+      });
+    }
+  });
+
+  const picker=$("#reaction-picker-"+id);
+  if(picker)picker.classList.add("hidden");
+
+}else if(b.dataset.action==="like"){
     const ref=db.collection("posts").doc(id);
     const like=ref.collection("likes").doc(me.uid);
     let added=false;
