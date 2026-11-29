@@ -38,10 +38,9 @@ async function openPublicProfile(uid){
 
     const p=snap.data();
     const postsSnap=await db.collection("posts")
-      .where("uid","==",uid)
-      .orderBy("createdAt","desc")
-      .limit(20)
-      .get();
+  .where("uid","==",uid)
+  .limit(20)
+  .get();
 
     $("#publicProfileContent").innerHTML=`
       <div class="profile-preview-card">
