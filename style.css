@@ -1013,9 +1013,9 @@ body.dark .auth-card .tabs .tab.active{
 .signup-birthday{margin:14px 0 8px;text-align:left}
 .signup-birthday>strong{display:block;font-size:14px;margin-bottom:4px}
 .signup-birthday>small{display:block;color:var(--muted);font-size:12px;margin-bottom:9px}
-.birthday-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
-.birthday-fields label{margin:0;font-size:12px}
-.birthday-fields label{min-width:0}.birthday-fields select{box-sizing:border-box;width:100%;max-width:100%;margin-top:6px;padding:11px 6px;min-width:0}
+.signup-birthday .birthday-fields{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:flex-start!important;gap:8px!important;width:100%!important}
+.signup-birthday .birthday-fields>label{display:block!important;flex:1 1 0!important;width:0!important;min-width:0!important;margin:0!important;font-size:12px!important;text-align:left!important}
+.signup-birthday .birthday-fields>label>select{display:block!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;margin-top:6px!important;padding:11px 4px!important}
 
 /* Signup form: clear Facebook-style name, birthday and gender layout */
 .name-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
