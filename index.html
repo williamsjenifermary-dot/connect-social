@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f0f2f5"><title>Connect Social</title>
-<link rel="stylesheet" href="style.css?v=separate-birthday-step-20261129"><link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css?v=signup-fields-layout-20261129"><link rel="manifest" href="manifest.json">
 </head>
 <body>
 <div class="app">
@@ -29,16 +29,28 @@
 <p id="signupDobMessage" class="message" role="status"></p>
 </section>
 <form id="authForm">
-<label id="usernameField" class="hidden">Username<input id="username" minlength="2" maxlength="24" autocomplete="username" placeholder="Choose a username"></label>
 <div id="signupPersonalFields" class="hidden">
-<label>Gender<select id="signupGender"><option value="">Select gender</option><option value="male">Male</option><option value="female">Female</option><option value="unspecified">Prefer not to say</option></select></label>
-
-<label class="setting-switch"><span><strong>Show my age publicly</strong><small>Off by default. Your birthday is never shown.</small></span><input id="signupShowAge" type="checkbox"></label>
+<div class="name-fields">
+<label>First name<input id="firstName" maxlength="40" autocomplete="given-name" placeholder="First name"></label>
+<label>Last name<input id="lastName" maxlength="40" autocomplete="family-name" placeholder="Last name"></label>
 </div>
-<label id="emailField">Email address<input id="email" type="email" autocomplete="email" placeholder="you@example.com"></label>
+<div class="signup-birthday">
+<strong>Birthday</strong><div class="birthday-fields">
+<label>Day<select id="signupBirthDay"><option value="">Day</option></select></label>
+<label>Month<select id="signupBirthMonth"><option value="">Month</option></select></label>
+<label>Year<select id="signupBirthYear"><option value="">Year</option></select></label>
+</div></div>
+<div class="signup-gender"><strong>Gender</strong>
+<div class="gender-choices">
+<label class="gender-choice"><input type="radio" name="signupGenderChoice" value="female"><span class="gender-circle"></span>Female</label>
+<label class="gender-choice"><input type="radio" name="signupGenderChoice" value="male"><span class="gender-circle"></span>Male</label>
+</div><select id="signupGender" class="hidden"><option value="">Choose</option><option value="female">Female</option><option value="male">Male</option></select>
+</div>
+</div>
+<label id="emailField">Email<input id="email" type="email" autocomplete="email" placeholder="you@example.com"></label>
 <label id="phoneField" class="hidden">Phone number<input id="phone" type="tel" autocomplete="tel" placeholder="+2348012345678"></label>
+<label id="passwordField">New password<input id="password" type="password" minlength="6" autocomplete="new-password" placeholder="At least 6 characters"></label>
 <label id="emailCodeField" class="hidden">Email verification code<input id="emailCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="Enter the 6-digit code"></label>
-<label id="passwordField">Password<input id="password" type="password" minlength="6" autocomplete="current-password" placeholder="At least 6 characters"></label>
 <button type="button" id="emailCodeVerify" class="secondary hidden">Verify code</button>
 <div id="recaptcha-container"></div>
 <label id="smsCodeField" class="hidden">SMS verification code<input id="smsCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter the 6-digit code"></label>
@@ -170,7 +182,7 @@
 <script>
 const firebaseConfig={apiKey:"AIzaSyBKTeql4DWdavKlf8RUtK_zsQGuVR0Xx9k",authDomain:"connect-social-63050.firebaseapp.com",projectId:"connect-social-63050",storageBucket:"connect-social-63050.firebasestorage.app",messagingSenderId:"395434232620",appId:"1:395434232620:web:592cefecd342974918ba89",measurementId:"G-FXS0D0Y991"};
 firebase.initializeApp(firebaseConfig);
-</script><script src="app.js?v=separate-birthday-step-20261129"></script>
+</script><script src="app.js?v=signup-fields-layout-20261129"></script>
 <script src="auth-code.js"></script>
 <script src="profile-settings.js?v=20261129-gender-age-1"></script>
 <script src="admin.js?v=20261129-6"></script>
