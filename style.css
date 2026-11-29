@@ -691,3 +691,23 @@ body:not(.dark) .tab.active{background:#20334e;color:#bfdbfe}
     font-size:9px !important;
   }
 }
+
+
+/* Keep the Add Friend label fully inside its button on small screens */
+#friendSuggestions .person-actions button[data-action="request"]{
+  white-space:nowrap !important;
+  overflow:visible !important;
+  font-size:9px !important;
+  letter-spacing:-.3px !important;
+  padding-left:2px !important;
+  padding-right:2px !important;
+  text-indent:0 !important;
+}
+@media(max-width:480px){
+  #friendSuggestions .person-actions button[data-action="request"]{
+    font-size:8.5px !important;
+    letter-spacing:-.4px !important;
+    padding-left:1px !important;
+    padding-right:1px !important;
+  }
+}
