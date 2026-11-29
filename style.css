@@ -851,20 +851,34 @@ body.dark .tab.active{background:#3a3b3c;color:#8ab4f8}
 }
 
 
-/* Restore consistent dark-mode navigation and public profile avatar */
+
+
+/* Final dark-mode mobile navigation: solid, never faded */
 @media(max-width:760px){
-  body.dark .sidebar{
+  body.dark .sidebar.card{
     background:#242526 !important;
-    border-color:#3e4042 !important;
-    box-shadow:0 -2px 8px rgba(0,0,0,.35) !important;
+    background-color:#242526 !important;
+    border:1px solid #3e4042 !important;
+    border-bottom:0 !important;
+    box-shadow:none !important;
+    opacity:1 !important;
+    filter:none !important;
+    backdrop-filter:none !important;
+    -webkit-backdrop-filter:none !important;
   }
-  body.dark .sidebar .nav{
-    background:transparent;
-    color:#e4e6eb;
+  body.dark .sidebar.card .nav{
+    background-color:transparent !important;
+    color:#e4e6eb !important;
+    opacity:1 !important;
+    filter:none !important;
+    box-shadow:none !important;
   }
-  body.dark .sidebar .nav.active{
-    background:#263951;
-    color:#8ab4f8;
+  body.dark .sidebar.card .nav.active{
+    background-color:#263951 !important;
+    color:#8ab4f8 !important;
+  }
+  body.dark .sidebar.card .nav:hover{
+    background-color:#303234 !important;
   }
 }
 .profile-preview-card>.avatar{
@@ -878,9 +892,7 @@ body.dark .tab.active{background:#3a3b3c;color:#8ab4f8}
   border:4px solid var(--surface);
   border-radius:50%;
 }
-.profile-preview-card>.avatar.avatar-fallback{
-  display:flex;
-}
+.profile-preview-card>.avatar.avatar-fallback{display:flex}
 body.dark .profile-preview-card>.avatar{
   border-color:var(--surface);
   box-shadow:0 2px 8px rgba(0,0,0,.35);
