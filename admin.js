@@ -3,7 +3,9 @@
   const ADMIN_UID="8Ec4cV787gMZlJ1T4CL4CUXh9J03";
   const adminNav=document.getElementById("adminNav");
   const adminPage=document.getElementById("adminPage");
-  if(!adminNav||!adminPage)return;
+  const status=document.getElementById("adminCheckStatus");
+  if(!adminNav||!adminPage){if(status)status.textContent="Admin check failed: dashboard elements are missing.";return;}
+  if(status)status.textContent="Admin script loaded; checking signed-in account…";
   let isAdmin=false;
   const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
   const when=v=>v&&v.toDate?v.toDate().toLocaleString():"Date unavailable";
@@ -11,6 +13,7 @@
   auth.onAuthStateChanged(user=>{
     isAdmin=!!user&&user.uid===ADMIN_UID;
     showAdmin(isAdmin);
+    if(status)status.textContent=!user?"Admin check: no signed-in account detected.":(isAdmin?"Admin check: account matched.":"Admin check: signed-in account does not match the configured Admin UID.");
   });
   adminNav.addEventListener("click",async()=>{
     if(!isAdmin)return;
