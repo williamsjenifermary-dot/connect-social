@@ -36,7 +36,7 @@
       document.getElementById("adminPostCount").textContent=posts.size;
       document.getElementById("adminStoryCount").textContent=stories.size;
       document.getElementById("adminMembers").innerHTML=users.docs.map(d=>{
-        const u=d.data();return '<div class="admin-entry"><b>'+safe(u.displayName||u.username||"Member")+'</b><small>@'+safe(u.username||"unknown")+' · '+(u.online?"Online":"Offline")+'</small><small>UID: '+safe(d.id)+'</small></div>';
+        const u=d.data();return '<div class="admin-entry"><b>'+safe(u.displayName||u.username||"Member")+'</b><small>@'+safe(u.username||"unknown")+' · '+(u.online?"Online":"Offline")+'</small><small>UID: '+safe(d.id)+'</small><button type="button" class="secondary" data-admin-view-profile="'+safe(d.id)+'">View profile</button></div>';
       }).join("")||'<p class="muted">No members found.</p>';
       document.getElementById("adminPosts").innerHTML=posts.docs.map(d=>{
         const p=d.data();return '<div class="admin-entry"><b>'+safe(p.displayName||p.username||"Member")+'</b><small>'+safe(when(p.createdAt))+'</small><p>'+safe(p.text||"(Photo post)")+'</p>'+(p.imageData?'<small>Includes a photo</small>':'')+'<button class="secondary" data-admin-delete="post" data-id="'+safe(d.id)+'">Remove post</button></div>';
@@ -49,8 +49,15 @@
     }
   }
   adminPage.addEventListener("click",async e=>{
+    if(!isAdmin)return;
+    const profileButton=e.target.closest("[data-admin-view-profile]");
+    if(profileButton){
+      if(typeof openPublicProfile==="function")openPublicProfile(profileButton.dataset.adminViewProfile);
+      else alert("Profile viewer is not available. Please refresh the page.");
+      return;
+    }
     const b=e.target.closest("[data-admin-delete]");
-    if(!b||!isAdmin)return;
+    if(!b)return;
     const kind=b.dataset.adminDelete;
     if(!confirm("Remove this "+kind+" from Connect Social?"))return;
     b.disabled=true;
