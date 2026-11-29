@@ -11,7 +11,7 @@ service cloud.firestore {
       allow update: if (isSelf(uid) && activeUser() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['suspended', 'suspensionReason', 'suspendedAt', 'suspendedBy'])) || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['suspended', 'suspensionReason', 'suspendedAt', 'suspendedBy']));
       allow delete: if false;
       match /friends/{friendUid} {
-        allow read: if isSelf(uid);
+        allow read: if activeUser() && isSelf(uid);
         allow create, delete: if activeUser() && (request.auth.uid == uid || request.auth.uid == friendUid);
       }
     }
@@ -22,7 +22,7 @@ service cloud.firestore {
       allow delete: if activeUser() && (resource.data.uid == request.auth.uid || isAdmin());
       match /likes/{uid} {
         allow read: if activeUser();
-        allow create, delete: if isSelf(uid);
+        allow create, delete: if activeUser() && isSelf(uid);
       }
       match /comments/{commentId} {
         allow read: if activeUser();
