@@ -851,29 +851,37 @@ body.dark .tab.active{background:#3a3b3c;color:#8ab4f8}
 }
 
 
-/* Remove residual pale panels behind account identity rows */
-.person-row,
-#friendSuggestions .person-row,
-#searchResults .person-row{
-  background:transparent !important;
-  box-shadow:none !important;
+/* Restore consistent dark-mode navigation and public profile avatar */
+@media(max-width:760px){
+  body.dark .sidebar{
+    background:#242526 !important;
+    border-color:#3e4042 !important;
+    box-shadow:0 -2px 8px rgba(0,0,0,.35) !important;
+  }
+  body.dark .sidebar .nav{
+    background:transparent;
+    color:#e4e6eb;
+  }
+  body.dark .sidebar .nav.active{
+    background:#263951;
+    color:#8ab4f8;
+  }
 }
-.person-row .profile-open,
-.person-row .person-info,
-.person-row .person-info .profile-open,
-.post-head .profile-open{
-  background:transparent !important;
-  box-shadow:none !important;
-  opacity:1 !important;
-  filter:none !important;
-  -webkit-tap-highlight-color:transparent;
-  appearance:none;
-  -webkit-appearance:none;
+.profile-preview-card>.avatar{
+  display:block;
+  width:96px;
+  height:96px;
+  min-width:96px;
+  margin:-48px auto 12px;
+  position:relative;
+  object-fit:cover;
+  border:4px solid var(--surface);
+  border-radius:50%;
 }
-.person-row .person-info b,
-.person-row .person-info small{
-  background:transparent !important;
+.profile-preview-card>.avatar.avatar-fallback{
+  display:flex;
 }
-#friendSuggestions .person-row{
-  border-color:var(--line) !important;
+body.dark .profile-preview-card>.avatar{
+  border-color:var(--surface);
+  box-shadow:0 2px 8px rgba(0,0,0,.35);
 }
