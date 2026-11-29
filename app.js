@@ -198,7 +198,7 @@ function watchPosts(){
 
   stopPosts=db.collection("posts")
     .orderBy("createdAt","desc")
-    .limit(50)
+    .limit(20)
     .onSnapshot(s=>{
       $("#posts").innerHTML=s.docs.map(d=>{
         const p=d.data();
@@ -290,7 +290,7 @@ function watchStories(){
 
   stopStories=db.collection("stories")
     .orderBy("createdAt","desc")
-    .limit(100)
+    .limit(30)
     .onSnapshot(s=>{
       const now=Date.now();
 
@@ -460,7 +460,7 @@ const postSnap=await postRef.get(),postData=postSnap.data();if(postData&&postDat
  async function loadComments(){/* Comments are loaded lazily when a post is opened; comment submissions are stored in Firestore. */}
 async function refreshFollowButtons(root=document){await Promise.all([...root.querySelectorAll("[data-follow-uid]")].map(async b=>{if(b.dataset.followUid===me.uid){b.remove();return;}try{const s=await db.collection("users").doc(me.uid).collection("following").doc(b.dataset.followUid).get();b.textContent=s.exists?"Following":"Follow";b.classList.toggle("primary",s.exists);}catch(e){console.warn("Follow status unavailable:",e);}}));}
 async function loadOwnFollowStats(){try{const [followers,following]=await Promise.all([db.collection("users").doc(me.uid).collection("followers").get(),db.collection("users").doc(me.uid).collection("following").get()]);const el=$("#myFollowStats");if(el)el.innerHTML="<b>"+followers.size+"</b> Followers <span>·</span> <b>"+following.size+"</b> Following";}catch(e){console.warn("Could not load follow counts:",e);}}
-async function loadFriendSuggestions(){try{const s=await db.collection("users").orderBy("usernameLower").limit(30).get();const candidates=s.docs.filter(d=>d.id!==me.uid);const cards=await Promise.all(candidates.map(async d=>{const [following,friend]=await Promise.all([db.collection("users").doc(me.uid).collection("following").doc(d.id).get(),db.collection("users").doc(me.uid).collection("friends").doc(d.id).get()]);return following.exists||friend.exists?"":personCard({...d.data(),uid:d.id},"request","Add friend");}));$("#friendSuggestions").innerHTML=cards.filter(Boolean).slice(0,10).join("")||'<p class="muted">No new suggestions right now.</p>';await refreshFollowButtons($("#friendSuggestions"));}catch(e){$("#friendSuggestions").innerHTML='<p class="muted">Could not load suggestions: '+esc(e.message)+'</p>';}}
+async function loadFriendSuggestions(){try{const s=await db.collection("users").orderBy("usernameLower").limit(12).get();const candidates=s.docs.filter(d=>d.id!==me.uid);const cards=await Promise.all(candidates.map(async d=>{const [following,friend]=await Promise.all([db.collection("users").doc(me.uid).collection("following").doc(d.id).get(),db.collection("users").doc(me.uid).collection("friends").doc(d.id).get()]);return following.exists||friend.exists?"":personCard({...d.data(),uid:d.id},"request","Add friend");}));$("#friendSuggestions").innerHTML=cards.filter(Boolean).slice(0,6).join("")||'<p class="muted">No new suggestions right now.</p>';await refreshFollowButtons($("#friendSuggestions"));}catch(e){$("#friendSuggestions").innerHTML='<p class="muted">Could not load suggestions: '+esc(e.message)+'</p>';}}
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-follow-uid]");if(!b)return;const target=b.dataset.followUid;if(!me||target===me.uid)return;b.disabled=true;try{const followingRef=db.collection("users").doc(me.uid).collection("following").doc(target),followersRef=db.collection("users").doc(target).collection("followers").doc(me.uid);const exists=await followingRef.get();const batch=db.batch();if(exists.exists){batch.delete(followingRef);batch.delete(followersRef);}else{batch.set(followingRef,{uid:target,createdAt:serverTime()});batch.set(followersRef,{uid:me.uid,createdAt:serverTime()});}await batch.commit();b.textContent=exists.exists?"Follow":"Following";b.classList.toggle("primary",!exists.exists);const count=$("#publicFollowersCount");if(count){const n=await db.collection("users").doc(target).collection("followers").get();count.textContent=n.size;}}catch(err){alert("Could not update follow: "+err.message);b.disabled=false;}});
 $("#userSearch").oninput=()=>{const q=cleanName($("#userSearch").value);if(stopSearch)stopSearch();if(q.length<2){$("#searchResults").innerHTML='<p class="muted">Type at least 2 characters.</p>';return;}stopSearch=db.collection("users").orderBy("usernameLower").startAt(q).endAt(q+"\uf8ff").limit(15).onSnapshot(async s=>{$("#searchResults").innerHTML=s.docs.filter(d=>d.id!==me.uid).map(d=>personCard({...d.data(),uid:d.id},"request","Add friend")).join("")||'<p>No matching users found.</p>';await refreshFollowButtons($("#searchResults"));});};
 document.addEventListener("click",async e=>{const b=e.target.closest("#searchResults [data-action=request], #friendSuggestions [data-action=request]");if(!b)return;const target=b.dataset.uid;try{const existing=await db.collection("friendRequests").where("from","==",me.uid).where("to","==",target).get();if(!existing.empty){alert("Request already sent.");return;}await db.collection("friendRequests").add({from:me.uid,to:target,fromName:profile.displayName,createdAt:serverTime(),status:"pending"});await notify(target,"friend_request",profile.displayName+" sent you a friend request.",profile.displayName);b.textContent="Request sent";b.disabled=true;}catch(err){alert(err.message);}});
