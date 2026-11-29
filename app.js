@@ -399,10 +399,7 @@ $("#messageInput").addEventListener("blur",()=>{if(typingTimer)clearTimeout(typi
       const photo=mine?me.photoURL:activeFriend.photoURL;
 const name=mine?(me.displayName||me.username):(activeFriend.displayName||activeFriend.username);
 
-return '<div class="message-row '+(mine?'mine':'')+'">'+
-  avatar(photo,name)+
-  '<div class="bubble '+(mine?'mine':'')+'">'+esc(m.text)+receipt+'</div>'+
-  '</div>';
+return '<div class="bubble '+(mine?'mine':'')+'">'+esc(m.text)+receipt+'</div>';
     }).join("");
     $("#messages").scrollTop=$("#messages").scrollHeight;
   });
