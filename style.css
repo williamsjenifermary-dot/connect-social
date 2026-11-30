@@ -2485,3 +2485,52 @@ body.dark .message-form input#messageInput{background:var(--surface-2);color:var
   .chat-context-menu{margin-left:68px}
   body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .mobile-bottom-nav{display:none!important}
 }
+
+/* Modern Connect Social screens */
+.header-icon-btn,.header-profile-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:var(--surface-2);color:var(--text);font-size:21px}
+.header-icon-btn i{position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:#e53935;display:none}
+.header-icon-btn i.has-unread{display:block}
+.header-profile-btn{padding:2px;border:2px solid var(--brand-soft)}
+.header-avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--brand-soft);font-size:18px}
+.header-avatar img{width:100%;height:100%;object-fit:cover}
+.mobile-nav-avatar{width:23px;height:23px;border-radius:50%;object-fit:cover;vertical-align:middle}
+#feedPage{display:flex;flex-direction:column;gap:14px}
+#feedPage>.card{margin-bottom:0}
+#feedPage .stories-section,#feedPage .composer,#feedPage .post{border-radius:18px}
+#feedPage .composer{padding:18px 20px}
+#feedPage .composer h2{font-size:18px;margin-bottom:12px}
+#feedPage #postText{min-height:74px;border-radius:16px;background:var(--surface-2);border:0;padding:15px}
+#feedPage .post{margin-bottom:14px;padding:18px 20px}
+#feedPage .post-head .avatar{width:46px;height:46px}
+#feedPage .post-actions{justify-content:space-around}
+#feedPage .post-actions button{flex:1;text-align:center}
+#searchPage>.card{border-radius:18px;padding:20px}
+#searchPage h2{font-size:21px}
+#searchPage #userSearch{height:48px;border-radius:25px;background:var(--surface-2);border:0;padding:0 17px}
+#searchResults .person-row,#friendSuggestions .person-row{border:1px solid var(--line);border-radius:15px;padding:12px;margin:8px 0;background:var(--surface)}
+#friendsPage .card{border-radius:18px}
+#friendsList{display:flex;flex-direction:column;gap:0}
+#friendsList .person-row{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 4px}
+#friendsList .person-row>.profile-open:first-child{grid-column:1;grid-row:1}
+#friendsList .person-info{grid-column:2;grid-row:1}
+#friendsList .person-actions{grid-column:3;grid-row:1;display:flex;flex-direction:column;gap:6px;margin:0}
+#friendsList .person-actions button{font-size:12px;padding:8px 11px}
+#friendsList .avatar{width:46px;height:46px;min-width:46px}
+@media(max-width:760px){
+ .topbar{height:58px;padding:0 12px;gap:8px}.top-actions{gap:7px}.user-pill{display:none}
+ main{width:100%;margin:10px auto 78px}.layout{display:block!important}.sidebar{display:none!important}
+ .content{padding:0 10px 12px;max-width:none}
+ .mobile-bottom-nav{position:fixed;z-index:900;left:0;right:0;bottom:0;display:flex;align-items:stretch;justify-content:flex-start;gap:2px;height:66px;padding:5px 5px calc(5px + env(safe-area-inset-bottom,0px));overflow-x:auto;overflow-y:hidden;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -5px 20px rgba(20,35,65,.08);scrollbar-width:none}
+ .mobile-bottom-nav::-webkit-scrollbar{display:none}
+ .mobile-bottom-nav button{flex:1 0 65px;min-width:65px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:11px;background:transparent;color:var(--muted);font-weight:700}
+ .mobile-bottom-nav button span{font-size:21px;line-height:1.1}.mobile-bottom-nav button small{font-size:10px;white-space:nowrap}
+ .mobile-bottom-nav button.active{background:var(--brand-soft);color:var(--brand)}
+ #feedPage{gap:11px}#feedPage .stories-section,#feedPage .composer,#feedPage .post{padding:15px;border-radius:16px}
+ #feedPage .post-actions{gap:3px}#feedPage .post-actions button{font-size:12px;padding:7px 3px}
+ #searchPage>.card,#friendsPage .card{padding:16px;border-radius:16px}
+ #searchPage #userSearch{height:46px}
+ #friendsList .person-row{grid-template-columns:44px minmax(0,1fr);gap:10px}
+ #friendsList .person-actions{grid-column:2;grid-row:2;flex-direction:row;justify-content:flex-start;margin-top:3px}
+ #friendsList .person-actions button{font-size:11px;padding:7px 10px}
+ body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .mobile-bottom-nav{display:none!important}
+}
