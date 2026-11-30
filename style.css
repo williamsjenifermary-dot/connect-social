@@ -1825,3 +1825,21 @@ body.dark .app:has(#authView:not(.hidden)) .auth-card{
   }
   .app:has(#authView:not(.hidden)) .auth-card>.auth-brand{margin-bottom:4px!important}
 }
+
+
+/* Welcome logo: small blue mark at the very top of the full-screen layout */
+.app:has(#authView:not(.hidden)) .auth-card>.auth-brand{
+  align-self:flex-start!important;
+  justify-self:start!important;
+  margin:0!important;
+  padding:0!important;
+  color:#2878e5!important;
+  font-size:20px!important;
+  line-height:1.1!important;
+  font-weight:850!important;
+  letter-spacing:-.7px!important;
+  text-align:left!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card>.auth-brand span{
+  color:#60a5fa!important;
+}
