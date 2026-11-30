@@ -1686,3 +1686,88 @@ body.dark .auth-card form input{
     place-items:start center;
   }
 }
+
+
+/* Welcome screen: fill the same full viewport area as the signed-in app.
+   Keep existing theme variables and the theme toggle unchanged. */
+.app:has(#authView:not(.hidden)){
+  min-height:100vh;
+  min-height:100dvh;
+  display:flex;
+  flex-direction:column;
+}
+.app:has(#authView:not(.hidden)) .topbar{
+  flex:0 0 48px;
+  height:48px;
+  min-height:48px;
+}
+.app:has(#authView:not(.hidden)) .topbar>.brand,
+.app:has(#authView:not(.hidden)) .top-actions .user-pill{
+  display:none;
+}
+.app:has(#authView:not(.hidden)) .top-actions{margin-left:auto}
+.app:has(#authView:not(.hidden)) main{
+  display:flex;
+  flex:1 1 auto;
+  min-height:calc(100vh - 48px);
+  min-height:calc(100dvh - 48px);
+  width:100%;
+  max-width:none;
+  margin:0;
+  padding:0!important;
+}
+.app:has(#authView:not(.hidden)) #authView.auth-view{
+  display:flex;
+  flex:1 1 auto;
+  align-items:stretch;
+  justify-content:stretch;
+  width:100%;
+  min-height:calc(100vh - 48px);
+  min-height:calc(100dvh - 48px);
+  padding:0!important;
+  background:var(--bg);
+}
+.app:has(#authView:not(.hidden)) .auth-card{
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  width:100%!important;
+  max-width:none!important;
+  min-height:calc(100vh - 48px);
+  min-height:calc(100dvh - 48px);
+  margin:0!important;
+  padding:clamp(22px,5vh,54px) clamp(20px,6vw,42px)!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  background:var(--bg)!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card form{
+  width:100%;
+  max-width:520px;
+  margin:0 auto;
+}
+.app:has(#authView:not(.hidden)) .auth-card>.auth-brand,
+.app:has(#authView:not(.hidden)) .auth-card>h1,
+.app:has(#authView:not(.hidden)) .auth-card>p,
+.app:has(#authView:not(.hidden)) .auth-card>.tabs,
+.app:has(#authView:not(.hidden)) .auth-card>.message{
+  width:100%;
+  max-width:520px;
+  margin-left:auto!important;
+  margin-right:auto!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card>.auth-brand{margin-bottom:12px}
+.app:has(#authView:not(.hidden)) .auth-card>.tabs{margin-top:22px!important;margin-bottom:18px!important}
+.app:has(#authView:not(.hidden)) .auth-card form input{min-height:52px}
+.app:has(#authView:not(.hidden)) .auth-card form .primary{min-height:52px}
+body.dark .app:has(#authView:not(.hidden)) .auth-card{
+  background:var(--bg)!important;
+  color:var(--text)!important;
+}
+@media(max-height:620px){
+  .app:has(#authView:not(.hidden)) .auth-card{
+    justify-content:flex-start;
+    overflow-y:auto;
+  }
+}
