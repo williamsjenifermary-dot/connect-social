@@ -2,6 +2,7 @@
 (function(){
   const ADMIN_UID="8Ec4cV787gMZLjlJTCL4CUXh9J03";
   const adminNav=document.getElementById("adminNav");
+  const mobileAdminNav=document.getElementById("mobileAdminNav");
   const adminPage=document.getElementById("adminPage");
   const status=document.getElementById("adminCheckStatus");
   if(!adminNav||!adminPage){if(status)status.textContent="Admin check failed: dashboard elements are missing.";return;}
@@ -9,7 +10,7 @@
   let isAdmin=false;
   const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
   const when=v=>v&&v.toDate?v.toDate().toLocaleString():"Date unavailable";
-  function showAdmin(on){adminNav.classList.toggle("hidden",!on);if(!on&&adminPage&&!adminPage.classList.contains("hidden")){adminPage.classList.add("hidden");document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));const feed=document.getElementById("feedPage");if(feed)feed.classList.remove("hidden");}}
+  function showAdmin(on){adminNav.classList.toggle("hidden",!on);if(mobileAdminNav)mobileAdminNav.classList.toggle("hidden",!on);if(!on&&adminPage&&!adminPage.classList.contains("hidden")){adminPage.classList.add("hidden");document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));const feed=document.getElementById("feedPage");if(feed)feed.classList.remove("hidden");}}
   auth.onAuthStateChanged(user=>{
     isAdmin=!!user&&user.uid===ADMIN_UID;
     showAdmin(isAdmin);
