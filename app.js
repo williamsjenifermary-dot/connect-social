@@ -593,6 +593,7 @@ $("#chatContacts").addEventListener("contextmenu",e=>{
 $("#chatContacts").addEventListener("click",async e=>{
   const action=e.target.closest("[data-chat-action]");
   if(action){
+    suppressChatContactClick=false;
     e.stopPropagation();
     const uid=action.dataset.uid,kind=action.dataset.chatAction;
     try{
