@@ -497,7 +497,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("#searchRes
 function watchRequests(){if(stopRequests)stopRequests();stopRequests=db.collection("friendRequests").where("to","==",me.uid).where("status","==","pending").onSnapshot(async s=>{const rows=await Promise.all(s.docs.map(async d=>{const r=d.data(),u=await db.collection("users").doc(r.from).get();return '<div class="person-row">'+(u.exists?avatar(u.data().photoURL,u.data().displayName,u.data().gender):"")+'<b>'+esc(r.fromName||"User")+'</b><button class="primary" data-action="accept" data-id="'+d.id+'">Accept</button><button class="secondary" data-action="decline" data-id="'+d.id+'">Decline</button></div>';}));$("#friendRequests").innerHTML=rows.join("")||'<p class="muted">No pending requests.</p>';});}
 $("#friendRequests").onclick=async e=>{const b=e.target.closest("button[data-action]");if(!b)return;const ref=db.collection("friendRequests").doc(b.dataset.id),snap=await ref.get(),r=snap.data();if(b.dataset.action==="accept"){const batch=db.batch();batch.set(db.collection("users").doc(me.uid).collection("friends").doc(r.from),{uid:r.from,createdAt:serverTime()});batch.set(db.collection("users").doc(r.from).collection("friends").doc(me.uid),{uid:me.uid,createdAt:serverTime()});batch.update(ref,{status:"accepted"});await batch.commit();await notify(r.from,"friend_accepted",profile.displayName+" accepted your friend request.",profile.displayName);}else await ref.update({status:"declined"});};
 
-let chatPreferences={};
+let chatPreferences={}, showArchivedChats=false;
 let chatHoldTimer=null, chatHeldRow=null, suppressChatContactClick=false;
 function chatPrefsRef(){return db.collection("users").doc(me.uid).collection("private").doc("chatSettings");}
 async function saveChatPreference(uid,patch){
@@ -511,7 +511,7 @@ function renderChatContacts(list){
     const pref=chatPreferences[p.uid]||{};
     const name=(p.displayName||p.username||"").toLowerCase();
     const username=(p.username||"").toLowerCase();
-    return !pref.archived&&!pref.deleted&&(!query||name.includes(query)||username.includes(query));
+    return !pref.deleted&&(showArchivedChats?!!pref.archived:!pref.archived)&&(!query||name.includes(query)||username.includes(query));
   }).sort((a,b)=>{
     const ap=chatPreferences[a.uid]?.pinned?1:0,bp=chatPreferences[b.uid]?.pinned?1:0;
     return bp-ap||(a.displayName||a.username||"").localeCompare(b.displayName||b.username||"");
@@ -526,7 +526,7 @@ function renderChatContacts(list){
       '<button type="button" data-chat-action="open" data-uid="'+esc(p.uid)+'">Open Chat</button>'+
       '<button type="button" data-chat-action="pin" data-uid="'+esc(p.uid)+'">'+(pref.pinned?'Unpin Chat':'Pin Chat')+'</button>'+
       '<button type="button" data-chat-action="mute" data-uid="'+esc(p.uid)+'">'+(pref.muted?'Unmute':'Mute')+'</button>'+
-      '<button type="button" data-chat-action="archive" data-uid="'+esc(p.uid)+'">Archive</button>'+
+      '<button type="button" data-chat-action="archive" data-uid="'+esc(p.uid)+'">'+(pref.archived?'Unarchive':'Archive')+'</button>'+
       '<button type="button" class="danger" data-chat-action="delete" data-uid="'+esc(p.uid)+'">Delete Chat</button>'+
       '<button type="button" class="danger" data-chat-action="report" data-uid="'+esc(p.uid)+'">Report</button>'+
       '</div></div>';
@@ -603,7 +603,8 @@ $("#chatContacts").addEventListener("click",async e=>{
         const key=kind==="pin"?"pinned":"muted";
         await saveChatPreference(uid,{[key]:!pref[key]});
       }else if(kind==="archive"){
-        await saveChatPreference(uid,{archived:true});
+        const pref=chatPreferences[uid]||{};
+        await saveChatPreference(uid,{archived:!pref.archived});
       }else if(kind==="delete"){
         if(!confirm("Delete this chat from your conversations? The other person will keep their messages."))return;
         const chatRef=db.collection("chats").doc(chatId(me.uid,uid));
@@ -630,6 +631,7 @@ $("#chatSearch").addEventListener("input",async()=>{
   const users=await Promise.all(friends.docs.map(d=>db.collection("users").doc(d.id).get()));
   renderChatContacts(users.filter(x=>x.exists).map(x=>({...x.data(),uid:x.id})));
 });
+$("#archivedChatsBtn").onclick=()=>{showArchivedChats=!showArchivedChats;$("#archivedChatsBtn").classList.toggle("active",showArchivedChats);$("#chatSearch").value="";$("#chatSearch").placeholder=showArchivedChats?"Search archived chats":"Search chats";db.collection("users").doc(me.uid).collection("friends").get().then(async friends=>{const users=await Promise.all(friends.docs.map(d=>db.collection("users").doc(d.id).get()));renderChatContacts(users.filter(x=>x.exists).map(x=>({...x.data(),uid:x.id})));});};
 $("#chatCameraBtn").onclick=()=>$("#storyImage").click();
 $("#newChatBtn").onclick=()=>{setPage("search");$("#userSearch").focus();};
 
