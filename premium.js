@@ -48,7 +48,6 @@
       const existing=await db.collection("verificationRequests").doc(currentUser.uid).get();
       if(existing.exists&&["awaiting_payment","approved"].includes(existing.data().status))throw new Error("You already have an active verification application.");
       const country=$("premiumCountry").value,data=prices[country],reason=$("premiumReason").value.trim();
-      if(reason.length<20)throw new Error("Please explain your request in at least 20 characters.");
       const payload={uid:currentUser.uid,username:currentProfile?.username||"",displayName:currentProfile?.displayName||currentUser.displayName||"Connect Social member",plan:selectedPlan,currency:data.currency,country,price:data.plans[selectedPlan],applicationType:$("premiumType").value,publicLink:$("premiumPublicLink").value.trim().slice(0,300),reason:reason.slice(0,800),status:"awaiting_payment",paymentStatus:"not_connected",createdAt:firebase.firestore.FieldValue.serverTimestamp()};
       await db.collection("verificationRequests").doc(currentUser.uid).set(payload);
       $("premiumApplicationMessage").textContent="Application saved. No payment was taken. It will remain on hold until secure checkout is connected.";
