@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f0f2f5"><title>Connect Social</title>
-<link rel="stylesheet" href="style.css?v=connect-messenger-bubbles-20261130"><link rel="stylesheet" href="chat-fullscreen.css?v=chat-theme-longpress-20261130"><link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css?v=connect-mobile-nav-chatlist-20261130"><link rel="stylesheet" href="chat-fullscreen.css?v=chat-list-context-menu-20261130"><link rel="manifest" href="manifest.json">
 </head>
 <body>
 <div class="app">
@@ -44,8 +44,8 @@
 </div></section>
 <section id="homeView" class="view hidden"><div class="layout">
 <aside class="sidebar card">
-<button class="nav active" data-page="feed">🏠 Feed</button><button class="nav" data-page="search">🔎 Find people</button>
-<button class="nav" data-page="friends">👥 Friends</button><button class="nav" data-page="chats">💬 Messages <span id="messageBadge"></span></button>
+<button class="nav active" data-page="feed"><span class="nav-icon">⌂</span><span>Home</span></button><button class="nav" data-page="search"><span class="nav-icon">⌕</span><span>Find Friends</span></button>
+<button class="nav" data-page="friends"><span class="nav-icon">♧</span><span>Friends</span></button><button class="nav" data-page="chats"><span class="nav-icon">▤</span><span>Messages</span><span id="messageBadge"></span></button>
 <button class="nav" data-page="notifications">🔔 Alerts <span id="notificationBadge"></span></button><button class="nav" data-page="reports">🚩 Report Center</button><button class="nav" data-page="support">💬 Live Support</button><button class="nav" data-page="profile">👤 Profile</button><button class="nav hidden" id="adminNav" data-page="admin">🛡️ Admin</button><button class="nav" id="logoutBtn">↪ Log out</button>
 </aside><section class="content">
 <div id="feedPage" class="page"><div class="card stories-section">
@@ -75,7 +75,8 @@
   <div class="chat-layout card">
 
     <div id="chatFriendsView" class="chat-list">
-      <h2>Messages</h2>
+      <div class="chat-list-heading"><div><h2>Messages</h2><p class="chat-list-subtitle">Your conversations</p></div><div class="chat-list-tools"><button id="chatCameraBtn" type="button" aria-label="Open camera" title="Camera">▣</button><button id="newChatBtn" type="button" aria-label="New message" title="New message">✎</button></div></div>
+      <label class="chat-search-wrap"><span>⌕</span><input id="chatSearch" type="search" placeholder="Search chats" autocomplete="off"></label>
       <div id="chatContacts"></div>
     </div>
 
@@ -162,7 +163,7 @@
     </div>
   </div>
   </div>
-</section></div></section>
+</section></div><nav class="mobile-bottom-nav" aria-label="Main navigation"><button class="active" data-page="feed"><span>⌂</span><small>Home</small></button><button data-page="chats"><span>▤</span><small>Messages</small></button><button data-page="search"><span>⌕</span><small>Find Friends</small></button></nav></section>
 </main></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -171,7 +172,7 @@
 <script>
 const firebaseConfig={apiKey:"AIzaSyBKTeql4DWdavKlf8RUtK_zsQGuVR0Xx9k",authDomain:"connect-social-63050.firebaseapp.com",projectId:"connect-social-63050",storageBucket:"connect-social-63050.firebasestorage.app",messagingSenderId:"395434232620",appId:"1:395434232620:web:592cefecd342974918ba89",measurementId:"G-FXS0D0Y991"};
 firebase.initializeApp(firebaseConfig);
-</script><script src="app.js?v=chat-longpress-20261130"></script>
+</script><script src="app.js?v=chat-list-context-menu-20261130"></script>
 <script src="profile-settings.js?v=android-compact-layout-20261129"></script>
 <script src="admin.js?v=android-compact-layout-20261129"></script><script src="support-center.js?v=android-compact-layout-20261129"></script>
 </body></html>
