@@ -2693,3 +2693,10 @@ header.topbar #headerProfileAvatar img{
   .premium-success-icon{width:36px;height:36px;flex-basis:36px;font-size:22px}
   .premium-success-copy h2{font-size:17px}
 }
+
+/* Premium verification rejected application state */
+.premium-rejected-notice{display:flex;align-items:flex-start;gap:14px;margin:0 0 16px;padding:18px;border:1px solid #f0c5c5;border-radius:16px;background:#fff3f3;color:#762f2f}
+.premium-rejected-icon{display:flex;align-items:center;justify-content:center;flex:0 0 40px;width:40px;height:40px;border-radius:50%;background:#f8dddd;color:#a52f2f;font-size:24px;font-weight:800}
+.premium-rejected-eyebrow{font-size:10px;font-weight:800;letter-spacing:.09em;color:#a33c3c}
+.premium-rejected-notice h2{margin:4px 0 7px;font-size:19px;color:#762f2f}
+.premium-rejected-notice p{margin:0;color:#7d4b4b;font-size:13px;line-height:1.5}
