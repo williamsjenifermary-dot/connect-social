@@ -544,6 +544,7 @@ function watchFriends(){
       chatPreferences=prefs.exists?prefs.data():{};
     }catch(err){console.warn("Chat preferences could not load:",err);}
     renderChatContacts(list);
+    if(stopNotifications)watchNotifications();
   });
 }
 async function openFriendChat(uid){
@@ -917,10 +918,11 @@ function watchNotifications(){
     .orderBy("createdAt","desc")
     .limit(30)
     .onSnapshot(s=>{
-      const unread=s.docs.filter(d=>!d.data().read).length;
+      const visibleDocs=s.docs.filter(d=>{const n=d.data();return !(n.type==="message"&&chatPreferences[n.from]?.muted);});
+      const unread=visibleDocs.filter(d=>!d.data().read).length;
       $("#notificationBadge").textContent=unread?String(unread):"";
 
-      $("#notifications").innerHTML=s.docs.map(d=>{
+      $("#notifications").innerHTML=visibleDocs.map(d=>{
         const n=d.data();
         const preview=n.postPreview||"";
 
