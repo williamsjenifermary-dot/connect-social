@@ -2534,3 +2534,14 @@ body.dark .message-form input#messageInput{background:var(--surface-2);color:var
  #friendsList .person-actions button{font-size:11px;padding:7px 10px}
  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .mobile-bottom-nav{display:none!important}
 }
+
+@media(max-width:760px){
+ .mobile-bottom-nav{justify-content:space-around;overflow:visible}
+ .mobile-bottom-nav button{flex:1 1 20%;min-width:0}
+ .mobile-more-menu{position:fixed;z-index:950;right:10px;bottom:73px;width:min(245px,calc(100vw - 20px));display:flex;flex-direction:column;gap:4px;padding:9px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:0 12px 34px rgba(0,0,0,.18)}
+ .mobile-more-menu.hidden{display:none!important}
+ .mobile-more-menu button{padding:12px;text-align:left;border-radius:10px;background:var(--surface-2);color:var(--text);font-weight:650}
+ #chatFriendsView>#chatContacts{display:flex!important;flex-direction:column!important;gap:0!important;overflow:visible!important}
+ #chatFriendsView .chat-contact-row{display:block!important;flex:0 0 auto!important;width:100%!important}
+ #chatFriendsView .chat-contact-row>.contact{display:flex!important;min-width:0!important;width:100%!important}
+}
