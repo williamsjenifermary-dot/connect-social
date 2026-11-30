@@ -686,12 +686,35 @@ $("#messageInput").addEventListener("blur",()=>{if(typingTimer)clearTimeout(typi
       const m=d.data(),mine=m.uid===me.uid;
       const receipt=mine?'<small class="message-receipt">'+(m.readBy===activeFriend.uid?'✓✓ Seen':'✓ Sent')+'</small>':'';
       const voice=m.voiceNoteId?'<div class="voice-note-message"><audio class="voice-note-player" controls preload="none" data-voice-id="'+esc(m.voiceNoteId)+'"></audio><small>Voice note · '+Number(m.voiceDurationSeconds||0)+' sec</small></div>':'';
-      return '<div class="bubble '+(mine?'mine':'')+'">'+(m.text?esc(m.text):'')+voice+receipt+'</div>';
+      if(Array.isArray(m.deletedFor)&&m.deletedFor.includes(me.uid))return '';
+      return '<div class="bubble '+(mine?'mine':'')+'" data-message-id="'+esc(d.id)+'">'+(m.text?esc(m.text):'')+voice+receipt+'<button type="button" class="message-more" data-message-menu="'+esc(d.id)+'" aria-label="Message options">⋮</button><div class="message-actions"><button type="button" data-message-action="me" data-message-id="'+esc(d.id)+'">Delete for me</button><button type="button" data-message-action="everyone" data-message-id="'+esc(d.id)+'">Delete for everyone</button></div></div>';
     }).join("");
     $("#messages").querySelectorAll("audio[data-voice-id]").forEach(loadVoiceAudio);
     $("#messages").scrollTop=$("#messages").scrollHeight;
   });
 }
+$("#messages").addEventListener("click",async e=>{
+  const menu=e.target.closest("[data-message-menu]");
+  if(menu){
+    const bubble=menu.closest(".bubble");
+    bubble.classList.toggle("message-actions-open");
+    return;
+  }
+  const action=e.target.closest("[data-message-action]");
+  if(!action||!activeFriend)return;
+  const messageId=action.dataset.messageId;
+  const mode=action.dataset.messageAction;
+  const ref=db.collection("chats").doc(chatId(me.uid,activeFriend.uid)).collection("messages").doc(messageId);
+  if(mode==="me"){
+    if(!confirm("Hide this message just for you?"))return;
+    try{await ref.update({deletedFor:firebase.firestore.FieldValue.arrayUnion(me.uid)});}
+    catch(err){alert("Could not hide message: "+err.message);}
+  }else{
+    if(!confirm("Delete this message for both people? This cannot be undone."))return;
+    try{await ref.delete();}
+    catch(err){alert("Could not delete message: "+err.message);}
+  }
+});
 async function deleteActiveChat(mode){
   if(!activeFriend)return;
   const id=chatId(me.uid,activeFriend.uid);
