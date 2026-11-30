@@ -822,8 +822,8 @@ async function deleteActiveChat(mode){
     alert("Conversation messages deleted for everyone.");
   }catch(err){alert("Could not delete all messages: "+err.message);}
 }
-$("#deleteChatForMe").onclick=()=>deleteActiveChat("me");
-$("#deleteChatForEveryone").onclick=()=>deleteActiveChat("everyone");
+if($("#deleteChatForMe"))$("#deleteChatForMe").onclick=()=>deleteActiveChat("me");
+if($("#deleteChatForEveryone"))$("#deleteChatForEveryone").onclick=()=>deleteActiveChat("everyone");
 $("#messageForm").onsubmit=async e=>{e.preventDefault();if(!activeFriend){alert("Choose a friend first.");return;}const text=$("#messageInput").value.trim();if(!text)return;if(typingTimer)clearTimeout(typingTimer);await setMyTyping(false);const id=chatId(me.uid,activeFriend.uid);try{await db.collection("chats").doc(id).set({members:[me.uid,activeFriend.uid],updatedAt:serverTime()},{merge:true});await db.collection("chats").doc(id).collection("messages").add({uid:me.uid,displayName:profile.displayName,text,createdAt:serverTime()});await notify(activeFriend.uid,"message","New message from "+profile.displayName,profile.displayName);$("#messageForm").reset();}catch(err){alert("Message failed: "+err.message);}};
 function watchNotifications(){
   if(stopNotifications)stopNotifications();
