@@ -2034,3 +2034,38 @@ body.dark .app:has(#authView:not(.hidden)) #authView.auth-view{
 .app:has(#authView:not(.hidden)) .auth-card{background:var(--surface)!important;color:var(--text)!important}
 body.dark .app:has(#authView:not(.hidden)) .topbar{background:var(--surface)!important}
 body.dark .app:has(#authView:not(.hidden)) #authView.auth-view{background:var(--bg)!important}
+
+
+/* Make the welcome screen follow the real light/dark theme, not a blue variant. */
+body.dark .app:has(#authView:not(.hidden)) .topbar,
+body.dark .app:has(#authView:not(.hidden)) #authView.auth-view,
+body.dark .app:has(#authView:not(.hidden)) .auth-card{
+  background:var(--surface)!important;
+  color:var(--text)!important;
+}
+body.dark .app:has(#authView:not(.hidden)) #authView.auth-view{background:var(--bg)!important}
+body.dark .app:has(#authView:not(.hidden)) .auth-card>.welcome-heading,
+body.dark .app:has(#authView:not(.hidden)) .auth-card form label,
+body.dark .app:has(#authView:not(.hidden)) .auth-card .forgot-password,
+body.dark .app:has(#authView:not(.hidden)) .auth-card>.message{
+  color:var(--text)!important;
+}
+body.dark .app:has(#authView:not(.hidden)) .auth-card>.welcome-heading span,
+body.dark .app:has(#authView:not(.hidden)) .auth-card .auth-switch-prompt button{
+  color:#8ab4ff!important;
+}
+body.dark .app:has(#authView:not(.hidden)) .auth-card>p:not(.message):not(.auth-switch-prompt),
+body.dark .app:has(#authView:not(.hidden)) .auth-card .auth-switch-prompt{color:var(--muted)!important}
+body.dark .app:has(#authView:not(.hidden)) .auth-card>.tabs,
+body.dark .app:has(#authView:not(.hidden)) .auth-card>.tabs .tab.active,
+body.dark .app:has(#authView:not(.hidden)) .top-actions #themeBtn{
+  background:var(--surface-2)!important;
+  color:var(--text)!important;
+  border-color:var(--line)!important;
+}
+body.dark .app:has(#authView:not(.hidden)) .auth-card form input{
+  background:#111c2d!important;
+  color:var(--text)!important;
+  border-color:var(--line)!important;
+}
+body.dark .app:has(#authView:not(.hidden)) .auth-card form input::placeholder{color:var(--muted)!important}
