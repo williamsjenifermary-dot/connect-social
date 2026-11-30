@@ -187,6 +187,15 @@
         </select>
       </label>
       <div id="premiumPlans" class="premium-plans"></div>
+      <div class="premium-email-gate">
+        <h3>Email verification</h3>
+        <p id="premiumEmailVerificationStatus" class="field-help" role="status" aria-live="polite">Checking your email verification…</p>
+        <div class="premium-email-actions">
+          <button type="button" id="premiumSendEmailVerification" class="secondary">Send verification email</button>
+          <button type="button" id="premiumRefreshEmailVerification" class="secondary">Refresh email status</button>
+        </div>
+      </div>
+
       <p class="premium-payment-note">Secure checkout is not connected yet. Selecting a plan will not charge you. Applications will remain on hold until payment processing is enabled.</p>
       <p id="premiumTestServiceStatus" class="field-help" role="status">Checking secure test service…</p>
       <p class="field-help">Test-only preview. This does not open Flutterwave or collect payment details.</p>
@@ -237,5 +246,5 @@ const firebaseConfig={apiKey:"AIzaSyBKTeql4DWdavKlf8RUtK_zsQGuVR0Xx9k",authDomai
 firebase.initializeApp(firebaseConfig);
 </script><script src="app.js?v=compact-header-emoji-nav-20261130d"></script>
 <script src="profile-settings.js?v=android-compact-layout-20261129"></script>
-<script src="premium.js?v=premium-test-checkout-preview-20261130"></script><script src="admin.js?v=premium-verification-20261130"></script><script src="premium-admin.js?v=review-actions-fix-20261130"></script><script src="support-center.js?v=android-compact-layout-20261129"></script>
+<script src="premium.js?v=premium-email-verification-gate-20261130"></script><script src="admin.js?v=premium-verification-20261130"></script><script src="premium-admin.js?v=review-actions-fix-20261130"></script><script src="support-center.js?v=android-compact-layout-20261129"></script>
 </body></html>
