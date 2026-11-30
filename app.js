@@ -682,3 +682,6 @@ window.presenceTimer=setInterval(()=>presence(true),30000);
 window.addEventListener("beforeunload",()=>presence(false));
 window.addEventListener("beforeunload",()=>presence(false));}catch(e){console.error(e);alert("Connect could not load your profile. Check Firebase setup and security rules: "+e.message);}});
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));
+
+// Welcome-screen sign-up shortcut uses the existing sign-up tab and auth flow.
+document.querySelector("#authSwitchSignup")?.addEventListener("click",()=>document.querySelector('.tab[data-mode="signup"]')?.click());
