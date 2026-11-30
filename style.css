@@ -2274,3 +2274,10 @@ body:has(.app #authView:not(.hidden)) .auth-card::-webkit-scrollbar{
 .chat-delete-actions{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto;}
 .chat-delete-actions button{font-size:12px;padding:7px 9px;}
 @media(max-width:520px){.chat-head{flex-wrap:wrap;}.chat-delete-actions{width:100%;margin-left:0;}}
+
+/* Individual message deletion controls */
+.bubble{position:relative;padding-right:42px;}
+.message-more{position:absolute;right:7px;top:5px;padding:2px 7px;background:transparent;color:inherit;font-size:18px;line-height:1;}
+.message-actions{display:none;gap:6px;flex-wrap:wrap;margin-top:9px;}
+.message-actions-open .message-actions{display:flex;}
+.message-actions button{font-size:11px;padding:6px 8px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:7px;}
