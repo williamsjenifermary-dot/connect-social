@@ -1965,3 +1965,54 @@ body.dark .app:has(#authView:not(.hidden)) .auth-card{
   box-shadow:none!important;
 }
 .app:has(#authView:not(.hidden)) .auth-card form .primary:hover{background:rgba(8,45,105,.45)!important}
+
+
+/* Restore the original theme background on the welcome screen; keep the blue top bar. */
+.app:has(#authView:not(.hidden)) #authView.auth-view{
+  background:radial-gradient(ellipse at 15% 15%,rgba(96,165,250,.17),transparent 38%),radial-gradient(ellipse at 90% 85%,rgba(37,99,235,.12),transparent 36%)!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card{
+  background:var(--surface)!important;
+  color:var(--text)!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card>.welcome-heading,
+.app:has(#authView:not(.hidden)) .auth-card form label,
+.app:has(#authView:not(.hidden)) .auth-card .forgot-password{
+  color:var(--text)!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card>.welcome-heading span{
+  color:var(--brand)!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card>p:not(.message):not(.auth-switch-prompt),
+.app:has(#authView:not(.hidden)) .auth-card .auth-switch-prompt{
+  color:var(--muted)!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card .auth-switch-prompt button{
+  color:var(--brand)!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card>.tabs{
+  background:var(--surface-2)!important;
+  border-color:var(--line)!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card>.tabs .tab{color:var(--muted)!important}
+.app:has(#authView:not(.hidden)) .auth-card>.tabs .tab.active{
+  background:var(--surface)!important;
+  color:var(--brand)!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card form input{
+  background:var(--surface)!important;
+  color:var(--text)!important;
+  border-color:var(--line)!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card form input::placeholder{color:var(--muted)!important}
+.app:has(#authView:not(.hidden)) .auth-card form .primary{
+  background:var(--brand)!important;
+  color:#fff!important;
+  border:0!important;
+  box-shadow:0 4px 10px rgba(37,99,235,.18)!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card form .primary:hover{background:var(--brand-dark)!important}
+.app:has(#authView:not(.hidden)) .auth-card>.message{color:var(--brand)!important}
+body.dark .app:has(#authView:not(.hidden)) #authView.auth-view{
+  background:radial-gradient(ellipse at 15% 15%,rgba(37,99,235,.16),transparent 38%),radial-gradient(ellipse at 90% 85%,rgba(37,99,235,.12),transparent 36%)!important;
+}
