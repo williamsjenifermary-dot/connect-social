@@ -665,29 +665,69 @@ async function loadVoiceAudio(player){
 }
 $("#messageInput").addEventListener("input",()=>{if(!activeFriend)return;setMyTyping(true);if(typingTimer)clearTimeout(typingTimer);typingTimer=setTimeout(()=>setMyTyping(false),2500);});
 $("#messageInput").addEventListener("blur",()=>{if(typingTimer)clearTimeout(typingTimer);setMyTyping(false);});
- function watchMessages(){
+ async function watchMessages(){
   if(stopMessages)stopMessages();
   if(!activeFriend)return;
   const id=chatId(me.uid,activeFriend.uid);
-  stopMessages=db.collection("chats").doc(id).collection("messages").orderBy("createdAt","asc").limit(100).onSnapshot(s=>{
-    const unread=s.docs.filter(d=>{
+  let cutoff=0;
+  try{
+    const hidden=await db.collection("chats").doc(id).collection("hidden").doc(me.uid).get();
+    if(hidden.exists&&hidden.data().deletedAt)cutoff=hidden.data().deletedAt.toMillis();
+  }catch(err){console.warn("Could not load chat visibility:",err);}
+  if(!activeFriend)return;
+  stopMessages=db.collection("chats").doc(id).collection("messages").orderBy("createdAt","desc").limit(100).onSnapshot(s=>{
+    const visible=s.docs.filter(d=>{
+      const m=d.data(),created=m.createdAt?.toMillis?.()||0;
+      return created>cutoff;
+    }).reverse();
+    const unread=visible.filter(d=>{
       const m=d.data();
       return m.uid!==me.uid&&m.readBy!==me.uid;
     });
     unread.forEach(d=>d.ref.update({readBy:me.uid,readAt:serverTime()}).catch(err=>console.warn("Could not mark message as read:",err)));
-    $("#messages").innerHTML=s.docs.map(d=>{
+    $("#messages").innerHTML=visible.map(d=>{
       const m=d.data(),mine=m.uid===me.uid;
       const receipt=mine?'<small class="message-receipt">'+(m.readBy===activeFriend.uid?'✓✓ Seen':'✓ Sent')+'</small>':'';
-      const photo=mine?me.photoURL:activeFriend.photoURL;
-const name=mine?(me.displayName||me.username):(activeFriend.displayName||activeFriend.username);
-
-const voice=m.voiceNoteId?'<div class="voice-note-message"><audio class="voice-note-player" controls preload="none" data-voice-id="'+esc(m.voiceNoteId)+'"></audio><small>Voice note · '+Number(m.voiceDurationSeconds||0)+' sec</small></div>':'';
-return '<div class="bubble '+(mine?'mine':'')+'">'+(m.text?esc(m.text):'')+voice+receipt+'</div>';
+      const voice=m.voiceNoteId?'<div class="voice-note-message"><audio class="voice-note-player" controls preload="none" data-voice-id="'+esc(m.voiceNoteId)+'"></audio><small>Voice note · '+Number(m.voiceDurationSeconds||0)+' sec</small></div>':'';
+      return '<div class="bubble '+(mine?'mine':'')+'">'+(m.text?esc(m.text):'')+voice+receipt+'</div>';
     }).join("");
     $("#messages").querySelectorAll("audio[data-voice-id]").forEach(loadVoiceAudio);
     $("#messages").scrollTop=$("#messages").scrollHeight;
   });
 }
+async function deleteActiveChat(mode){
+  if(!activeFriend)return;
+  const id=chatId(me.uid,activeFriend.uid);
+  const chatRef=db.collection("chats").doc(id);
+  if(mode==="me"){
+    if(!confirm("Delete this chat for you? The other person will still have their messages."))return;
+    try{
+      await chatRef.collection("hidden").doc(me.uid).set({deletedAt:serverTime()});
+      if(stopMessages){stopMessages();stopMessages=null;}
+      $("#messages").innerHTML="";
+      alert("Chat deleted for you. New messages will appear here.");
+    }catch(err){alert("Could not delete chat: "+err.message);}
+    return;
+  }
+  if(!confirm("Delete this conversation and its messages for BOTH people? This cannot be undone."))return;
+  try{
+    if(stopMessages){stopMessages();stopMessages=null;}
+    const messages=chatRef.collection("messages");
+    while(true){
+      const page=await messages.limit(400).get();
+      if(page.empty)break;
+      const batch=db.batch();
+      page.docs.forEach(doc=>batch.delete(doc.ref));
+      await batch.commit();
+      if(page.size<400)break;
+    }
+    await chatRef.collection("hidden").doc(me.uid).set({deletedAt:serverTime()});
+    $("#messages").innerHTML="";
+    alert("Conversation messages deleted for everyone.");
+  }catch(err){alert("Could not delete all messages: "+err.message);}
+}
+$("#deleteChatForMe").onclick=()=>deleteActiveChat("me");
+$("#deleteChatForEveryone").onclick=()=>deleteActiveChat("everyone");
 $("#messageForm").onsubmit=async e=>{e.preventDefault();if(!activeFriend){alert("Choose a friend first.");return;}const text=$("#messageInput").value.trim();if(!text)return;if(typingTimer)clearTimeout(typingTimer);await setMyTyping(false);const id=chatId(me.uid,activeFriend.uid);try{await db.collection("chats").doc(id).set({members:[me.uid,activeFriend.uid],updatedAt:serverTime()},{merge:true});await db.collection("chats").doc(id).collection("messages").add({uid:me.uid,displayName:profile.displayName,text,createdAt:serverTime()});await notify(activeFriend.uid,"message","New message from "+profile.displayName,profile.displayName);$("#messageForm").reset();}catch(err){alert("Message failed: "+err.message);}};
 function watchNotifications(){
   if(stopNotifications)stopNotifications();
