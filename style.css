@@ -1945,3 +1945,23 @@ body.dark .app:has(#authView:not(.hidden)) .auth-card{
   .app:has(#authView:not(.hidden)) .topbar{padding:0 14px!important}
   .app:has(#authView:not(.hidden)) .topbar>.brand{font-size:19px!important}
 }
+
+
+/* Keep the welcome login controls blue instead of white. */
+.app:has(#authView:not(.hidden)) .auth-card>.tabs .tab.active{
+  background:rgba(8,45,105,.32)!important;
+  color:#fff!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card form input{
+  background:rgba(8,45,105,.20)!important;
+  color:#fff!important;
+  border-color:rgba(255,255,255,.55)!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card form input::placeholder{color:rgba(255,255,255,.78)!important}
+.app:has(#authView:not(.hidden)) .auth-card form .primary{
+  background:rgba(8,45,105,.32)!important;
+  color:#fff!important;
+  border:1px solid rgba(255,255,255,.55)!important;
+  box-shadow:none!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card form .primary:hover{background:rgba(8,45,105,.45)!important}
