@@ -665,13 +665,29 @@ $("#messageAttachBtn").onclick=()=>{
 async function loadVoiceAudio(player){
   const id=player.dataset.voiceId;
   if(!id||player.dataset.loading==="1")return;
+  const card=player.closest(".voice-note-message");
+  const play=card?.querySelector("[data-voice-play]");
+  const current=card?.querySelector(".voice-current-time");
+  const total=card?.querySelector(".voice-total-time");
+  const progress=card?.querySelector(".voice-note-progress");
+  const formatTime=value=>{const n=Math.max(0,Math.floor(Number(value)||0));return Math.floor(n/60)+":"+String(n%60).padStart(2,"0");};
+  if(!player.dataset.uiBound){
+    player.dataset.uiBound="1";
+    player.addEventListener("loadedmetadata",()=>{if(total)total.textContent=formatTime(player.duration);});
+    player.addEventListener("timeupdate",()=>{
+      if(current)current.textContent=formatTime(player.currentTime);
+      if(progress)progress.style.width=(player.duration?Math.min(100,player.currentTime/player.duration*100):0)+"%";
+    });
+    player.addEventListener("play",()=>{if(play){play.textContent="Ⅱ";play.setAttribute("aria-label","Pause voice note");}});
+    player.addEventListener("pause",()=>{if(play){play.textContent="▶";play.setAttribute("aria-label","Play voice note");}});
+    player.addEventListener("ended",()=>{if(play)play.textContent="▶";if(progress)progress.style.width="0%";if(current)current.textContent="0:00";});
+  }
   if(voiceAudioUrls.has(id)){player.src=voiceAudioUrls.get(id);player.load();return;}
   player.dataset.loading="1";
+  if(play)play.disabled=true;
   try{
     const token=await auth.currentUser.getIdToken();
-    const response=await fetch(VOICE_NOTES_API+"/listen?id="+encodeURIComponent(id),{
-      headers:{Authorization:"Bearer "+token}
-    });
+    const response=await fetch(VOICE_NOTES_API+"/listen?id="+encodeURIComponent(id),{headers:{Authorization:"Bearer "+token}});
     if(!response.ok){
       let detail="";
       try{const data=await response.json();detail=data.error||"";}catch{}
@@ -685,12 +701,11 @@ async function loadVoiceAudio(player){
     player.src=audioUrl;
     player.load();
     player.dataset.loading="0";
-    player.addEventListener("error",()=>{
-      player.insertAdjacentText("afterend"," Audio format could not be played ("+(blob.type||"unknown type")+", "+blob.size+" bytes).");
-    },{once:true});
+    if(play)play.disabled=false;
   }catch(err){
     player.dataset.loading="0";
-    player.insertAdjacentText("afterend"," "+(err.message||"Voice note could not be loaded."));
+    if(play){play.disabled=false;play.title=err.message||"Voice note could not be loaded.";}
+    console.warn("Voice note could not be loaded:",err);
   }
 }
 $("#messageInput").addEventListener("input",()=>{if(!activeFriend)return;setMyTyping(true);if(typingTimer)clearTimeout(typingTimer);typingTimer=setTimeout(()=>setMyTyping(false),2500);});
@@ -715,7 +730,7 @@ $("#messageInput").addEventListener("blur",()=>{if(typingTimer)clearTimeout(typi
     $("#messages").innerHTML=visible.map(d=>{
       const m=d.data(),mine=m.uid===me.uid;
       const receipt=mine?'<small class="message-receipt">'+(m.readBy===activeFriend.uid?'✓✓ Seen':'✓ Sent')+'</small>':'';
-      const voice=m.voiceNoteId?'<div class="voice-note-message"><audio class="voice-note-player" controls preload="none" data-voice-id="'+esc(m.voiceNoteId)+'"></audio><small>Voice note · '+Number(m.voiceDurationSeconds||0)+' sec</small></div>':'';
+      const voice=m.voiceNoteId?'<div class="voice-note-message '+(mine?'voice-note-sent':'voice-note-received')+'"><div class="voice-note-card"><button type="button" class="voice-play-btn" data-voice-play aria-label="Play voice note">▶</button><div class="voice-note-track"><div class="voice-wave"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="voice-note-progress"></div><div class="voice-note-times"><span class="voice-current-time">0:00</span><span class="voice-total-time">'+Number(m.voiceDurationSeconds||0)+' sec</span></div></div></div><audio class="voice-note-player" preload="none" data-voice-id="'+esc(m.voiceNoteId)+'"></audio></div>':'';
       if(Array.isArray(m.deletedFor)&&m.deletedFor.includes(me.uid))return '';
       return '<div class="bubble '+(mine?'mine':'')+'" data-message-id="'+esc(d.id)+'">'+(m.text?esc(m.text):'')+voice+receipt+'<button type="button" class="message-more" data-message-menu="'+esc(d.id)+'" aria-label="Message options">⋮</button><div class="message-actions"><button type="button" data-message-action="me" data-message-id="'+esc(d.id)+'">Delete for me</button><button type="button" data-message-action="everyone" data-message-id="'+esc(d.id)+'">Delete for everyone</button></div></div>';
     }).join("");
@@ -724,6 +739,15 @@ $("#messageInput").addEventListener("blur",()=>{if(typingTimer)clearTimeout(typi
   });
 }
 $("#messages").addEventListener("click",async e=>{
+  const voicePlay=e.target.closest("[data-voice-play]");
+  if(voicePlay){
+    const audio=voicePlay.closest(".voice-note-message")?.querySelector("audio.voice-note-player");
+    if(!audio)return;
+    if(!audio.src){await loadVoiceAudio(audio);}
+    if(audio.paused){try{await audio.play();}catch(err){console.warn("Voice playback failed:",err);}}
+    else audio.pause();
+    return;
+  }
   const menu=e.target.closest("[data-message-menu]");
   if(menu){
     const bubble=menu.closest(".bubble");
