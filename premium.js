@@ -38,9 +38,63 @@
       status.textContent="Test service could not be reached. Applications remain on hold.";
     }
   }
+
+  function updateEmailVerificationUI(user){
+    const status=$("premiumEmailVerificationStatus");
+    const send=$("premiumSendEmailVerification");
+    const refresh=$("premiumRefreshEmailVerification");
+    const checkout=$("premiumTestCheckout");
+    const verified=!!(user&&user.email&&user.emailVerified===true);
+    if(!status)return;
+    if(!user){
+      status.textContent="Sign in to check your email verification status.";
+    }else if(!user.email){
+      status.textContent="A verified email address is required for Premium checkout. Phone-only accounts must add an email address in account settings first.";
+    }else if(!verified){
+      status.textContent="Verify "+user.email+" before continuing to Premium checkout.";
+    }else{
+      status.textContent="Email verified: "+user.email+". Premium test checkout is available.";
+    }
+    if(send)send.disabled=!user||!user.email||verified;
+    if(refresh)refresh.disabled=!user;
+    if(checkout)checkout.disabled=!verified;
+  }
+  async function refreshEmailVerification(){
+    const status=$("premiumEmailVerificationStatus");
+    try{
+      const user=auth.currentUser;
+      if(!user){updateEmailVerificationUI(null);return;}
+      await user.reload();
+      currentUser=auth.currentUser;
+      updateEmailVerificationUI(currentUser);
+      if(currentUser&&currentUser.emailVerified)status.textContent="Email verified. You can continue to Premium test checkout.";
+    }catch(err){
+      if(status)status.textContent="Could not refresh email verification status. Please try again.";
+    }
+  }
+  async function sendPremiumVerificationEmail(){
+    const user=auth.currentUser;
+    const status=$("premiumEmailVerificationStatus");
+    if(!user||!user.email){
+      if(status)status.textContent="Add an email address to your account before requesting verification.";
+      return;
+    }
+    try{
+      await user.sendEmailVerification();
+      if(status)status.textContent="Verification email sent to "+user.email+". Open it, verify your address, then return and tap Refresh email status.";
+    }catch(err){
+      if(status)status.textContent="Could not send verification email: "+(err.message||"Please try again.");
+    }
+  }
   async function runTestCheckoutPreview(){
     const button=$("premiumTestCheckout"), status=$("premiumTestCheckoutStatus");
     if(!button||!status)return;
+    await refreshEmailVerification();
+    if(!auth.currentUser||!auth.currentUser.email||auth.currentUser.emailVerified!==true){
+      status.textContent="Verify an email address before continuing. No payment was made.";
+      updateEmailVerificationUI(auth.currentUser);
+      return;
+    }
     const country=$("premiumCountry").value, data=prices[country];
     if(!data){status.textContent="Choose a valid country and plan.";return;}
     button.disabled=true;
@@ -120,6 +174,8 @@
     return parsed.href.slice(0,300);
   }
   $("premiumTestCheckout").addEventListener("click",runTestCheckoutPreview);
+  $("premiumSendEmailVerification").addEventListener("click",sendPremiumVerificationEmail);
+  $("premiumRefreshEmailVerification").addEventListener("click",refreshEmailVerification);
   $("premiumCountry").value=detectCountry();
   $("premiumCountry").addEventListener("change",renderPlans);
   $("premiumPlans").addEventListener("click",e=>{const b=e.target.closest("[data-premium-plan]");if(!b)return;selectedPlan=b.dataset.premiumPlan;renderPlans();});
@@ -148,7 +204,7 @@
       button.disabled=false;
     }
   });
-  auth.onAuthStateChanged(loadState);
+  auth.onAuthStateChanged(user=>{loadState(user);updateEmailVerificationUI(user);});
   renderPlans();
   checkPaymentTestService();
 })();
