@@ -130,7 +130,7 @@ match /stories/{storyId} {
         && request.resource.data.reason.size() <= 800
         && request.resource.data.username is string
         && request.resource.data.displayName is string;
-      allow read: if isAdmin() || (activeUser() && resource.data.uid == request.auth.uid);
+      allow read: if isAdmin() || (activeUser() && requestId == request.auth.uid);
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','adminNote','reviewedAt','reviewedBy'])
         && request.resource.data.status in ['approved','rejected','revoked'];
