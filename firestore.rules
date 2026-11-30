@@ -87,12 +87,17 @@ match /stories/{storyId} {
       allow read: if activeUser() && resource.data.to == request.auth.uid;
       allow update: if activeUser() && resource.data.to == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']) && request.resource.data.read is bool;
       allow create: if activeUser() && request.resource.data.from == request.auth.uid;
-      allow delete: if false;
+      allow delete: if activeUser() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
     }
     match /chats/{chatId}/typing/{uid} {
       allow read: if activeUser() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
       allow create, update: if activeUser() && isSelf(uid) && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members && request.resource.data.uid == request.auth.uid && request.resource.data.isTyping is bool;
       allow delete: if activeUser() && isSelf(uid) && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
+    }
+    match /chats/{chatId}/hidden/{uid} {
+      allow read: if activeUser() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members && request.auth.uid == uid;
+      allow create, update: if activeUser() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members && request.auth.uid == uid && request.resource.data.keys().hasOnly(['deletedAt']) && request.resource.data.deletedAt is timestamp;
+      allow delete: if false;
     }
     match /chats/{chatId}/messages/{messageId} {
       allow read: if activeUser() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
