@@ -2258,3 +2258,15 @@ body:has(.app #authView:not(.hidden)) .auth-card::-webkit-scrollbar{
     padding:10px 8px;
   }
 }
+
+
+/* Voice notes in chat */
+.voice-note-message{display:flex;flex-direction:column;gap:4px;min-width:190px;max-width:100%}
+.voice-note-player{width:min(260px,100%);height:38px}
+.voice-note-message small,.voice-note-status{font-size:11px;color:var(--muted);margin:2px 0 0}
+.voice-note-button{white-space:nowrap;padding:9px 10px}
+@media(max-width:520px){
+  .message-form{flex-wrap:wrap}
+  .message-form input{flex:1 1 100%}
+  .message-form button{flex:1 1 auto}
+}
