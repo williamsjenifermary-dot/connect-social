@@ -100,9 +100,15 @@
     button.disabled=true;
     status.textContent="Running test checkout preview…";
     try{
+      const user=auth.currentUser;
+      if(!user)throw new Error("Please sign in again before continuing.");
+      const idToken=await user.getIdToken(true);
       const response=await fetch("https://connect-social-payments-test.williamsjenifermary.workers.dev/checkout",{
         method:"POST",
-        headers:{"Content-Type":"application/json"},
+        headers:{
+          "Content-Type":"application/json",
+          "Authorization":"Bearer "+idToken
+        },
         body:JSON.stringify({mode:"TEST_ONLY",plan:selectedPlan,country,currency:data.currency,displayedPrice:data.plans[selectedPlan]})
       });
       if(!response.ok)throw new Error("Test service unavailable");
