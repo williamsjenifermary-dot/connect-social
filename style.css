@@ -2069,3 +2069,39 @@ body.dark .app:has(#authView:not(.hidden)) .auth-card form input{
   border-color:var(--line)!important;
 }
 body.dark .app:has(#authView:not(.hidden)) .auth-card form input::placeholder{color:var(--muted)!important}
+
+
+/* Clean, consistent borders for Login/Sign up tabs and authentication fields. */
+.app:has(#authView:not(.hidden)) .auth-card>.tabs{
+  border:1px solid var(--line)!important;
+  border-radius:12px!important;
+  background:var(--surface-2)!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card>.tabs .tab{
+  border:1px solid transparent!important;
+  border-radius:8px!important;
+  color:var(--muted)!important;
+  box-shadow:none!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card>.tabs .tab.active{
+  background:var(--surface)!important;
+  color:var(--text)!important;
+  border:1px solid var(--line)!important;
+  box-shadow:0 1px 3px rgba(0,0,0,.06)!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card form input{
+  border:1px solid var(--line)!important;
+  border-radius:10px!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card form input:focus{
+  border-color:var(--brand)!important;
+  box-shadow:0 0 0 3px rgba(37,99,235,.12)!important;
+}
+body.dark .app:has(#authView:not(.hidden)) .auth-card>.tabs .tab.active{
+  background:var(--surface-2)!important;
+  color:var(--text)!important;
+  border-color:var(--line)!important;
+}
+body.dark .app:has(#authView:not(.hidden)) .auth-card form input{
+  border-color:var(--line)!important;
+}
