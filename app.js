@@ -496,61 +496,138 @@ document.addEventListener("click",async e=>{const b=e.target.closest("#searchRes
 function watchRequests(){if(stopRequests)stopRequests();stopRequests=db.collection("friendRequests").where("to","==",me.uid).where("status","==","pending").onSnapshot(async s=>{const rows=await Promise.all(s.docs.map(async d=>{const r=d.data(),u=await db.collection("users").doc(r.from).get();return '<div class="person-row">'+(u.exists?avatar(u.data().photoURL,u.data().displayName,u.data().gender):"")+'<b>'+esc(r.fromName||"User")+'</b><button class="primary" data-action="accept" data-id="'+d.id+'">Accept</button><button class="secondary" data-action="decline" data-id="'+d.id+'">Decline</button></div>';}));$("#friendRequests").innerHTML=rows.join("")||'<p class="muted">No pending requests.</p>';});}
 $("#friendRequests").onclick=async e=>{const b=e.target.closest("button[data-action]");if(!b)return;const ref=db.collection("friendRequests").doc(b.dataset.id),snap=await ref.get(),r=snap.data();if(b.dataset.action==="accept"){const batch=db.batch();batch.set(db.collection("users").doc(me.uid).collection("friends").doc(r.from),{uid:r.from,createdAt:serverTime()});batch.set(db.collection("users").doc(r.from).collection("friends").doc(me.uid),{uid:me.uid,createdAt:serverTime()});batch.update(ref,{status:"accepted"});await batch.commit();await notify(r.from,"friend_accepted",profile.displayName+" accepted your friend request.",profile.displayName);}else await ref.update({status:"declined"});};
 
+let chatPreferences={};
+let chatHoldTimer=null, chatHeldRow=null;
+function chatPrefsRef(){return db.collection("users").doc(me.uid).collection("private").doc("chatSettings");}
+async function saveChatPreference(uid,patch){
+  const current=chatPreferences[uid]||{};
+  chatPreferences[uid]={...current,...patch};
+  await chatPrefsRef().set({[uid]:chatPreferences[uid]},{merge:true});
+}
+function renderChatContacts(list){
+  const query=($("#chatSearch")?.value||"").trim().toLowerCase();
+  const visible=list.filter(p=>{
+    const pref=chatPreferences[p.uid]||{};
+    const name=(p.displayName||p.username||"").toLowerCase();
+    const username=(p.username||"").toLowerCase();
+    return !pref.archived&&!pref.deleted&&(!query||name.includes(query)||username.includes(query));
+  }).sort((a,b)=>{
+    const ap=chatPreferences[a.uid]?.pinned?1:0,bp=chatPreferences[b.uid]?.pinned?1:0;
+    return bp-ap||(a.displayName||a.username||"").localeCompare(b.displayName||b.username||"");
+  });
+  $("#chatContacts").innerHTML=visible.map(p=>{
+    const pref=chatPreferences[p.uid]||{};
+    return '<div class="chat-contact-row" data-contact-uid="'+esc(p.uid)+'">'+
+      '<button type="button" class="contact" data-uid="'+esc(p.uid)+'">'+avatar(p.photoURL,p.displayName||p.username,p.gender)+
+      '<span class="contact-copy"><b>'+verifiedName(p.uid,p.displayName||p.username)+'</b><small class="'+(p.online?'online':'offline')+'">'+(p.online?'● Online':'○ Offline')+'</small></span>'+
+      (pref.pinned?'<span class="contact-state" title="Pinned">📌</span>':'')+(pref.muted?'<span class="contact-state" title="Muted">🔕</span>':'')+
+      '</button><div class="chat-context-menu">'+
+      '<button type="button" data-chat-action="open" data-uid="'+esc(p.uid)+'">Open Chat</button>'+
+      '<button type="button" data-chat-action="pin" data-uid="'+esc(p.uid)+'">'+(pref.pinned?'Unpin Chat':'Pin Chat')+'</button>'+
+      '<button type="button" data-chat-action="mute" data-uid="'+esc(p.uid)+'">'+(pref.muted?'Unmute':'Mute')+'</button>'+
+      '<button type="button" data-chat-action="archive" data-uid="'+esc(p.uid)+'">Archive</button>'+
+      '<button type="button" class="danger" data-chat-action="delete" data-uid="'+esc(p.uid)+'">Delete Chat</button>'+
+      '<button type="button" class="danger" data-chat-action="report" data-uid="'+esc(p.uid)+'">Report</button>'+
+      '</div></div>';
+  }).join("")||'<p class="muted chat-empty">No conversations found.</p>';
+}
 function watchFriends(){
   if(stopFriends)stopFriends();
-
   stopFriends=db.collection("users").doc(me.uid).collection("friends").onSnapshot(async s=>{
     const users=await Promise.all(s.docs.map(d=>db.collection("users").doc(d.id).get()));
-    const list=users.filter(x=>x.exists).map(x=>x.data());
-
+    const list=users.filter(x=>x.exists).map(x=>({...x.data(),uid:x.id}));
     $("#friendsList").innerHTML=list.map(p=>personCard(p,"chat","Message")).join("")||'<p class="muted">No friends yet. Find people to connect.</p>';
     await refreshFollowButtons($("#friendsList"));
-
-    $("#chatContacts").innerHTML=list.map(p=>
-      '<button class="contact" data-uid="'+esc(p.uid)+'">'+
-        avatar(p.photoURL,p.displayName||p.username,p.gender)+
-        '<span>'+esc(p.displayName||p.username)+
-        '<small class="'+(p.online?'online':'offline')+'">'+
-        (p.online?'● Online':'○ Offline')+
-        '</small></span>'+
-      '</button>'
-    ).join("")||'<p class="muted">Add friends to start chatting.</p>';
-    });
+    try{
+      const prefs=await chatPrefsRef().get();
+      chatPreferences=prefs.exists?prefs.data():{};
+    }catch(err){console.warn("Chat preferences could not load:",err);}
+    renderChatContacts(list);
+  });
 }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
-$("#friendsList").onclick=$("#chatContacts").onclick=async e=>{
-  const b=e.target.closest("button[data-uid]");
-  if(!b)return;
-
-  const uid=b.dataset.uid;
+async function openFriendChat(uid){
   try{
     const s=await db.collection("users").doc(uid).get();
-    if(!s.exists){
-      alert("Friend profile not found.");
-      return;
-    }
-
+    if(!s.exists){alert("Friend profile not found.");return;}
+    await saveChatPreference(uid,{deleted:false,archived:false});
     stopTypingWatch();
-    activeFriend={...s.data(),uid:uid};
+    activeFriend={...s.data(),uid};
     $("#chatAvatar").innerHTML=avatar(activeFriend.photoURL,activeFriend.displayName||activeFriend.username,activeFriend.gender);
-
     $("#chatName").innerHTML=verifiedName(activeFriend.uid,activeFriend.displayName||activeFriend.username);
     $("#chatStatus").textContent=activeFriend.online?"● Online":"○ Offline";
     $("#typingIndicator").classList.add("hidden");
-
-  setPage("chats");
-show($("#chatFriendsView"),false);
-show($("#chatConversationView"),true);
-
-    await db.collection("chats").doc(chatId(me.uid,activeFriend.uid))
-      .set({members:[me.uid,activeFriend.uid]},{merge:true});
-
+    setPage("chats");
+    show($("#chatFriendsView"),false);
+    show($("#chatConversationView"),true);
+    await db.collection("chats").doc(chatId(me.uid,uid)).set({members:[me.uid,uid]},{merge:true});
     watchMessages();
     watchTyping();
-  }catch(err){
-    alert("Could not open chat: "+err.message);
-  }
+  }catch(err){alert("Could not open chat: "+err.message);}
+}
+$("#friendsList").onclick=e=>{
+  const b=e.target.closest("button[data-uid]");
+  if(b)openFriendChat(b.dataset.uid);
 };
+$("#chatContacts").addEventListener("pointerdown",e=>{
+  const row=e.target.closest(".chat-contact-row");
+  if(!row||e.target.closest(".chat-context-menu"))return;
+  chatHeldRow=row;
+  if(chatHoldTimer)clearTimeout(chatHoldTimer);
+  chatHoldTimer=setTimeout(()=>{
+    if(!chatHeldRow)return;
+    $("#chatContacts").querySelectorAll(".context-menu-open").forEach(x=>x.classList.remove("context-menu-open"));
+    chatHeldRow.classList.add("context-menu-open");
+    if(navigator.vibrate)navigator.vibrate(25);
+  },500);
+});
+function cancelChatHold(){if(chatHoldTimer){clearTimeout(chatHoldTimer);chatHoldTimer=null;}chatHeldRow=null;}
+["pointerup","pointercancel","pointerleave"].forEach(type=>$("#chatContacts").addEventListener(type,cancelChatHold));
+$("#chatContacts").addEventListener("contextmenu",e=>{
+  const row=e.target.closest(".chat-contact-row");if(!row)return;
+  e.preventDefault();
+  $("#chatContacts").querySelectorAll(".context-menu-open").forEach(x=>x.classList.remove("context-menu-open"));
+  row.classList.add("context-menu-open");
+});
+$("#chatContacts").addEventListener("click",async e=>{
+  const action=e.target.closest("[data-chat-action]");
+  if(action){
+    e.stopPropagation();
+    const uid=action.dataset.uid,kind=action.dataset.chatAction;
+    try{
+      if(kind==="open"){await openFriendChat(uid);return;}
+      if(kind==="pin"||kind==="mute"){
+        const pref=chatPreferences[uid]||{};
+        const key=kind==="pin"?"pinned":"muted";
+        await saveChatPreference(uid,{[key]:!pref[key]});
+      }else if(kind==="archive"){
+        await saveChatPreference(uid,{archived:true});
+      }else if(kind==="delete"){
+        if(!confirm("Delete this chat from your conversations? The other person will keep their messages."))return;
+        await db.collection("chats").doc(chatId(me.uid,uid)).collection("hidden").doc(me.uid).set({deletedAt:serverTime()});
+        await saveChatPreference(uid,{deleted:true});
+      }else if(kind==="report"){
+        const details=prompt("Tell us why you are reporting this account (at least 5 characters):");
+        if(!details||details.trim().length<5)return;
+        await db.collection("reports").add({uid:me.uid,category:"Account",target:uid,details:details.trim().slice(0,1500),status:"open",createdAt:serverTime()});
+        alert("Report submitted privately to the admin team.");
+      }
+      const friends=await db.collection("users").doc(me.uid).collection("friends").get();
+      const users=await Promise.all(friends.docs.map(d=>db.collection("users").doc(d.id).get()));
+      renderChatContacts(users.filter(x=>x.exists).map(x=>({...x.data(),uid:x.id})));
+    }catch(err){alert("Could not update this conversation: "+err.message);}
+    return;
+  }
+  const contact=e.target.closest("button.contact[data-uid]");
+  if(contact)openFriendChat(contact.dataset.uid);
+});
+$("#chatSearch").addEventListener("input",async()=>{
+  const friends=await db.collection("users").doc(me.uid).collection("friends").get();
+  const users=await Promise.all(friends.docs.map(d=>db.collection("users").doc(d.id).get()));
+  renderChatContacts(users.filter(x=>x.exists).map(x=>({...x.data(),uid:x.id})));
+});
+$("#chatCameraBtn").onclick=()=>$("#storyImage").click();
+$("#newChatBtn").onclick=()=>{setPage("search");$("#userSearch").focus();};
+
 $("#backToChatFriends").onclick=()=>{
   stopTypingWatch();
 
