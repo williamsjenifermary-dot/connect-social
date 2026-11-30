@@ -571,7 +571,7 @@ function stopTypingWatch(){if(stopTyping){stopTyping();stopTyping=null;}if(typin
 function watchTyping(){stopTypingWatch();if(!activeFriend)return;const ref=db.collection("chats").doc(chatId(me.uid,activeFriend.uid)).collection("typing").doc(activeFriend.uid);stopTyping=ref.onSnapshot(s=>{const data=s.exists?s.data():null;const fresh=data&&data.isTyping&&data.updatedAt&&Date.now()-data.updatedAt.toMillis()<7000;const indicator=$("#typingIndicator");if(fresh){indicator.classList.remove("hidden");if(typingHideTimer)clearTimeout(typingHideTimer);typingHideTimer=setTimeout(()=>indicator.classList.add("hidden"),7000);}else indicator.classList.add("hidden");},err=>console.warn("Typing listener error:",err));}
 async function setMyTyping(isTyping){if(!activeFriend||!me)return;try{await db.collection("chats").doc(chatId(me.uid,activeFriend.uid)).collection("typing").doc(me.uid).set({uid:me.uid,isTyping,updatedAt:serverTime()},{merge:true});}catch(err){console.warn("Could not update typing status:",err);}}
 const VOICE_NOTES_API="https://polished-haze-40d5.williamsjenifermary.workers.dev";
-let voiceRecorder=null,voiceStream=null,voiceChunks=[],voiceStartedAt=0,voiceAudioUrls=new Map();
+let voiceRecorder=null,voiceStream=null,voiceChunks=[],voiceStartedAt=0,voiceAudioUrls=new Map(),voiceTimerInterval=null;
 async function startVoiceRecording(){
   if(!activeFriend){alert("Choose a friend first.");return;}
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){alert("Voice recording is not supported by this browser.");return;}
@@ -584,6 +584,8 @@ async function startVoiceRecording(){
     voiceStartedAt=Date.now();
     voiceRecorder.ondataavailable=e=>{if(e.data&&e.data.size)voiceChunks.push(e.data);};
     voiceRecorder.onstop=async()=>{
+      if(voiceTimerInterval){clearInterval(voiceTimerInterval);voiceTimerInterval=null;}
+      $("#messageForm").classList.remove("is-recording");
       const duration=Math.max(1,Math.ceil((Date.now()-voiceStartedAt)/1000));
       voiceStream?.getTracks().forEach(track=>track.stop());
       voiceStream=null;
@@ -629,9 +631,20 @@ async function startVoiceRecording(){
       }
     };
     voiceRecorder.start();
-    $("#voiceNoteBtn").textContent="⏹ Stop & send";
-    $("#voiceNoteStatus").textContent="Recording… Tap Stop & send when finished.";
+    $("#messageForm").classList.add("is-recording");
+    $("#voiceNoteBtn").textContent="■";
+    $("#voiceNoteBtn").setAttribute("aria-label","Stop and send voice note");
+    const updateVoiceTimer=()=>{
+      const seconds=Math.floor((Date.now()-voiceStartedAt)/1000);
+      const mm=String(Math.floor(seconds/60)).padStart(2,"0");
+      const ss=String(seconds%60).padStart(2,"0");
+      $("#voiceNoteStatus").textContent="● Recording  "+mm+":"+ss+"  ·  Tap ■ to send";
+    };
+    updateVoiceTimer();
+    voiceTimerInterval=setInterval(updateVoiceTimer,250);
   }catch(err){
+    if(voiceTimerInterval){clearInterval(voiceTimerInterval);voiceTimerInterval=null;}
+    $("#messageForm").classList.remove("is-recording");
     voiceStream?.getTracks().forEach(track=>track.stop());
     voiceStream=null;
     alert("Could not start recording. Check microphone permission and try again.");
@@ -643,6 +656,10 @@ $("#voiceNoteBtn").onclick=()=>{
   }else{
     startVoiceRecording();
   }
+};
+$("#messageAttachBtn").onclick=()=>{
+  const notice=$("#chatAttachNotice");
+  notice.classList.toggle("hidden");
 };
 async function loadVoiceAudio(player){
   const id=player.dataset.voiceId;
