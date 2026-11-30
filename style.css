@@ -2545,3 +2545,33 @@ body.dark .message-form input#messageInput{background:var(--surface-2);color:var
  #chatFriendsView .chat-contact-row{display:block!important;flex:0 0 auto!important;width:100%!important}
  #chatFriendsView .chat-contact-row>.contact{display:flex!important;min-width:0!important;width:100%!important}
 }
+
+
+/* Compact authenticated header actions and refreshed emoji navigation */
+.header-account-actions{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:3px;border:1px solid var(--line);border-radius:999px;
+  background:var(--surface-2);flex:0 0 auto
+}
+.header-account-actions.hidden{display:none!important}
+.header-account-actions .header-icon-btn,
+.header-account-actions .header-profile-btn{
+  width:30px;height:30px;min-width:30px;padding:0;border:0;
+  border-radius:50%;background:transparent;font-size:16px;box-shadow:none
+}
+.header-account-actions .header-avatar{width:26px;height:26px;font-size:14px}
+.header-account-actions .header-icon-btn i{top:3px;right:3px;width:6px;height:6px}
+.top-actions{gap:9px}
+.nav-icon{font-size:20px;line-height:1}
+.mobile-bottom-nav button span{font-size:18px;line-height:1}
+.mobile-bottom-nav button{gap:2px;min-width:0}
+.mobile-bottom-nav button small{font-size:9px;line-height:1.15}
+@media(max-width:760px){
+  .header-account-actions{gap:2px;padding:2px}
+  .header-account-actions .header-icon-btn,
+  .header-account-actions .header-profile-btn{width:28px;height:28px;min-width:28px}
+  .header-account-actions .header-avatar{width:24px;height:24px}
+  .mobile-bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .mobile-bottom-nav button span{font-size:17px}
+  .mobile-bottom-nav button small{font-size:9px}
+}
