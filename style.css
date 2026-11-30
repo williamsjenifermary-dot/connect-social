@@ -1622,3 +1622,67 @@ body.dark .auth-card form input{
   .auth-card{padding:21px 16px!important}
   .auth-card h1{font-size:23px!important}
 }
+
+
+/* Full-height welcome screen for mobile and Android WebView */
+.app:has(#authView:not(.hidden)){
+  min-height:100vh;
+  min-height:100dvh;
+  display:flex;
+  flex-direction:column;
+}
+.app:has(#authView:not(.hidden)) .topbar{
+  height:54px;
+  min-height:54px;
+  flex:0 0 54px;
+  padding:0 16px;
+  box-shadow:none;
+}
+.app:has(#authView:not(.hidden)) .topbar>.brand,
+.app:has(#authView:not(.hidden)) .top-actions .user-pill{
+  display:none;
+}
+.app:has(#authView:not(.hidden)) .top-actions{
+  margin-left:auto;
+}
+.app:has(#authView:not(.hidden)) main{
+  width:100%;
+  max-width:none;
+  flex:1 0 auto;
+  margin:0;
+  padding:0!important;
+}
+.app:has(#authView:not(.hidden)) .auth-view{
+  width:100%;
+  min-height:calc(100vh - 54px);
+  min-height:calc(100dvh - 54px);
+  padding:clamp(12px,3vh,26px) 14px calc(12px + env(safe-area-inset-bottom,0px))!important;
+  display:grid;
+  place-items:center;
+}
+.app:has(#authView:not(.hidden)) .auth-card{
+  width:min(460px,100%)!important;
+  margin:0 auto!important;
+}
+@media(max-width:600px){
+  .app:has(#authView:not(.hidden)) .topbar{
+    height:48px;
+    min-height:48px;
+    flex-basis:48px;
+    padding:0 14px;
+  }
+  .app:has(#authView:not(.hidden)) .auth-view{
+    min-height:calc(100vh - 48px);
+    min-height:calc(100dvh - 48px);
+    padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px))!important;
+    place-items:center;
+  }
+  .app:has(#authView:not(.hidden)) .auth-card{
+    padding:clamp(18px,3.5vh,26px) 20px!important;
+  }
+}
+@media(max-height:650px){
+  .app:has(#authView:not(.hidden)) .auth-view{
+    place-items:start center;
+  }
+}
