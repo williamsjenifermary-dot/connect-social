@@ -38,6 +38,32 @@
       status.textContent="Test service could not be reached. Applications remain on hold.";
     }
   }
+  async function runTestCheckoutPreview(){
+    const button=$("premiumTestCheckout"), status=$("premiumTestCheckoutStatus");
+    if(!button||!status)return;
+    const country=$("premiumCountry").value, data=prices[country];
+    if(!data){status.textContent="Choose a valid country and plan.";return;}
+    button.disabled=true;
+    status.textContent="Running test checkout preview…";
+    try{
+      const response=await fetch("https://connect-social-payments-test.williamsjenifermary.workers.dev/checkout",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({mode:"TEST_ONLY",plan:selectedPlan,country,currency:data.currency,displayedPrice:data.plans[selectedPlan]})
+      });
+      if(!response.ok)throw new Error("Test service unavailable");
+      const result=await response.json();
+      if(result.mode==="TEST_ONLY"&&result.paid===false){
+        status.textContent="Test completed: no payment was made or verified. Your application remains on hold.";
+      }else{
+        throw new Error("Unexpected test service response");
+      }
+    }catch(_){
+      status.textContent="Test checkout could not be completed. No payment was made; your application remains on hold.";
+    }finally{
+      button.disabled=false;
+    }
+  }
   function setStatus(text){$("premiumCurrentStatus").textContent=text;}
   function setFormMessage(text){$("premiumApplicationMessage").textContent=text;}
   function showSubmittedNotice(show){
@@ -93,6 +119,7 @@
     if(!["http:","https:"].includes(parsed.protocol))throw new Error("Please use a normal website link beginning with https://, or leave this field empty.");
     return parsed.href.slice(0,300);
   }
+  $("premiumTestCheckout").addEventListener("click",runTestCheckoutPreview);
   $("premiumCountry").value=detectCountry();
   $("premiumCountry").addEventListener("change",renderPlans);
   $("premiumPlans").addEventListener("click",e=>{const b=e.target.closest("[data-premium-plan]");if(!b)return;selectedPlan=b.dataset.premiumPlan;renderPlans();});
