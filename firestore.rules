@@ -135,6 +135,11 @@ match /stories/{storyId} {
         && request.resource.data.status in ['approved','rejected','revoked'];
       allow delete: if false;
     }
+    match /payments/{paymentId} {
+      // Payment records are written only by trusted server-side payment verification.
+      allow read: if isAdmin();
+      allow create, update, delete: if false;
+    }
     match /supportThreads/{threadId} {
       allow create: if activeUser() && threadId == request.auth.uid && request.resource.data.uid == request.auth.uid && request.resource.data.members == [request.auth.uid, '8Ec4cV787gMZJljJTCL4CUXh9J03'];
       allow read: if activeUser() && (isAdmin() || threadId == request.auth.uid);
