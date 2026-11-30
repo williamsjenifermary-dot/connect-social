@@ -123,4 +123,5 @@
   });
   auth.onAuthStateChanged(loadState);
   renderPlans();
+  checkPaymentTestService();
 })();
