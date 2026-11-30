@@ -7,7 +7,7 @@
 </head>
 <body>
 <div class="app">
-<header class="topbar"><div class="brand">Connect<span>•</span></div><div class="top-actions"><button type="button" id="headerNotifications" class="header-icon-btn" aria-label="Notifications" title="Notifications">♧<i id="headerNotificationDot"></i></button><button type="button" id="headerProfile" class="header-profile-btn" aria-label="My profile" title="My profile"><span id="headerProfileAvatar" class="header-avatar">👤</span></button><span id="currentUser" class="user-pill">Guest</span><button id="themeBtn" class="secondary">🌙 Dark</button></div></header>
+<header class="topbar"><div class="brand">Connect<span>•</span></div><div class="top-actions"><button type="button" id="headerNotifications" class="header-icon-btn" aria-label="Notifications" title="Notifications">🔔<i id="headerNotificationDot"></i></button><button type="button" id="headerProfile" class="header-profile-btn" aria-label="My profile" title="My profile"><span id="headerProfileAvatar" class="header-avatar">👤</span></button><span id="currentUser" class="user-pill">Guest</span><button id="themeBtn" class="secondary">🌙 Dark</button></div></header>
 <main>
 <section id="authView" class="view auth-view"><div class="card auth-card">
 <div class="auth-brand">Connect<span>•</span></div>
@@ -163,7 +163,7 @@
     </div>
   </div>
   </div>
-</section></div><nav class="mobile-bottom-nav" aria-label="Main navigation"><button class="active" data-page="feed"><span>⌂</span><small>Home</small></button><button data-page="search"><span>⌕</span><small>Find</small></button><button data-page="friends"><span>♧</span><small>Friends</small></button><button data-page="chats"><span>▤</span><small>Messages</small></button><button data-page="notifications"><span>♢</span><small>Alerts</small></button><button data-page="reports"><span>⚑</span><small>Reports</small></button><button data-page="support"><span>?</span><small>Support</small></button><button data-page="profile"><span id="mobileProfileIcon">👤</span><small>Me</small></button></nav></section>
+</section></div><nav class="mobile-bottom-nav" aria-label="Main navigation"><button class="active" data-page="feed"><span>⌂</span><small>Home</small></button><button data-page="search"><span>⌕</span><small>Find</small></button><button data-page="friends"><span>♧</span><small>Friends</small></button><button data-page="chats"><span>▤</span><small>Messages</small></button><button type="button" id="mobileMoreBtn" aria-expanded="false"><span>•••</span><small>More</small></button></nav><div id="mobileMoreMenu" class="mobile-more-menu hidden"><button data-page="notifications">🔔 Notifications</button><button data-page="reports">⚑ Report Center</button><button data-page="support">? Live Support</button><button data-page="profile">👤 My Profile</button><button id="mobileLogoutBtn" type="button">↪ Log out</button></div></section>
 </main></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
