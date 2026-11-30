@@ -21,6 +21,23 @@
     const data=prices[$("premiumCountry").value]||prices.NG;
     $("premiumPlans").innerHTML=[["weekly","Weekly","7 days"],["monthly","Monthly","30 days"],["yearly","Yearly","365 days"]].map(([id,label,duration])=>'<button type="button" class="premium-plan" data-premium-plan="'+id+'" aria-pressed="'+(selectedPlan===id)+'"><span><strong>'+label+'</strong><small>'+duration+'</small></span><b class="premium-plan-price">'+data.plans[id]+'</b></button>').join("");
   }
+  async function checkPaymentTestService(){
+    const status=$("premiumTestServiceStatus");
+    if(!status)return;
+    status.textContent="Checking secure test service…";
+    try{
+      const response=await fetch("https://connect-social-payments-test.williamsjenifermary.workers.dev/health",{method:"GET"});
+      if(!response.ok)throw new Error("Service unavailable");
+      const result=await response.json();
+      if(result.success===true&&result.mode==="TEST_ONLY"){
+        status.textContent="Test service connected. No real payments are enabled.";
+      }else{
+        throw new Error("Unexpected test service response");
+      }
+    }catch(_){
+      status.textContent="Test service could not be reached. Applications remain on hold.";
+    }
+  }
   function setStatus(text){$("premiumCurrentStatus").textContent=text;}
   function setFormMessage(text){$("premiumApplicationMessage").textContent=text;}
   function showSubmittedNotice(show){
