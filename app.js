@@ -570,6 +570,99 @@ $("#backToChatFriends").onclick=()=>{
 function stopTypingWatch(){if(stopTyping){stopTyping();stopTyping=null;}if(typingHideTimer){clearTimeout(typingHideTimer);typingHideTimer=null;}const indicator=$("#typingIndicator");if(indicator)indicator.classList.add("hidden");}
 function watchTyping(){stopTypingWatch();if(!activeFriend)return;const ref=db.collection("chats").doc(chatId(me.uid,activeFriend.uid)).collection("typing").doc(activeFriend.uid);stopTyping=ref.onSnapshot(s=>{const data=s.exists?s.data():null;const fresh=data&&data.isTyping&&data.updatedAt&&Date.now()-data.updatedAt.toMillis()<7000;const indicator=$("#typingIndicator");if(fresh){indicator.classList.remove("hidden");if(typingHideTimer)clearTimeout(typingHideTimer);typingHideTimer=setTimeout(()=>indicator.classList.add("hidden"),7000);}else indicator.classList.add("hidden");},err=>console.warn("Typing listener error:",err));}
 async function setMyTyping(isTyping){if(!activeFriend||!me)return;try{await db.collection("chats").doc(chatId(me.uid,activeFriend.uid)).collection("typing").doc(me.uid).set({uid:me.uid,isTyping,updatedAt:serverTime()},{merge:true});}catch(err){console.warn("Could not update typing status:",err);}}
+const VOICE_NOTES_API="https://polished-haze-40d5.williamsjenifermary.workers.dev";
+let voiceRecorder=null,voiceStream=null,voiceChunks=[],voiceStartedAt=0,voiceAudioUrls=new Map();
+async function startVoiceRecording(){
+  if(!activeFriend){alert("Choose a friend first.");return;}
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){alert("Voice recording is not supported by this browser.");return;}
+  try{
+    voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const formats=["audio/webm;codecs=opus","audio/webm","audio/mp4"];
+    const mimeType=formats.find(type=>MediaRecorder.isTypeSupported(type))||"";
+    voiceRecorder=new MediaRecorder(voiceStream,mimeType?{mimeType}:{});
+    voiceChunks=[];
+    voiceStartedAt=Date.now();
+    voiceRecorder.ondataavailable=e=>{if(e.data&&e.data.size)voiceChunks.push(e.data);};
+    voiceRecorder.onstop=async()=>{
+      const duration=Math.max(1,Math.ceil((Date.now()-voiceStartedAt)/1000));
+      voiceStream?.getTracks().forEach(track=>track.stop());
+      voiceStream=null;
+      const btn=$("#voiceNoteBtn");
+      btn.textContent="🎙 Voice note";
+      btn.disabled=true;
+      $("#voiceNoteStatus").textContent="Sending voice note…";
+      try{
+        const blob=new Blob(voiceChunks,{type:voiceRecorder.mimeType||"audio/webm"});
+        if(!blob.size)throw new Error("No audio was recorded.");
+        if(blob.size>1500000)throw new Error("This recording is too large. Please record a shorter voice note.");
+        if(duration>120)throw new Error("Voice notes can be up to 2 minutes long.");
+        const id=chatId(me.uid,activeFriend.uid);
+        const token=await auth.currentUser.getIdToken();
+        const response=await fetch(VOICE_NOTES_API+"/upload",{
+          method:"POST",
+          headers:{
+            "Authorization":"Bearer "+token,
+            "Content-Type":blob.type||"audio/webm",
+            "X-Chat-Id":id,
+            "X-Duration-Seconds":String(duration)
+          },
+          body:blob
+        });
+        const result=await response.json();
+        if(!response.ok||!result.success)throw new Error(result.error||"Could not upload voice note.");
+        await db.collection("chats").doc(id).collection("messages").add({
+          uid:me.uid,
+          displayName:profile.displayName,
+          voiceNoteId:result.id,
+          voiceMimeType:blob.type||"audio/webm",
+          voiceDurationSeconds:duration,
+          createdAt:serverTime()
+        });
+        await notify(activeFriend.uid,"message","New voice note from "+profile.displayName,profile.displayName);
+        $("#voiceNoteStatus").textContent="Voice note sent.";
+      }catch(err){
+        $("#voiceNoteStatus").textContent=err.message||"Could not send voice note.";
+      }finally{
+        btn.disabled=false;
+        voiceRecorder=null;
+        voiceChunks=[];
+      }
+    };
+    voiceRecorder.start();
+    $("#voiceNoteBtn").textContent="⏹ Stop & send";
+    $("#voiceNoteStatus").textContent="Recording… Tap Stop & send when finished.";
+  }catch(err){
+    voiceStream?.getTracks().forEach(track=>track.stop());
+    voiceStream=null;
+    alert("Could not start recording. Check microphone permission and try again.");
+  }
+}
+$("#voiceNoteBtn").onclick=()=>{
+  if(voiceRecorder&&voiceRecorder.state==="recording"){
+    voiceRecorder.stop();
+  }else{
+    startVoiceRecording();
+  }
+};
+async function loadVoiceAudio(player){
+  const id=player.dataset.voiceId;
+  if(!id||player.dataset.loading==="1")return;
+  if(voiceAudioUrls.has(id)){player.src=voiceAudioUrls.get(id);return;}
+  player.dataset.loading="1";
+  try{
+    const token=await auth.currentUser.getIdToken();
+    const response=await fetch(VOICE_NOTES_API+"/listen?id="+encodeURIComponent(id),{
+      headers:{Authorization:"Bearer "+token}
+    });
+    if(!response.ok)throw new Error("Voice note unavailable");
+    const audioUrl=URL.createObjectURL(await response.blob());
+    voiceAudioUrls.set(id,audioUrl);
+    player.src=audioUrl;
+  }catch(err){
+    player.insertAdjacentText("afterend"," Voice note unavailable");
+    player.remove();
+  }
+}
 $("#messageInput").addEventListener("input",()=>{if(!activeFriend)return;setMyTyping(true);if(typingTimer)clearTimeout(typingTimer);typingTimer=setTimeout(()=>setMyTyping(false),2500);});
 $("#messageInput").addEventListener("blur",()=>{if(typingTimer)clearTimeout(typingTimer);setMyTyping(false);});
  function watchMessages(){
@@ -588,8 +681,10 @@ $("#messageInput").addEventListener("blur",()=>{if(typingTimer)clearTimeout(typi
       const photo=mine?me.photoURL:activeFriend.photoURL;
 const name=mine?(me.displayName||me.username):(activeFriend.displayName||activeFriend.username);
 
-return '<div class="bubble '+(mine?'mine':'')+'">'+esc(m.text)+receipt+'</div>';
+const voice=m.voiceNoteId?'<div class="voice-note-message"><audio class="voice-note-player" controls preload="none" data-voice-id="'+esc(m.voiceNoteId)+'"></audio><small>Voice note · '+Number(m.voiceDurationSeconds||0)+' sec</small></div>':'';
+return '<div class="bubble '+(mine?'mine':'')+'">'+(m.text?esc(m.text):'')+voice+receipt+'</div>';
     }).join("");
+    $("#messages").querySelectorAll("audio[data-voice-id]").forEach(loadVoiceAudio);
     $("#messages").scrollTop=$("#messages").scrollHeight;
   });
 }
