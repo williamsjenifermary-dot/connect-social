@@ -24,9 +24,16 @@
   function setStatus(text){$("premiumCurrentStatus").textContent=text;}
   function setFormMessage(text){$("premiumApplicationMessage").textContent=text;}
   function showSubmittedNotice(show){
-    const notice=$("premiumSuccessNotice"), formCard=$("premiumApplicationCard");
+    const notice=$("premiumSuccessNotice"), rejected=$("premiumRejectedNotice"), formCard=$("premiumApplicationCard");
     if(notice)notice.classList.toggle("hidden",!show);
+    if(rejected)rejected.classList.add("hidden");
     if(formCard)formCard.classList.toggle("hidden",show);
+  }
+  function showRejectedNotice(){
+    const notice=$("premiumSuccessNotice"), rejected=$("premiumRejectedNotice"), formCard=$("premiumApplicationCard");
+    if(notice)notice.classList.add("hidden");
+    if(rejected)rejected.classList.remove("hidden");
+    if(formCard)formCard.classList.add("hidden");
   }
   async function loadState(user){
     currentUser=user; stateLoaded=false; $("premiumSubmit").disabled=true; showSubmittedNotice(false);
@@ -43,8 +50,9 @@
           setStatus("Application received — awaiting secure payment setup.");
           setFormMessage("");
         }else if(r.status==="rejected"){
-          setStatus("Your previous application was rejected. Contact support before applying again.");
-          setFormMessage("A previous application already exists. Please contact Connect Support for help.");
+          showRejectedNotice();
+          setStatus("Your previous application was rejected.");
+          setFormMessage("");
         }else{
           setStatus("Your application status: "+(r.status||"submitted")+".");
           setFormMessage("An application already exists for your account. You do not need to submit another one.");
