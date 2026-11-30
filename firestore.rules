@@ -7,8 +7,8 @@ service cloud.firestore {
     function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
     match /users/{uid} {
       allow read: if activeUser() || isSelf(uid) || isAdmin();
-      allow create: if isSelf(uid) && activeUser();
-      allow update: if (isSelf(uid) && activeUser() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['suspended', 'suspensionReason', 'suspendedAt', 'suspendedBy'])) || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['suspended', 'suspensionReason', 'suspendedAt', 'suspendedBy']));
+      allow create: if isSelf(uid) && activeUser() && !request.resource.data.keys().hasAny(['verified','verifiedAt','verifiedBy']);
+      allow update: if (isSelf(uid) && activeUser() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['suspended', 'suspensionReason', 'suspendedAt', 'suspendedBy', 'verified', 'verifiedAt', 'verifiedBy'])) || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['suspended', 'suspensionReason', 'suspendedAt', 'suspendedBy', 'verified', 'verifiedAt', 'verifiedBy']));
       allow delete: if false;
       match /friends/{friendUid} {
         allow read: if activeUser() && isSelf(uid);
@@ -114,6 +114,26 @@ match /stories/{storyId} {
       allow create: if activeUser() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'open' && request.resource.data.details is string && request.resource.data.details.size() <= 1500;
       allow read: if isAdmin();
       allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','adminNote','reviewedAt','reviewedBy']);
+      allow delete: if false;
+    }
+    match /verificationRequests/{requestId} {
+      allow create: if activeUser()
+        && requestId == request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'awaiting_payment'
+        && request.resource.data.paymentStatus == 'not_connected'
+        && request.resource.data.plan in ['weekly', 'monthly', 'yearly']
+        && request.resource.data.currency in ['NGN', 'USD', 'GBP']
+        && request.resource.data.applicationType in ['Creator', 'Business', 'Organization', 'Other']
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() >= 20
+        && request.resource.data.reason.size() <= 800
+        && request.resource.data.username is string
+        && request.resource.data.displayName is string;
+      allow read: if isAdmin() || (activeUser() && requestId == request.auth.uid);
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','adminNote','reviewedAt','reviewedBy'])
+        && request.resource.data.status in ['approved','rejected','revoked'];
       allow delete: if false;
     }
     match /supportThreads/{threadId} {
