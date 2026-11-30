@@ -325,3 +325,28 @@ body.dark .chat-context-menu{background:#171c26;border-color:#303746}
 body.dark .chat-context-menu button{background:#222936;color:#f4f6fa}
 body.dark .chat-search-wrap{background:#202632}
 body.dark .chat-list-tools button{background:#252d3a;color:#f4f6fa}
+
+/* Modern conversation menu and message controls */
+.chat-list-tools button{width:43px;height:43px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;border-radius:14px;background:var(--surface-2);color:var(--text)}
+.chat-list-tools button span{font-size:19px;line-height:1}.chat-list-tools button small{font-size:8px;line-height:1.1;color:var(--muted)}
+.chat-list-tools button.active{background:var(--brand-soft);color:var(--brand)}
+.chat-context-menu{display:none;margin:5px 8px 10px 70px;padding:7px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:0 12px 30px rgba(20,35,65,.14)}
+.chat-contact-row.context-menu-open .chat-context-menu{display:flex;flex-direction:column;gap:3px}
+.chat-context-title{padding:7px 10px 8px;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.chat-context-menu button{width:100%;display:flex;align-items:center;gap:12px;padding:10px 11px;border-radius:10px;text-align:left;background:transparent;color:var(--text);font-size:13px;font-weight:650}
+.chat-context-menu button:active{background:var(--surface-2)}
+.chat-context-menu button.danger{color:#dc3545}
+.menu-action-icon{width:27px;height:27px;flex:0 0 27px;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;background:var(--surface-2);font-size:16px}
+.chat-context-menu button.danger .menu-action-icon{background:rgba(220,53,69,.1)}
+.chat-empty-state{display:flex;flex-direction:column;align-items:center;gap:7px;padding:36px 18px;text-align:center;color:var(--muted)}
+.chat-empty-state>span{width:56px;height:56px;display:grid;place-items:center;border-radius:18px;background:var(--brand-soft);color:var(--brand);font-size:28px}
+.chat-empty-state b{color:var(--text);font-size:15px}.chat-empty-state small{max-width:250px;line-height:1.45}
+.chat-box .bubble{position:relative;padding-right:32px}
+.chat-box .message-more-btn{position:absolute;right:5px;top:5px;width:23px;height:23px;padding:0;border-radius:50%;background:rgba(120,130,145,.15);color:inherit;font-size:19px;line-height:1;opacity:.78}
+.chat-box .message-actions{display:none!important;gap:7px!important;flex-wrap:wrap!important;margin-top:9px!important}
+.chat-box .bubble.message-actions-open .message-actions{display:flex!important}
+.chat-box .message-actions button{padding:7px 10px!important;border-radius:9px!important;font-size:11px!important;font-weight:700!important}
+.chat-box .message-actions button[data-message-action="everyone"]{color:#dc3545!important;border-color:rgba(220,53,69,.3)!important}
+@media(max-width:760px){.chat-list-tools button{width:42px;height:42px}.chat-context-menu{margin-left:8px}.chat-context-menu button{min-height:42px;font-size:14px}.chat-box .message-more-btn{width:25px;height:25px}}
+body.dark .chat-context-menu{background:#171c26;border-color:#303746}
+body.dark .chat-context-menu button{color:#f4f6fa}body.dark .chat-context-menu button.danger{color:#ff7474}
