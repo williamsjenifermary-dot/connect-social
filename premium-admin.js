@@ -1,6 +1,6 @@
 // Administrator-only Premium verification review panel.
 (() => {
-  const ADMIN_UID="8Ec4cV787gMZJ1LJTCL4CUXh9J03";
+  const ADMIN_UID="8Ec4cV787gMZLjlJTCL4CUXh9J03";
   const auth=firebase.auth(),db=firebase.firestore();
   const panel=document.getElementById("adminVerificationRequests");
   const adminNav=document.getElementById("adminNav");
