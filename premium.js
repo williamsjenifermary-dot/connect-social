@@ -23,8 +23,13 @@
   }
   function setStatus(text){$("premiumCurrentStatus").textContent=text;}
   function setFormMessage(text){$("premiumApplicationMessage").textContent=text;}
+  function showSubmittedNotice(show){
+    const notice=$("premiumSuccessNotice"), formCard=$("premiumApplicationCard");
+    if(notice)notice.classList.toggle("hidden",!show);
+    if(formCard)formCard.classList.toggle("hidden",show);
+  }
   async function loadState(user){
-    currentUser=user; stateLoaded=false; $("premiumSubmit").disabled=true;
+    currentUser=user; stateLoaded=false; $("premiumSubmit").disabled=true; showSubmittedNotice(false);
     if(!user){setStatus("Sign in to apply for Premium verification.");setFormMessage("Please sign in to submit an application.");return;}
     try{
       const [profileSnap,requestSnap]=await Promise.all([db.collection("users").doc(user.uid).get(),db.collection("verificationRequests").doc(user.uid).get()]);
@@ -34,8 +39,9 @@
       if(requestSnap.exists){
         const r=requestSnap.data();
         if(r.status==="awaiting_payment"){
-          setStatus("Application received. Secure checkout is not connected yet, so your request is on hold. You will not be charged.");
-          setFormMessage("You have already submitted an application. You do not need to submit it again.");
+          showSubmittedNotice(true);
+          setStatus("Application received — awaiting secure payment setup.");
+          setFormMessage("");
         }else if(r.status==="rejected"){
           setStatus("Your previous application was rejected. Contact support before applying again.");
           setFormMessage("A previous application already exists. Please contact Connect Support for help.");
@@ -80,7 +86,8 @@
       const reason=$("premiumReason").value.trim();
       const payload={uid:currentUser.uid,username:currentProfile?.username||"",displayName:currentProfile?.displayName||currentUser.displayName||"Connect Social member",plan:selectedPlan,currency:data.currency,country,price:data.plans[selectedPlan],applicationType:$("premiumType").value,publicLink,reason:reason.slice(0,800),status:"awaiting_payment",paymentStatus:"not_connected",createdAt:firebase.firestore.FieldValue.serverTimestamp()};
       await requestRef.set(payload);
-      setFormMessage("Application submitted successfully. No payment was taken. Your request is on hold until secure checkout is connected.");
+      showSubmittedNotice(true);
+      setFormMessage("");
       setStatus("Application received — awaiting secure payment setup.");
       $("premiumApplicationForm").reset();
       button.disabled=true;
