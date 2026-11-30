@@ -2432,3 +2432,56 @@ body.dark .message-form input#messageInput{background:var(--surface-2);color:var
  .chat-box .voice-note-message{width:226px}
  .chat-box .voice-note-card{padding:9px 11px;gap:9px}
 }
+
+
+/* Clean social-app navigation and Messenger-style conversation list */
+.nav{display:flex;align-items:center;gap:12px}
+.nav-icon{width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;background:var(--surface-2);font-size:22px;color:var(--brand)}
+.nav.active .nav-icon{background:var(--brand);color:#fff}
+.mobile-bottom-nav{display:none}
+.chat-list-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.chat-list-heading h2{margin:0;font-size:25px;font-weight:800;letter-spacing:-.7px}
+.chat-list-subtitle{margin:2px 0 0;color:var(--muted);font-size:12px}
+.chat-list-tools{display:flex;gap:9px}
+.chat-list-tools button{width:40px;height:40px;border-radius:50%;background:var(--surface-2);color:var(--text);font-size:22px;font-weight:700}
+.chat-list-tools button:active{transform:scale(.94)}
+.chat-search-wrap{height:44px;display:flex;align-items:center;gap:9px;padding:0 14px;margin-bottom:13px;border-radius:24px;background:var(--surface-2);color:var(--muted)}
+.chat-search-wrap span{font-size:22px;line-height:1}
+.chat-search-wrap input{width:100%;min-width:0;border:0!important;outline:0!important;background:transparent!important;color:var(--text)!important;box-shadow:none!important;padding:0!important}
+.chat-contact-row{position:relative;margin:2px 0;border-radius:13px}
+.chat-contact-row .contact{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:10px 8px;border-radius:13px;background:transparent;color:var(--text)}
+.chat-contact-row .contact:active{background:var(--surface-2)}
+.chat-contact-row .avatar{width:52px;height:52px;flex:0 0 52px}
+.contact-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.contact-copy b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.contact-copy small{font-size:11px}
+.contact-state{font-size:13px}
+.chat-context-menu{display:none;margin:0 8px 8px 68px;padding:6px;border:1px solid var(--line);border-radius:13px;background:var(--surface);box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.chat-contact-row.context-menu-open .chat-context-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.chat-context-menu button{padding:9px 8px;text-align:left;border-radius:8px;background:var(--surface-2);color:var(--text);font-size:12px}
+.chat-context-menu button.danger{color:#dc3545}
+.chat-empty{padding:20px 8px;text-align:center}
+@media(max-width:760px){
+  main{width:100%;margin:0 auto 66px;padding:0 0 8px}
+  .topbar{height:56px;padding:0 15px}
+  .brand{font-size:24px}
+  .top-actions{gap:8px}
+  .top-actions .user-pill{max-width:110px;font-size:12px}
+  .top-actions #themeBtn{padding:7px 9px;font-size:11px}
+  .layout{display:block!important}
+  .sidebar{display:none!important}
+  .content{padding:0 10px 10px}
+  .content>.page>.card,.content>.page .card{border-radius:14px}
+  .mobile-bottom-nav{position:fixed;z-index:900;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);height:62px;padding:5px 8px calc(5px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(20,35,65,.07)}
+  .mobile-bottom-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:transparent;color:var(--muted);font-weight:650}
+  .mobile-bottom-nav button span{font-size:23px;line-height:1.1}
+  .mobile-bottom-nav button small{font-size:10px}
+  .mobile-bottom-nav button.active{color:var(--brand)}
+  .mobile-bottom-nav button.active span{transform:translateY(-1px)}
+  #chatsPage:not(.hidden) .chat-layout{margin:0 -10px!important;padding:16px 12px!important;border:0!important;border-radius:0!important;box-shadow:none!important;min-height:calc(100dvh - 122px)}
+  #chatFriendsView{display:block}
+  .chat-list-heading h2{font-size:26px}
+  .chat-contact-row .avatar{width:54px;height:54px;flex-basis:54px}
+  .chat-context-menu{margin-left:68px}
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .mobile-bottom-nav{display:none!important}
+}
