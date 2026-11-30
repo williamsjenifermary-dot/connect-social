@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f0f2f5"><title>Connect Social</title>
-<link rel="stylesheet" href="style.css?v=modern-social-layout-20261130c"><link rel="stylesheet" href="chat-fullscreen.css?v=modern-chat-actions-20261130c"><link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css?v=compact-header-emoji-nav-20261130d"><link rel="stylesheet" href="chat-fullscreen.css?v=modern-chat-actions-20261130c"><link rel="manifest" href="manifest.json">
 </head>
 <body>
 <div class="app">
-<header class="topbar"><div class="brand">Connect<span>•</span></div><div class="top-actions"><button type="button" id="headerNotifications" class="header-icon-btn" aria-label="Notifications" title="Notifications">🔔<i id="headerNotificationDot"></i></button><button type="button" id="headerProfile" class="header-profile-btn" aria-label="My profile" title="My profile"><span id="headerProfileAvatar" class="header-avatar">👤</span></button><span id="currentUser" class="user-pill">Guest</span><button id="themeBtn" class="secondary">🌙 Dark</button></div></header>
+<header class="topbar"><div class="brand">Connect<span>•</span></div><div class="top-actions"><div id="headerAccountActions" class="header-account-actions hidden"><button type="button" id="headerNotifications" class="header-icon-btn" aria-label="Notifications" title="Notifications">🔔<i id="headerNotificationDot"></i></button><button type="button" id="headerProfile" class="header-profile-btn" aria-label="My profile" title="My profile"><span id="headerProfileAvatar" class="header-avatar">👤</span></button></div><span id="currentUser" class="user-pill">Guest</span><button id="themeBtn" class="secondary">🌙 Dark</button></div></header>
 <main>
 <section id="authView" class="view auth-view"><div class="card auth-card">
 <div class="auth-brand">Connect<span>•</span></div>
@@ -44,8 +44,8 @@
 </div></section>
 <section id="homeView" class="view hidden"><div class="layout">
 <aside class="sidebar card">
-<button class="nav active" data-page="feed"><span class="nav-icon">⌂</span><span>Home</span></button><button class="nav" data-page="search"><span class="nav-icon">⌕</span><span>Find Friends</span></button>
-<button class="nav" data-page="friends"><span class="nav-icon">♧</span><span>Friends</span></button><button class="nav" data-page="chats"><span class="nav-icon">▤</span><span>Messages</span><span id="messageBadge"></span></button>
+<button class="nav active" data-page="feed"><span class="nav-icon">🏡</span><span>Home</span></button><button class="nav" data-page="search"><span class="nav-icon">🔍</span><span>Find Friends</span></button>
+<button class="nav" data-page="friends"><span class="nav-icon">👥</span><span>Friends</span></button><button class="nav" data-page="chats"><span class="nav-icon">💬</span><span>Messages</span><span id="messageBadge"></span></button>
 <button class="nav" data-page="notifications">🔔 Alerts <span id="notificationBadge"></span></button><button class="nav" data-page="reports">🚩 Report Center</button><button class="nav" data-page="support">💬 Live Support</button><button class="nav" data-page="profile">👤 Profile</button><button class="nav hidden" id="adminNav" data-page="admin">🛡️ Admin</button><button class="nav" id="logoutBtn">↪ Log out</button>
 </aside><section class="content">
 <div id="feedPage" class="page"><div class="card stories-section">
@@ -163,7 +163,7 @@
     </div>
   </div>
   </div>
-</section></div><nav class="mobile-bottom-nav" aria-label="Main navigation"><button class="active" data-page="feed"><span>⌂</span><small>Home</small></button><button data-page="search"><span>⌕</span><small>Find</small></button><button data-page="friends"><span>♧</span><small>Friends</small></button><button data-page="chats"><span>▤</span><small>Messages</small></button><button type="button" id="mobileMoreBtn" aria-expanded="false"><span>•••</span><small>More</small></button></nav><div id="mobileMoreMenu" class="mobile-more-menu hidden"><button data-page="notifications">🔔 Notifications</button><button data-page="reports">⚑ Report Center</button><button data-page="support">? Live Support</button><button id="mobileAdminNav" class="hidden" data-page="admin">🛡️ Admin</button><button data-page="profile">👤 My Profile</button><button id="mobileLogoutBtn" type="button">↪ Log out</button></div></section>
+</section></div><nav class="mobile-bottom-nav" aria-label="Main navigation"><button class="active" data-page="feed"><span>🏡</span><small>Home</small></button><button data-page="search"><span>🔍</span><small>Find</small></button><button data-page="friends"><span>👥</span><small>Friends</small></button><button data-page="chats"><span>💬</span><small>Message</small></button><button type="button" id="mobileMoreBtn" aria-expanded="false"><span>•••</span><small>More</small></button></nav><div id="mobileMoreMenu" class="mobile-more-menu hidden"><button data-page="notifications">🔔 Notifications</button><button data-page="reports">⚑ Report Center</button><button data-page="support">? Live Support</button><button id="mobileAdminNav" class="hidden" data-page="admin">🛡️ Admin</button><button data-page="profile">👤 My Profile</button><button id="mobileLogoutBtn" type="button">↪ Log out</button></div></section>
 </main></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -172,7 +172,7 @@
 <script>
 const firebaseConfig={apiKey:"AIzaSyBKTeql4DWdavKlf8RUtK_zsQGuVR0Xx9k",authDomain:"connect-social-63050.firebaseapp.com",projectId:"connect-social-63050",storageBucket:"connect-social-63050.firebasestorage.app",messagingSenderId:"395434232620",appId:"1:395434232620:web:592cefecd342974918ba89",measurementId:"G-FXS0D0Y991"};
 firebase.initializeApp(firebaseConfig);
-</script><script src="app.js?v=modern-chat-actions-20261130c"></script>
+</script><script src="app.js?v=compact-header-emoji-nav-20261130d"></script>
 <script src="profile-settings.js?v=android-compact-layout-20261129"></script>
 <script src="admin.js?v=mobile-more-admin-20261130"></script><script src="support-center.js?v=android-compact-layout-20261129"></script>
 </body></html>
