@@ -297,3 +297,24 @@ body.dark .chat-box {
   color: #d93025 !important;
   border-color: rgba(217,48,37,.35) !important;
 }
+
+
+/* Apply theme colors even to the fixed, edge-to-edge mobile chat shell */
+@media (max-width: 760px) {
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #chatsPage,
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .chat-layout,
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #chatConversationView.chat-box,
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #messages.messages,
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #messageForm {
+    background: var(--chat-bg) !important;
+    color: var(--chat-text) !important;
+  }
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .chat-head {
+    background: var(--chat-bg) !important;
+    color: var(--chat-text) !important;
+    border-bottom-color: var(--chat-line) !important;
+  }
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #messageForm {
+    border-top-color: var(--chat-line) !important;
+  }
+}
