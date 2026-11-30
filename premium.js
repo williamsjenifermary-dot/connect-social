@@ -32,7 +32,7 @@
       if(requestSnap.exists){
         const r=requestSnap.data();
         if(r.status==="awaiting_payment"){setStatus("Application received. Secure payment is not connected yet, so your request is on hold. You will not be charged.");$("premiumSubmit").disabled=true;return;}
-        if(r.status==="rejected")setStatus("Your previous application was rejected. Contact support before applying again.");
+        if(r.status==="rejected"){setStatus("Your previous application was rejected. Contact support before applying again.");$("premiumSubmit").disabled=true;}
         else setStatus("Your application status: "+r.status+".");
       }else setStatus("No application submitted yet.");
     }catch(err){setStatus("Could not load Premium status: "+err.message);}
