@@ -2628,3 +2628,27 @@ body.dark .message-form input#messageInput{background:var(--surface-2);color:var
 @media(max-width:760px){
  .header-account-actions .header-profile-btn{width:32px;height:32px;min-width:32px;flex-basis:32px}
 }
+
+
+/* Header correction: explicit blue wordmark, unchanged page backgrounds */
+header.topbar #topbarBrand,
+header.topbar #topbarBrand span{
+  color:#1877f2!important;
+  -webkit-text-fill-color:#1877f2!important;
+}
+header.topbar #topbarBrand{font-weight:850!important}
+header.topbar #headerProfileAvatar{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:28px!important;height:28px!important;min-width:28px!important;
+  padding:0!important;overflow:hidden!important;border-radius:50%!important;
+  line-height:0!important;box-sizing:border-box!important
+}
+header.topbar #headerProfileAvatar img{
+  display:block!important;width:100%!important;height:100%!important;
+  min-width:100%!important;min-height:100%!important;max-width:none!important;
+  max-height:none!important;object-fit:cover!important;object-position:center!important;
+  border-radius:50%!important;overflow:hidden!important
+}
+@media(max-width:760px){
+ header.topbar #headerProfileAvatar{width:26px!important;height:26px!important;min-width:26px!important}
+}
