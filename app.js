@@ -647,7 +647,7 @@ $("#voiceNoteBtn").onclick=()=>{
 async function loadVoiceAudio(player){
   const id=player.dataset.voiceId;
   if(!id||player.dataset.loading==="1")return;
-  if(voiceAudioUrls.has(id)){player.src=voiceAudioUrls.get(id);return;}
+  if(voiceAudioUrls.has(id)){player.src=voiceAudioUrls.get(id);player.load();return;}
   player.dataset.loading="1";
   try{
     const token=await auth.currentUser.getIdToken();
@@ -658,6 +658,7 @@ async function loadVoiceAudio(player){
     const audioUrl=URL.createObjectURL(await response.blob());
     voiceAudioUrls.set(id,audioUrl);
     player.src=audioUrl;
+    player.load();
   }catch(err){
     player.insertAdjacentText("afterend"," Voice note unavailable");
     player.remove();
