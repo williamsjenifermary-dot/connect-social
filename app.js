@@ -732,12 +732,40 @@ $("#messageInput").addEventListener("blur",()=>{if(typingTimer)clearTimeout(typi
       const receipt=mine?'<small class="message-receipt">'+(m.readBy===activeFriend.uid?'✓✓ Seen':'✓ Sent')+'</small>':'';
       const voice=m.voiceNoteId?'<div class="voice-note-message '+(mine?'voice-note-sent':'voice-note-received')+'"><div class="voice-note-card"><button type="button" class="voice-play-btn" data-voice-play aria-label="Play voice note">▶</button><div class="voice-note-track"><div class="voice-wave"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="voice-note-progress"></div><div class="voice-note-times"><span class="voice-current-time">0:00</span><span class="voice-total-time">'+Number(m.voiceDurationSeconds||0)+' sec</span></div></div><div class="voice-note-footer">'+receipt+'</div></div><audio class="voice-note-player" preload="none" data-voice-id="'+esc(m.voiceNoteId)+'"></audio></div>':'';
       if(Array.isArray(m.deletedFor)&&m.deletedFor.includes(me.uid))return '';
-      return '<div class="bubble '+(mine?'mine':'')+'" data-message-id="'+esc(d.id)+'">'+(m.text?esc(m.text):'')+voice+(voice?'':receipt)+'<button type="button" class="message-more" data-message-menu="'+esc(d.id)+'" aria-label="Message options">⋮</button><div class="message-actions"><button type="button" data-message-action="me" data-message-id="'+esc(d.id)+'">Delete for me</button><button type="button" data-message-action="everyone" data-message-id="'+esc(d.id)+'">Delete for everyone</button></div></div>';
+      return '<div class="bubble '+(mine?'mine':'')+'" data-message-id="'+esc(d.id)+'">'+(m.text?esc(m.text):'')+voice+(voice?'':receipt)+'<div class="message-actions"><button type="button" data-message-action="me" data-message-id="'+esc(d.id)+'">Delete for me</button><button type="button" data-message-action="everyone" data-message-id="'+esc(d.id)+'">Delete for everyone</button></div></div>';
     }).join("");
     $("#messages").querySelectorAll("audio[data-voice-id]").forEach(loadVoiceAudio);
     $("#messages").scrollTop=$("#messages").scrollHeight;
   });
 }
+let messageHoldTimer=null;
+let heldMessageBubble=null;
+$("#messages").addEventListener("pointerdown",e=>{
+  const bubble=e.target.closest(".bubble[data-message-id]");
+  if(!bubble||e.target.closest("button"))return;
+  heldMessageBubble=bubble;
+  if(messageHoldTimer)clearTimeout(messageHoldTimer);
+  messageHoldTimer=setTimeout(()=>{
+    if(!heldMessageBubble)return;
+    $("#messages").querySelectorAll(".message-actions-open").forEach(node=>node.classList.remove("message-actions-open"));
+    heldMessageBubble.classList.add("message-actions-open");
+    if(navigator.vibrate)navigator.vibrate(25);
+  },550);
+});
+function cancelMessageHold(){
+  if(messageHoldTimer){clearTimeout(messageHoldTimer);messageHoldTimer=null;}
+  heldMessageBubble=null;
+}
+$("#messages").addEventListener("pointerup",cancelMessageHold);
+$("#messages").addEventListener("pointercancel",cancelMessageHold);
+$("#messages").addEventListener("pointerleave",cancelMessageHold);
+$("#messages").addEventListener("contextmenu",e=>{
+  const bubble=e.target.closest(".bubble[data-message-id]");
+  if(!bubble)return;
+  e.preventDefault();
+  $("#messages").querySelectorAll(".message-actions-open").forEach(node=>node.classList.remove("message-actions-open"));
+  bubble.classList.add("message-actions-open");
+});
 $("#messages").addEventListener("click",async e=>{
   const voicePlay=e.target.closest("[data-voice-play]");
   if(voicePlay){
@@ -746,12 +774,6 @@ $("#messages").addEventListener("click",async e=>{
     if(!audio.src){await loadVoiceAudio(audio);}
     if(audio.paused){try{await audio.play();}catch(err){console.warn("Voice playback failed:",err);}}
     else audio.pause();
-    return;
-  }
-  const menu=e.target.closest("[data-message-menu]");
-  if(menu){
-    const bubble=menu.closest(".bubble");
-    bubble.classList.toggle("message-actions-open");
     return;
   }
   const action=e.target.closest("[data-message-action]");
