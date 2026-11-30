@@ -2016,3 +2016,21 @@ body.dark .app:has(#authView:not(.hidden)) .auth-card{
 body.dark .app:has(#authView:not(.hidden)) #authView.auth-view{
   background:radial-gradient(ellipse at 15% 15%,rgba(37,99,235,.16),transparent 38%),radial-gradient(ellipse at 90% 85%,rgba(37,99,235,.12),transparent 36%)!important;
 }
+
+
+/* Remove blue backgrounds from the entire welcome/login screen. */
+.app:has(#authView:not(.hidden)) .topbar{
+  background:var(--surface)!important;
+  border-bottom:1px solid var(--line)!important;
+}
+.app:has(#authView:not(.hidden)) .topbar>.brand{color:var(--brand)!important}
+.app:has(#authView:not(.hidden)) .topbar>.brand span{color:#60a5fa!important}
+.app:has(#authView:not(.hidden)) .top-actions #themeBtn{
+  background:var(--surface-2)!important;
+  color:var(--text)!important;
+  border:1px solid var(--line)!important;
+}
+.app:has(#authView:not(.hidden)) #authView.auth-view{background:var(--bg)!important}
+.app:has(#authView:not(.hidden)) .auth-card{background:var(--surface)!important;color:var(--text)!important}
+body.dark .app:has(#authView:not(.hidden)) .topbar{background:var(--surface)!important}
+body.dark .app:has(#authView:not(.hidden)) #authView.auth-view{background:var(--bg)!important}
