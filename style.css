@@ -1880,7 +1880,7 @@ body.dark .app:has(#authView:not(.hidden)) .auth-card{
 /* Blue full-screen welcome backdrop; dark mode keeps its own deeper blue. */
 .app:has(#authView:not(.hidden)) #authView.auth-view,
 .app:has(#authView:not(.hidden)) .auth-card{
-  background:linear-gradient(145deg,#2878e5 0%,#1556bd 100%)!important;
+  background:#2878e5!important;
 }
 .app:has(#authView:not(.hidden)) .auth-card{
   color:#fff!important;
