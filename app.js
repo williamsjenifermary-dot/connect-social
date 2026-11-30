@@ -590,7 +590,8 @@ async function startVoiceRecording(){
       voiceStream?.getTracks().forEach(track=>track.stop());
       voiceStream=null;
       const btn=$("#voiceNoteBtn");
-      btn.textContent="🎙 Voice note";
+      btn.textContent="🎙";
+      btn.setAttribute("aria-label","Record voice note");
       btn.disabled=true;
       $("#voiceNoteStatus").textContent="Sending voice note…";
       try{
