@@ -81,18 +81,14 @@
 
     <div id="chatConversationView" class="chat-box hidden">
       <div class="chat-head">
-  <button type="button" id="backToChatFriends" class="secondary">← Back</button>
+  <button type="button" id="backToChatFriends" class="chat-back-button" aria-label="Back to conversations">‹</button>
   <span id="chatAvatar"></span>
   <div>
     <b id="chatName">Choose a friend</b>
     <span id="chatStatus"></span>
     <span id="typingIndicator" class="typing-indicator hidden" aria-live="polite">Typing…</span>
   </div>
-  <div class="chat-delete-actions">
-    <button type="button" id="deleteChatForMe" class="secondary">Delete for me</button>
-    <button type="button" id="deleteChatForEveryone" class="secondary">Delete for everyone</button>
-  </div>
-      </div>
+        </div>
       <div id="messages" class="messages"></div>
       <form id="messageForm" class="message-form">
         <button class="message-attach-btn" id="messageAttachBtn" type="button" aria-label="Attachment options" title="Attachment options">＋</button>
