@@ -89,7 +89,8 @@ document.addEventListener("click",e=>{
   e.preventDefault();
   openPublicProfile(b.dataset.profileUid);
 },true);
- function setPage(page){document.querySelectorAll(".nav[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));document.querySelectorAll(".page").forEach(p=>show(p,p.id===page+"Page"));}
+ function setPage(page){document.querySelectorAll(".nav[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));document.querySelectorAll(".mobile-bottom-nav [data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));document.querySelectorAll(".page").forEach(p=>show(p,p.id===page+"Page"));}
+document.querySelector(".mobile-bottom-nav")?.addEventListener("click",e=>{const b=e.target.closest("button[data-page]");if(b)setPage(b.dataset.page);});
 function resetPhoneFlow(){phoneConfirmation=null;$("#smsCode").value="";show($("#smsCodeField"),false);$("#authSubmit").textContent=mode==="login"?"Send verification code":"Send verification code";if(recaptchaVerifier){try{recaptchaVerifier.clear();}catch(e){}recaptchaVerifier=null;}$("#recaptcha-container").innerHTML="";}
 function resetEmailCodeFlow(){emailCodeSent=false;emailCodeVerified=false;dobCompleted=false;phoneSignupVerified=false;pendingPhoneUser=null;pendingBirth=null;emailCodeAddress="";$("#emailCode").value="";show($("#emailCodeField"),false);show($("#emailCodeVerify"),false);$("#firstName").value="";$("#lastName").value="";document.querySelectorAll('input[name="signupGenderChoice"]').forEach(r=>r.checked=false);$("#signupGender").value="";$("#signupBirthDay").value="";$("#signupBirthMonth").value="";$("#signupBirthYear").value="";$("#password").value="";}
  function isPhoneValue(value){return value.trim().length>0&&!value.includes("@");}
@@ -497,7 +498,7 @@ function watchRequests(){if(stopRequests)stopRequests();stopRequests=db.collecti
 $("#friendRequests").onclick=async e=>{const b=e.target.closest("button[data-action]");if(!b)return;const ref=db.collection("friendRequests").doc(b.dataset.id),snap=await ref.get(),r=snap.data();if(b.dataset.action==="accept"){const batch=db.batch();batch.set(db.collection("users").doc(me.uid).collection("friends").doc(r.from),{uid:r.from,createdAt:serverTime()});batch.set(db.collection("users").doc(r.from).collection("friends").doc(me.uid),{uid:me.uid,createdAt:serverTime()});batch.update(ref,{status:"accepted"});await batch.commit();await notify(r.from,"friend_accepted",profile.displayName+" accepted your friend request.",profile.displayName);}else await ref.update({status:"declined"});};
 
 let chatPreferences={};
-let chatHoldTimer=null, chatHeldRow=null;
+let chatHoldTimer=null, chatHeldRow=null, suppressChatContactClick=false;
 function chatPrefsRef(){return db.collection("users").doc(me.uid).collection("private").doc("chatSettings");}
 async function saveChatPreference(uid,patch){
   const current=chatPreferences[uid]||{};
@@ -577,6 +578,7 @@ $("#chatContacts").addEventListener("pointerdown",e=>{
     if(!chatHeldRow)return;
     $("#chatContacts").querySelectorAll(".context-menu-open").forEach(x=>x.classList.remove("context-menu-open"));
     chatHeldRow.classList.add("context-menu-open");
+    suppressChatContactClick=true;
     if(navigator.vibrate)navigator.vibrate(25);
   },500);
 });
@@ -618,7 +620,7 @@ $("#chatContacts").addEventListener("click",async e=>{
     return;
   }
   const contact=e.target.closest("button.contact[data-uid]");
-  if(contact)openFriendChat(contact.dataset.uid);
+  if(contact){if(suppressChatContactClick){suppressChatContactClick=false;return;}openFriendChat(contact.dataset.uid);}
 });
 $("#chatSearch").addEventListener("input",async()=>{
   const friends=await db.collection("users").doc(me.uid).collection("friends").get();
