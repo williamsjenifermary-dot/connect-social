@@ -606,7 +606,9 @@ $("#chatContacts").addEventListener("click",async e=>{
         await saveChatPreference(uid,{archived:true});
       }else if(kind==="delete"){
         if(!confirm("Delete this chat from your conversations? The other person will keep their messages."))return;
-        await db.collection("chats").doc(chatId(me.uid,uid)).collection("hidden").doc(me.uid).set({deletedAt:serverTime()});
+        const chatRef=db.collection("chats").doc(chatId(me.uid,uid));
+        await chatRef.set({members:[me.uid,uid]},{merge:true});
+        await chatRef.collection("hidden").doc(me.uid).set({deletedAt:serverTime()});
         await saveChatPreference(uid,{deleted:true});
       }else if(kind==="report"){
         const details=prompt("Tell us why you are reporting this account (at least 5 characters):");
