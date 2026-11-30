@@ -2379,3 +2379,24 @@ body.dark .message-form input#messageInput{background:var(--surface-2);color:var
   }
   #messageForm #messageInput{height:42px!important;padding:0 12px!important}
 }
+
+
+/* Facebook-inspired sent and received voice-note player */
+.voice-note-message{display:block;width:min(300px,100%);min-width:0;max-width:100%;margin:5px 0 2px}
+.voice-note-card{display:flex;align-items:center;gap:11px;min-width:0;padding:11px 13px;border-radius:17px;background:#e8eef8;color:#23324a}
+.voice-note-sent .voice-note-card{background:#2878e5;color:#fff}
+.voice-note-received .voice-note-card{background:var(--surface-2);color:var(--text);border:1px solid var(--line)}
+.voice-play-btn{flex:0 0 34px;width:34px;height:34px;min-width:34px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:#fff;color:#2878e5;font-size:14px;font-weight:900;line-height:1}
+.voice-note-received .voice-play-btn{background:#2878e5;color:#fff}
+.voice-play-btn:disabled{opacity:.55}
+.voice-note-track{position:relative;flex:1 1 auto;min-width:0;overflow:hidden}
+.voice-wave{height:27px;display:flex;align-items:center;justify-content:space-between;gap:2px;overflow:hidden}
+.voice-wave span{display:block;flex:1 1 2px;min-width:2px;max-width:4px;height:var(--wave-height,12px);border-radius:4px;background:currentColor;opacity:.58}
+.voice-wave span:nth-child(5n+1){--wave-height:8px}.voice-wave span:nth-child(5n+2){--wave-height:16px}.voice-wave span:nth-child(5n+3){--wave-height:22px}.voice-wave span:nth-child(5n+4){--wave-height:12px}.voice-wave span:nth-child(5n){--wave-height:18px}
+.voice-note-progress{position:absolute;left:0;bottom:0;width:0;height:2px;border-radius:2px;background:currentColor;opacity:.8;pointer-events:none}
+.voice-note-times{display:flex;justify-content:space-between;gap:8px;margin-top:5px;font-size:10px;font-weight:650;opacity:.82;font-variant-numeric:tabular-nums}
+.voice-note-player{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.voice-note-message+.message-receipt{display:block;margin-top:3px}
+.bubble.mine:has(.voice-note-sent){background:transparent;padding:5px 38px 5px 5px;box-shadow:none}
+.bubble:has(.voice-note-message){min-width:220px}
+@media(max-width:520px){.voice-note-message{width:min(280px,100%)}.voice-note-card{padding:10px 11px;gap:9px}.voice-play-btn{flex-basis:32px;width:32px;height:32px;min-width:32px}}
