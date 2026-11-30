@@ -654,14 +654,25 @@ async function loadVoiceAudio(player){
     const response=await fetch(VOICE_NOTES_API+"/listen?id="+encodeURIComponent(id),{
       headers:{Authorization:"Bearer "+token}
     });
-    if(!response.ok)throw new Error("Voice note unavailable");
-    const audioUrl=URL.createObjectURL(await response.blob());
+    if(!response.ok){
+      let detail="";
+      try{const data=await response.json();detail=data.error||"";}catch{}
+      throw new Error("Voice note request failed ("+response.status+")"+(detail?": "+detail:""));
+    }
+    const blob=await response.blob();
+    if(!blob.size)throw new Error("The server returned an empty audio file.");
+    if(!blob.type.startsWith("audio/"))throw new Error("The server returned a non-audio file ("+(blob.type||"unknown type")+", "+blob.size+" bytes).");
+    const audioUrl=URL.createObjectURL(blob);
     voiceAudioUrls.set(id,audioUrl);
     player.src=audioUrl;
     player.load();
+    player.dataset.loading="0";
+    player.addEventListener("error",()=>{
+      player.insertAdjacentText("afterend"," Audio format could not be played ("+(blob.type||"unknown type")+", "+blob.size+" bytes).");
+    },{once:true});
   }catch(err){
-    player.insertAdjacentText("afterend"," Voice note unavailable");
-    player.remove();
+    player.dataset.loading="0";
+    player.insertAdjacentText("afterend"," "+(err.message||"Voice note could not be loaded."));
   }
 }
 $("#messageInput").addEventListener("input",()=>{if(!activeFriend)return;setMyTyping(true);if(typingTimer)clearTimeout(typingTimer);typingTimer=setTimeout(()=>setMyTyping(false),2500);});
