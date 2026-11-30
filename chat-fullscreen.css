@@ -67,7 +67,7 @@
     min-height: 0 !important;
     max-height: none !important;
     margin: 0 !important;
-    padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px) !important;
+    padding: env(safe-area-inset-top, 0px) 0 0 !important;
     border: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
