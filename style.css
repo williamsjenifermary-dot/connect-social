@@ -2575,3 +2575,34 @@ body.dark .message-form input#messageInput{background:var(--surface-2);color:var
   .mobile-bottom-nav button span{font-size:17px}
   .mobile-bottom-nav button small{font-size:9px}
 }
+
+
+/* Keep notification and profile as two distinct compact header buttons */
+.header-account-actions{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  padding:0;border:0;border-radius:0;background:transparent;
+  flex:0 0 auto;overflow:visible
+}
+.header-account-actions.hidden{display:none!important}
+.header-account-actions .header-icon-btn,
+.header-account-actions .header-profile-btn{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;
+  width:34px;height:34px;min-width:34px;padding:0;
+  border:1px solid var(--line);border-radius:50%;
+  background:var(--surface-2);color:var(--text);
+  font-size:17px;line-height:1;box-shadow:0 1px 3px rgba(20,35,65,.08)
+}
+.header-account-actions .header-icon-btn:active,
+.header-account-actions .header-profile-btn:active{transform:scale(.95)}
+.header-account-actions .header-avatar{
+  display:flex;width:28px;height:28px;align-items:center;justify-content:center;
+  border-radius:50%;overflow:hidden;background:var(--brand-soft);font-size:15px
+}
+.header-account-actions .header-avatar img{width:100%;height:100%;object-fit:cover}
+.header-account-actions .header-icon-btn i{top:3px;right:3px;width:7px;height:7px}
+@media(max-width:760px){
+  .header-account-actions{gap:8px}
+  .header-account-actions .header-icon-btn,
+  .header-account-actions .header-profile-btn{width:32px;height:32px;min-width:32px}
+  .header-account-actions .header-avatar{width:26px;height:26px}
+}
