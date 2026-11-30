@@ -163,6 +163,16 @@
       <p class="muted">Choose a membership plan and submit your application. Your blue badge is only added after payment is securely confirmed and an administrator approves your request.</p>
       <div id="premiumCurrentStatus" class="premium-status" role="status">Checking your membership…</div>
     </div>
+    <div id="premiumSuccessNotice" class="premium-success-notice hidden" role="status" aria-live="polite">
+      <div class="premium-success-icon" aria-hidden="true">✓</div>
+      <div class="premium-success-copy">
+        <span class="premium-success-eyebrow">APPLICATION RECEIVED</span>
+        <h2>Application submitted successfully!</h2>
+        <p>Your verification application has been received. You do not need to submit it again.</p>
+        <div class="premium-success-status"><span></span> On hold until secure payment is connected</div>
+        <small>No payment has been taken. You will not be charged.</small>
+      </div>
+    </div>
     <div class="card">
       <h3>Choose your country and plan</h3>
       <label>Country
@@ -175,7 +185,7 @@
       <div id="premiumPlans" class="premium-plans"></div>
       <p class="premium-payment-note">Secure checkout is not connected yet. Selecting a plan will not charge you. Applications will remain on hold until payment processing is enabled.</p>
     </div>
-    <div class="card">
+    <div id="premiumApplicationCard" class="card">
       <h3>Verification application</h3>
       <p class="muted">Tell us why your account should be verified. Never submit passwords, bank details or private identity documents in this form.</p>
       <form id="premiumApplicationForm">
@@ -219,5 +229,5 @@ const firebaseConfig={apiKey:"AIzaSyBKTeql4DWdavKlf8RUtK_zsQGuVR0Xx9k",authDomai
 firebase.initializeApp(firebaseConfig);
 </script><script src="app.js?v=compact-header-emoji-nav-20261130d"></script>
 <script src="profile-settings.js?v=android-compact-layout-20261129"></script>
-<script src="premium.js?v=premium-submit-link-fix-20261130"></script><script src="admin.js?v=premium-verification-20261130"></script><script src="premium-admin.js?v=premium-verification-20261130"></script><script src="support-center.js?v=android-compact-layout-20261129"></script>
+<script src="premium.js?v=premium-success-notice-20261130"></script><script src="admin.js?v=premium-verification-20261130"></script><script src="premium-admin.js?v=premium-verification-20261130"></script><script src="support-center.js?v=android-compact-layout-20261129"></script>
 </body></html>
