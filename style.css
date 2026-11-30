@@ -2144,3 +2144,38 @@ body.dark .app:has(#authView:not(.hidden)) .auth-card>.tabs .tab.active{
   color:#fff!important;
   border-color:#2878e5!important;
 }
+
+
+/* Separate Login and Sign Up buttons with a visible gap. */
+.app:has(#authView:not(.hidden)) .auth-card>.tabs{
+  display:flex!important;
+  gap:12px!important;
+  padding:0!important;
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card>.tabs .tab{
+  flex:1 1 0!important;
+  min-width:0!important;
+  border:1.5px solid #2878e5!important;
+  border-radius:10px!important;
+  background:var(--surface)!important;
+  color:#2878e5!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card>.tabs .tab.active{
+  background:#2878e5!important;
+  color:#fff!important;
+  border-color:#2878e5!important;
+  box-shadow:0 2px 6px rgba(40,120,229,.2)!important;
+}
+body.dark .app:has(#authView:not(.hidden)) .auth-card>.tabs .tab{
+  background:var(--surface-2)!important;
+  color:#8ab4ff!important;
+  border-color:#2878e5!important;
+}
+body.dark .app:has(#authView:not(.hidden)) .auth-card>.tabs .tab.active{
+  background:#2878e5!important;
+  color:#fff!important;
+  border-color:#2878e5!important;
+}
