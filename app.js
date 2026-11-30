@@ -91,6 +91,9 @@ document.addEventListener("click",e=>{
 },true);
  function setPage(page){document.querySelectorAll(".nav[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));document.querySelectorAll(".mobile-bottom-nav [data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));document.querySelectorAll(".page").forEach(p=>show(p,p.id===page+"Page"));}
 document.querySelector(".mobile-bottom-nav")?.addEventListener("click",e=>{const b=e.target.closest("button[data-page]");if(b)setPage(b.dataset.page);});
+$("#mobileMoreBtn").onclick=()=>{const menu=$("#mobileMoreMenu");const open=menu.classList.toggle("hidden")===false;$("#mobileMoreBtn").setAttribute("aria-expanded",String(open));};
+$("#mobileMoreMenu").onclick=e=>{const b=e.target.closest("button[data-page]");if(b){setPage(b.dataset.page);$("#mobileMoreMenu").classList.add("hidden");$("#mobileMoreBtn").setAttribute("aria-expanded","false");}};
+$("#mobileLogoutBtn").onclick=()=>$("#logoutBtn").click();
 $("#headerNotifications").onclick=()=>setPage("notifications");
 $("#headerProfile").onclick=()=>setPage("profile");
 function resetPhoneFlow(){phoneConfirmation=null;$("#smsCode").value="";show($("#smsCodeField"),false);$("#authSubmit").textContent=mode==="login"?"Send verification code":"Send verification code";if(recaptchaVerifier){try{recaptchaVerifier.clear();}catch(e){}recaptchaVerifier=null;}$("#recaptcha-container").innerHTML="";}
