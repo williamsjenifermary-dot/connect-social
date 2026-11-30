@@ -1,0 +1,198 @@
+/* Full-screen friend conversation view */
+@media (max-width: 760px) {
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)),
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .app {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    overflow: hidden !important;
+    background: #0b0d12 !important;
+  }
+
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .topbar,
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .sidebar {
+    display: none !important;
+  }
+
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) main {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    max-width: none !important;
+  }
+
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #chatsPage {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 1000 !important;
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    background: #0b0d12 !important;
+  }
+
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .chat-layout {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #0b0d12 !important;
+  }
+
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #chatFriendsView {
+    display: none !important;
+  }
+
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #chatConversationView.chat-box {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: 100% !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px) !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+    background: #0b0d12 !important;
+  }
+
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .chat-head {
+    flex: 0 0 auto !important;
+    min-height: 58px !important;
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    padding: 8px 10px !important;
+    border-bottom: 1px solid #252a34 !important;
+  }
+
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #backToChatFriends {
+    flex: 0 0 34px !important;
+    width: 34px !important;
+    min-width: 34px !important;
+    height: 34px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    font-size: 23px !important;
+  }
+
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #chatAvatar {
+    flex: 0 0 auto !important;
+  }
+
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .chat-head > div:not(.chat-delete-actions) {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #chatName {
+    display: block !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .chat-delete-actions {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    margin: 0 !important;
+    gap: 4px !important;
+    flex-wrap: nowrap !important;
+  }
+
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .chat-delete-actions button {
+    padding: 5px 6px !important;
+    font-size: 9px !important;
+    white-space: nowrap !important;
+  }
+
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #messages.messages {
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    height: auto !important;
+    padding: 12px 10px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #messageForm {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 7px !important;
+    margin: 0 !important;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+    border-top: 1px solid #252a34 !important;
+    background: #0b0d12 !important;
+  }
+
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #messageForm #messageInput {
+    flex: 1 1 0 !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 13px !important;
+    border: 0 !important;
+    border-radius: 22px !important;
+    background: #252a34 !important;
+    color: #fff !important;
+    font-size: 13px !important;
+    box-shadow: none !important;
+  }
+
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #messageForm #messageInput::placeholder {
+    color: #aeb5c2 !important;
+  }
+
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #messageForm .message-attach-btn,
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #messageForm .message-mic-btn,
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #messageForm .message-send-btn {
+    flex: 0 0 32px !important;
+    width: 32px !important;
+    min-width: 32px !important;
+    max-width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    max-height: 32px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    font-size: 16px !important;
+  }
+
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #chatAttachNotice,
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #voiceNoteStatus {
+    flex: 0 0 auto !important;
+    margin: 2px 10px !important;
+    font-size: 11px !important;
+  }
+}
