@@ -91,6 +91,8 @@ document.addEventListener("click",e=>{
 },true);
  function setPage(page){document.querySelectorAll(".nav[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));document.querySelectorAll(".mobile-bottom-nav [data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));document.querySelectorAll(".page").forEach(p=>show(p,p.id===page+"Page"));}
 document.querySelector(".mobile-bottom-nav")?.addEventListener("click",e=>{const b=e.target.closest("button[data-page]");if(b)setPage(b.dataset.page);});
+$("#headerNotifications").onclick=()=>setPage("notifications");
+$("#headerProfile").onclick=()=>setPage("profile");
 function resetPhoneFlow(){phoneConfirmation=null;$("#smsCode").value="";show($("#smsCodeField"),false);$("#authSubmit").textContent=mode==="login"?"Send verification code":"Send verification code";if(recaptchaVerifier){try{recaptchaVerifier.clear();}catch(e){}recaptchaVerifier=null;}$("#recaptcha-container").innerHTML="";}
 function resetEmailCodeFlow(){emailCodeSent=false;emailCodeVerified=false;dobCompleted=false;phoneSignupVerified=false;pendingPhoneUser=null;pendingBirth=null;emailCodeAddress="";$("#emailCode").value="";show($("#emailCodeField"),false);show($("#emailCodeVerify"),false);$("#firstName").value="";$("#lastName").value="";document.querySelectorAll('input[name="signupGenderChoice"]').forEach(r=>r.checked=false);$("#signupGender").value="";$("#signupBirthDay").value="";$("#signupBirthMonth").value="";$("#signupBirthYear").value="";$("#password").value="";}
  function isPhoneValue(value){return value.trim().length>0&&!value.includes("@");}
@@ -194,7 +196,7 @@ function applyTheme(isDark){document.body.classList.toggle("dark",isDark);localS
 $("#themeBtn").onclick=()=>applyTheme(!document.body.classList.contains("dark"));
 applyTheme(localStorage.getItem("connectDark")==="1");
 async function loadProfile(){const ref=db.collection("users").doc(me.uid);const snap=await ref.get();const fallback=cleanName(pendingSignupUsername)||cleanName((me.email||"").split("@")[0])||cleanName((me.phoneNumber||"").replace(/\D/g,"").slice(-8))||"member"+String(me.uid).slice(0,6);profile=snap.exists?snap.data():{uid:me.uid,username:fallback,displayName:me.displayName||fallback,bio:"",photoURL:""};await ref.set({uid:me.uid,username:profile.username||fallback,usernameLower:(profile.username||fallback).toLowerCase(),displayName:profile.displayName||me.displayName||fallback,online:true,lastSeen:serverTime()},{merge:true});renderProfile();}
-function renderProfile(){const name=profile.displayName||profile.username;$("#currentUser").innerHTML=verifiedName(me.uid,name);const profileName=$("#profileName");if(profileName)profileName.innerHTML=verifiedName(me.uid,name);const profileBio=$("#profileBio");if(profileBio)profileBio.textContent=profile.bio||"No bio yet.";$("#profileAvatar").innerHTML=profile.photoURL?'<img src="'+esc(profile.photoURL)+'" alt="Profile picture">':avatar("",name,profile.gender);$("#displayName").value=profile.displayName||"";$("#bioInput").value=profile.bio||"";}
+function renderProfile(){const name=profile.displayName||profile.username;$("#currentUser").innerHTML=verifiedName(me.uid,name);const headerAvatar=$("#headerProfileAvatar");if(headerAvatar)headerAvatar.innerHTML=profile.photoURL?'<img src="'+esc(profile.photoURL)+'" alt="My profile">':(profile.gender==="male"?"👨":profile.gender==="female"?"👩":"👤");const mobileProfile=$("#mobileProfileIcon");if(mobileProfile)mobileProfile.innerHTML=profile.photoURL?'<img src="'+esc(profile.photoURL)+'" alt="" class="mobile-nav-avatar">':"👤";const profileName=$("#profileName");if(profileName)profileName.innerHTML=verifiedName(me.uid,name);const profileBio=$("#profileBio");if(profileBio)profileBio.textContent=profile.bio||"No bio yet.";$("#profileAvatar").innerHTML=profile.photoURL?'<img src="'+esc(profile.photoURL)+'" alt="Profile picture">':avatar("",name,profile.gender);$("#displayName").value=profile.displayName||"";$("#bioInput").value=profile.bio||"";}
 // Profile settings save is handled by profile-settings.js.
 function compressPostImage(file){return new Promise((resolve,reject)=>{if(!file.type.startsWith("image/"))return reject(new Error("Choose an image file."));if(file.size>10*1024*1024)return reject(new Error("Choose a photo smaller than 10 MB."));const reader=new FileReader();reader.onerror=()=>reject(new Error("Could not read that photo."));reader.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error("That photo could not be opened."));img.onload=()=>{const scale=Math.min(1,1000/Math.max(img.width,img.height));const canvas=document.createElement("canvas");canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);let quality=.72,data=canvas.toDataURL("image/jpeg",quality).split(",")[1];while(data.length>500000&&quality>.4){quality-=.08;data=canvas.toDataURL("image/jpeg",quality).split(",")[1];}if(data.length>500000)return reject(new Error("This photo is too large after compression. Try another photo."));resolve(data);};img.src=reader.result;};reader.readAsDataURL(file);});}$("#storyImage").onchange=async()=>{
   const file=$("#storyImage").files[0];
@@ -507,6 +509,10 @@ async function saveChatPreference(uid,patch){
 }
 function renderChatContacts(list){
   const query=($("#chatSearch")?.value||"").trim().toLowerCase();
+  $("#chatListTitle").textContent=showArchivedChats?"Archived Chats":"Messages";
+  $("#chatListSubtitle").textContent=showArchivedChats?"Conversations you have archived":"Your conversations";
+  $("#archivedChatsBtn").classList.toggle("active",showArchivedChats);
+  $("#archivedChatsBtn").querySelector("small").textContent=showArchivedChats?"Back":"Archive";
   const visible=list.filter(p=>{
     const pref=chatPreferences[p.uid]||{};
     const name=(p.displayName||p.username||"").toLowerCase();
@@ -523,14 +529,15 @@ function renderChatContacts(list){
       '<span class="contact-copy"><b>'+verifiedName(p.uid,p.displayName||p.username)+'</b><small class="'+(p.online?'online':'offline')+'">'+(p.online?'● Online':'○ Offline')+'</small></span>'+
       (pref.pinned?'<span class="contact-state" title="Pinned">📌</span>':'')+(pref.muted?'<span class="contact-state" title="Muted">🔕</span>':'')+
       '</button><div class="chat-context-menu">'+
-      '<button type="button" data-chat-action="open" data-uid="'+esc(p.uid)+'">Open Chat</button>'+
-      '<button type="button" data-chat-action="pin" data-uid="'+esc(p.uid)+'">'+(pref.pinned?'Unpin Chat':'Pin Chat')+'</button>'+
-      '<button type="button" data-chat-action="mute" data-uid="'+esc(p.uid)+'">'+(pref.muted?'Unmute':'Mute')+'</button>'+
-      '<button type="button" data-chat-action="archive" data-uid="'+esc(p.uid)+'">'+(pref.archived?'Unarchive':'Archive')+'</button>'+
-      '<button type="button" class="danger" data-chat-action="delete" data-uid="'+esc(p.uid)+'">Delete Chat</button>'+
-      '<button type="button" class="danger" data-chat-action="report" data-uid="'+esc(p.uid)+'">Report</button>'+
+      '<div class="chat-context-title">Conversation options</div>'+
+      '<button type="button" data-chat-action="open" data-uid="'+esc(p.uid)+'"><span class="menu-action-icon">↗</span><span>Open Chat</span></button>'+
+      '<button type="button" data-chat-action="pin" data-uid="'+esc(p.uid)+'"><span class="menu-action-icon">⌖</span><span>'+(pref.pinned?'Unpin Chat':'Pin Chat')+'</span></button>'+
+      '<button type="button" data-chat-action="mute" data-uid="'+esc(p.uid)+'"><span class="menu-action-icon">♩</span><span>'+(pref.muted?'Unmute':'Mute')+'</span></button>'+
+      '<button type="button" data-chat-action="archive" data-uid="'+esc(p.uid)+'"><span class="menu-action-icon">▱</span><span>'+(pref.archived?'Unarchive Chat':'Archive')+'</span></button>'+
+      '<button type="button" class="danger" data-chat-action="delete" data-uid="'+esc(p.uid)+'"><span class="menu-action-icon">⌫</span><span>Delete Chat</span></button>'+
+      '<button type="button" class="danger" data-chat-action="report" data-uid="'+esc(p.uid)+'"><span class="menu-action-icon">⚑</span><span>Report</span></button>'+
       '</div></div>';
-  }).join("")||'<p class="muted chat-empty">No conversations found.</p>';
+  }).join("")||(showArchivedChats?'<div class="chat-empty-state"><span>▱</span><b>No archived chats yet</b><small>Long-press a conversation and choose Archive. It will appear here.</small></div>':'<p class="muted chat-empty">No conversations found.</p>');
 }
 function watchFriends(){
   if(stopFriends)stopFriends();
@@ -632,7 +639,7 @@ $("#chatSearch").addEventListener("input",async()=>{
   const users=await Promise.all(friends.docs.map(d=>db.collection("users").doc(d.id).get()));
   renderChatContacts(users.filter(x=>x.exists).map(x=>({...x.data(),uid:x.id})));
 });
-$("#archivedChatsBtn").onclick=()=>{showArchivedChats=!showArchivedChats;$("#archivedChatsBtn").classList.toggle("active",showArchivedChats);$("#chatSearch").value="";$("#chatSearch").placeholder=showArchivedChats?"Search archived chats":"Search chats";db.collection("users").doc(me.uid).collection("friends").get().then(async friends=>{const users=await Promise.all(friends.docs.map(d=>db.collection("users").doc(d.id).get()));renderChatContacts(users.filter(x=>x.exists).map(x=>({...x.data(),uid:x.id})));});};
+$("#archivedChatsBtn").onclick=async()=>{showArchivedChats=!showArchivedChats;$("#chatSearch").value="";$("#chatSearch").placeholder=showArchivedChats?"Search archived chats":"Search chats";try{const friends=await db.collection("users").doc(me.uid).collection("friends").get();const users=await Promise.all(friends.docs.map(d=>db.collection("users").doc(d.id).get()));renderChatContacts(users.filter(x=>x.exists).map(x=>({...x.data(),uid:x.id})));}catch(err){alert("Could not load archived chats: "+err.message);}};
 $("#chatCameraBtn").onclick=()=>$("#storyImage").click();
 $("#newChatBtn").onclick=()=>{setPage("search");$("#userSearch").focus();};
 
@@ -817,7 +824,7 @@ $("#messageInput").addEventListener("blur",()=>{if(typingTimer)clearTimeout(typi
       const receipt=mine?'<small class="message-receipt">'+(m.readBy===activeFriend.uid?'✓✓ Seen':'✓ Sent')+'</small>':'';
       const voice=m.voiceNoteId?'<div class="voice-note-message '+(mine?'voice-note-sent':'voice-note-received')+'"><div class="voice-note-card"><button type="button" class="voice-play-btn" data-voice-play aria-label="Play voice note">▶</button><div class="voice-note-track"><div class="voice-wave"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="voice-note-progress"></div><div class="voice-note-times"><span class="voice-current-time">0:00</span><span class="voice-total-time">'+Number(m.voiceDurationSeconds||0)+' sec</span></div></div><div class="voice-note-footer">'+receipt+'</div></div><audio class="voice-note-player" preload="none" data-voice-id="'+esc(m.voiceNoteId)+'"></audio></div>':'';
       if(Array.isArray(m.deletedFor)&&m.deletedFor.includes(me.uid))return '';
-      return '<div class="bubble '+(mine?'mine':'')+'" data-message-id="'+esc(d.id)+'">'+(m.text?esc(m.text):'')+voice+(voice?'':receipt)+'<div class="message-actions"><button type="button" data-message-action="me" data-message-id="'+esc(d.id)+'">Delete for me</button><button type="button" data-message-action="everyone" data-message-id="'+esc(d.id)+'">Delete for everyone</button></div></div>';
+      return '<div class="bubble '+(mine?'mine':'')+'" data-message-id="'+esc(d.id)+'">'+(m.text?esc(m.text):'')+voice+(voice?'':receipt)+'<button type="button" class="message-more-btn" data-message-menu="'+esc(d.id)+'" aria-label="Message options" title="Message options">⋯</button><div class="message-actions"><button type="button" data-message-action="me" data-message-id="'+esc(d.id)+'">Delete for me</button>'+(mine?'<button type="button" data-message-action="everyone" data-message-id="'+esc(d.id)+'">Delete for everyone</button>':'')+'</div></div>';
     }).join("");
     $("#messages").querySelectorAll("audio[data-voice-id]").forEach(loadVoiceAudio);
     $("#messages").scrollTop=$("#messages").scrollHeight;
@@ -861,6 +868,8 @@ $("#messages").addEventListener("click",async e=>{
     else audio.pause();
     return;
   }
+  const menuButton=e.target.closest("[data-message-menu]");
+  if(menuButton){const bubble=menuButton.closest(".bubble");$("#messages").querySelectorAll(".message-actions-open").forEach(node=>node.classList.remove("message-actions-open"));bubble?.classList.add("message-actions-open");return;}
   const action=e.target.closest("[data-message-action]");
   if(!action||!activeFriend)return;
   const messageId=action.dataset.messageId;
@@ -920,7 +929,7 @@ function watchNotifications(){
     .onSnapshot(s=>{
       const visibleDocs=s.docs.filter(d=>{const n=d.data();return !(n.type==="message"&&chatPreferences[n.from]?.muted);});
       const unread=visibleDocs.filter(d=>!d.data().read).length;
-      $("#notificationBadge").textContent=unread?String(unread):"";
+      $("#notificationBadge").textContent=unread?String(unread):"";const headerDot=$("#headerNotificationDot");if(headerDot)headerDot.classList.toggle("has-unread",unread>0);
 
       $("#notifications").innerHTML=visibleDocs.map(d=>{
         const n=d.data();
