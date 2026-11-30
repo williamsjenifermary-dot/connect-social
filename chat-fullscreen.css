@@ -318,3 +318,10 @@ body.dark .chat-box {
     border-top-color: var(--chat-line) !important;
   }
 }
+
+/* Conversation list follows the selected app theme */
+#chatFriendsView{background:var(--surface);color:var(--text)}
+body.dark .chat-context-menu{background:#171c26;border-color:#303746}
+body.dark .chat-context-menu button{background:#222936;color:#f4f6fa}
+body.dark .chat-search-wrap{background:#202632}
+body.dark .chat-list-tools button{background:#252d3a;color:#f4f6fa}
