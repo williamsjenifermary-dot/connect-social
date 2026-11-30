@@ -20,7 +20,9 @@
         const link=r.publicLink?'<p><a href="'+safe(r.publicLink)+'" target="_blank" rel="noopener noreferrer">Open public reference</a></p>':"";
         const actions=approved
           ?'<button type="button" class="secondary" data-premium-revoke="'+safe(r.uid)+'" data-request="'+safe(doc.id)+'">Revoke badge</button>'
-          :'<button type="button" class="primary" data-premium-approve="'+safe(r.uid)+'" data-request="'+safe(doc.id)+'" '+(!paid?'disabled title="Payment must be confirmed first"':'')+'>'+(!paid?'Approve (payment required)':'Approve & verify')+'</button> <button type="button" class="secondary" data-premium-reject="'+safe(doc.id)+'">Reject</button>';
+          :r.status==="rejected"
+            ?'<small>Application rejected</small>'
+            :'<button type="button" class="primary" data-premium-approve="'+safe(r.uid)+'" data-request="'+safe(doc.id)+'" '+(!paid?'disabled title="Payment must be confirmed first"':'')+'>'+(!paid?'Approve (payment required)':'Approve & verify')+'</button> <button type="button" class="secondary" data-premium-reject="'+safe(doc.id)+'">Reject</button>';
         return '<div class="admin-entry"><b>'+safe(r.displayName||r.username||"Member")+'</b><small>@'+safe(r.username||"unknown")+' · '+safe(r.plan||"")+" · "+safe(r.currency||"")+" "+safe(r.price||"")+'</small><small>Submitted: '+safe(when(r.createdAt))+'</small><small>Status: '+safe(r.status||"pending")+' · '+paymentLabel+'</small><p>'+safe(r.applicationType||"")+'</p><p>'+safe(r.reason||"")+'</p>'+link+actions+'</div>';
       }).join("")||'<p class="muted">No verification applications yet.</p>';
     }catch(err){panel.innerHTML='<p class="muted">Could not load requests: '+safe(err.message)+'</p>';}
@@ -82,9 +84,9 @@
         if(!confirm("Reject this verification application?"))return;
         reject.disabled=true;
         await db.collection("verificationRequests").doc(reject.dataset.premiumReject).update({status:"rejected",reviewedAt:firebase.firestore.FieldValue.serverTimestamp(),reviewedBy:auth.currentUser.uid});
-        await load();
-        const notice=document.createElement("p");notice.className="muted";notice.textContent="Application rejected successfully.";
-        panel.prepend(notice);
+        const entry=reject.closest(".admin-entry");
+        if(entry)entry.innerHTML='<p class="muted">Application rejected successfully.</p>';
+        load();
         return;
       }
       if(revoke){
@@ -98,7 +100,6 @@
         alert("Verification badge revoked.");
       }
     }catch(err){
-      await load();
       const notice=document.createElement("p");notice.className="muted";notice.textContent="Action failed: "+(err.message||"Unknown error")+". Check administrator access and Firestore rules.";
       panel.prepend(notice);
     }
