@@ -2321,3 +2321,61 @@ body.dark .message-form input#messageInput{background:var(--surface-2);color:var
   .message-form{gap:4px}
   .message-attach-btn,.message-mic-btn,.message-send-btn{flex-basis:34px;width:34px;height:34px}
 }
+
+
+/* Final mobile chat composer proportions: compact round controls, long message field */
+#messageForm{
+  display:flex!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  gap:8px!important;
+}
+#messageForm #messageInput{
+  display:block!important;
+  flex:1 1 0%!important;
+  width:0!important;
+  min-width:0!important;
+  max-width:none!important;
+  height:44px!important;
+  margin:0!important;
+  padding:0 15px!important;
+  border-radius:24px!important;
+  box-sizing:border-box!important;
+}
+#messageForm .message-attach-btn,
+#messageForm .message-mic-btn,
+#messageForm .message-send-btn{
+  display:inline-flex!important;
+  flex:0 0 34px!important;
+  width:34px!important;
+  min-width:34px!important;
+  max-width:34px!important;
+  height:34px!important;
+  min-height:34px!important;
+  max-height:34px!important;
+  padding:0!important;
+  margin:0!important;
+  border-radius:50%!important;
+  box-sizing:border-box!important;
+}
+#messageForm .message-attach-btn{font-size:21px!important}
+#messageForm .message-mic-btn{font-size:16px!important}
+#messageForm .message-send-btn{font-size:15px!important}
+@media(max-width:360px){
+  #messageForm{gap:6px!important}
+  #messageForm .message-attach-btn,
+  #messageForm .message-mic-btn,
+  #messageForm .message-send-btn{
+    flex-basis:31px!important;
+    width:31px!important;
+    min-width:31px!important;
+    max-width:31px!important;
+    height:31px!important;
+    min-height:31px!important;
+    max-height:31px!important;
+  }
+  #messageForm #messageInput{height:42px!important;padding:0 12px!important}
+}
