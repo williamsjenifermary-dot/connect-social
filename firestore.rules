@@ -126,7 +126,6 @@ match /stories/{storyId} {
         && request.resource.data.currency in ['NGN', 'USD', 'GBP']
         && request.resource.data.applicationType in ['Creator', 'Business', 'Organization', 'Other']
         && request.resource.data.reason is string
-        && request.resource.data.reason.size() >= 20
         && request.resource.data.reason.size() <= 800
         && request.resource.data.username is string
         && request.resource.data.displayName is string;
