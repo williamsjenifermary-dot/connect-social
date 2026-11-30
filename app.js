@@ -7,7 +7,7 @@ const emailFor=s=>cleanName(s)+"@connect-app.local";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
 const initials=s=>(s||"?").slice(0,1).toUpperCase();
 const ADMIN_UID="8Ec4cV787gMZLjlJTCL4CUXh9J03";
-function verifiedName(uid,name){return esc(name)+(uid===ADMIN_UID?' <svg class="verified-badge" viewBox="0 0 20 20" role="img" aria-label="Verified admin" title="Verified admin"><path fill="#1877F2" d="M10 0.8l2.1 1.2 2.4-.2 1.2 2.1 2.1 1.2-.2 2.4 1.2 2.1-1.2 2.1.2 2.4-2.1 1.2-1.2 2.1-2.4-.2L10 19.2l-2.1-1.2-2.4.2-1.2-2.1-2.1-1.2.2-2.4L1.2 10l1.2-2.1-.2-2.4 2.1-1.2 1.2-2.1 2.4.2z"/><path d="M5.8 10.2l2.7 2.6 5.7-5.8" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>':"");}
+function verifiedName(uid,name,isVerified=false){return esc(name)+((uid===ADMIN_UID||isVerified)?' <svg class="verified-badge" viewBox="0 0 20 20" role="img" aria-label="Verified admin" title="Verified admin"><path fill="#1877F2" d="M10 0.8l2.1 1.2 2.4-.2 1.2 2.1 2.1 1.2-.2 2.4 1.2 2.1-1.2 2.1.2 2.4-2.1 1.2-1.2 2.1-2.4-.2L10 19.2l-2.1-1.2-2.4.2-1.2-2.1-2.1-1.2.2-2.4L1.2 10l1.2-2.1-.2-2.4 2.1-1.2 1.2-2.1 2.4.2z"/><path d="M5.8 10.2l2.7 2.6 5.7-5.8" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>':"");}
 const show=(el,on)=>{if(el)el.classList.toggle("hidden",!on);};
 const setRequired=(selector,value)=>{const el=$(selector);if(el)el.required=!!value;};
 function note(id,msg){$(id).textContent=msg;}
@@ -21,7 +21,7 @@ function personCard(p,action,label){
     '</button>'+
     '<div class="person-info">'+
       '<button type="button" class="profile-open" data-profile-uid="'+esc(p.uid)+'">'+
-        '<b>'+verifiedName(p.uid,p.displayName||p.username)+'</b>'+
+        '<b>'+verifiedName(p.uid,p.displayName||p.username,p.verified===true)+'</b>'+
       '</button>'+
       '<small>@'+esc(p.username||"")+'</small>'+
       '<small class="'+(isUserOnline(p)?'online':'offline')+'">'+(isUserOnline(p)?'● Online':'○ Offline')+'</small>'+
@@ -47,7 +47,7 @@ async function openPublicProfile(uid){
       <div class="profile-preview-card">
         <div class="public-cover-photo">${p.coverPhotoURL?'<img src="'+esc(p.coverPhotoURL)+'" alt="Cover photo">':'<div class="public-cover-placeholder"></div>'}</div>
         ${avatar(p.photoURL,p.displayName||p.username,p.gender)}
-        <h2>${verifiedName(uid,p.displayName||p.username||"User")}</h2>
+        <h2>${verifiedName(uid,p.displayName||p.username||"User",p.verified===true)}</h2>
         <p>@${esc(p.username||"")}</p>
         <p>${esc(p.bio||"No bio yet.")}</p>
         ${p.showAgePublicly&&Number.isInteger(p.age)?`<p>Age: ${p.age}</p>`:""}
@@ -199,7 +199,7 @@ function applyTheme(isDark){document.body.classList.toggle("dark",isDark);localS
 $("#themeBtn").onclick=()=>applyTheme(!document.body.classList.contains("dark"));
 applyTheme(localStorage.getItem("connectDark")==="1");
 async function loadProfile(){const ref=db.collection("users").doc(me.uid);const snap=await ref.get();const fallback=cleanName(pendingSignupUsername)||cleanName((me.email||"").split("@")[0])||cleanName((me.phoneNumber||"").replace(/\D/g,"").slice(-8))||"member"+String(me.uid).slice(0,6);profile=snap.exists?snap.data():{uid:me.uid,username:fallback,displayName:me.displayName||fallback,bio:"",photoURL:""};await ref.set({uid:me.uid,username:profile.username||fallback,usernameLower:(profile.username||fallback).toLowerCase(),displayName:profile.displayName||me.displayName||fallback,online:true,lastSeen:serverTime()},{merge:true});renderProfile();}
-function renderProfile(){const name=profile.displayName||profile.username;$("#currentUser").innerHTML=verifiedName(me.uid,name);const headerAvatar=$("#headerProfileAvatar");if(headerAvatar){const fallbackAvatar=profile.gender==="male"?"👨":profile.gender==="female"?"👩":"👤";headerAvatar.innerHTML=profile.photoURL?'<img src="'+esc(profile.photoURL)+'" alt="My profile">':fallbackAvatar;const headerPhoto=headerAvatar.querySelector("img");if(headerPhoto)headerPhoto.onerror=()=>{headerAvatar.textContent=fallbackAvatar;};}const mobileProfile=$("#mobileProfileIcon");if(mobileProfile)mobileProfile.innerHTML=profile.photoURL?'<img src="'+esc(profile.photoURL)+'" alt="" class="mobile-nav-avatar">':"👤";const profileName=$("#profileName");if(profileName)profileName.innerHTML=verifiedName(me.uid,name);const profileBio=$("#profileBio");if(profileBio)profileBio.textContent=profile.bio||"No bio yet.";$("#profileAvatar").innerHTML=profile.photoURL?'<img src="'+esc(profile.photoURL)+'" alt="Profile picture">':avatar("",name,profile.gender);$("#displayName").value=profile.displayName||"";$("#bioInput").value=profile.bio||"";}
+function renderProfile(){const name=profile.displayName||profile.username;$("#currentUser").innerHTML=verifiedName(me.uid,name,profile.verified===true);const headerAvatar=$("#headerProfileAvatar");if(headerAvatar){const fallbackAvatar=profile.gender==="male"?"👨":profile.gender==="female"?"👩":"👤";headerAvatar.innerHTML=profile.photoURL?'<img src="'+esc(profile.photoURL)+'" alt="My profile">':fallbackAvatar;const headerPhoto=headerAvatar.querySelector("img");if(headerPhoto)headerPhoto.onerror=()=>{headerAvatar.textContent=fallbackAvatar;};}const mobileProfile=$("#mobileProfileIcon");if(mobileProfile)mobileProfile.innerHTML=profile.photoURL?'<img src="'+esc(profile.photoURL)+'" alt="" class="mobile-nav-avatar">':"👤";const profileName=$("#profileName");if(profileName)profileName.innerHTML=verifiedName(me.uid,name);const profileBio=$("#profileBio");if(profileBio)profileBio.textContent=profile.bio||"No bio yet.";$("#profileAvatar").innerHTML=profile.photoURL?'<img src="'+esc(profile.photoURL)+'" alt="Profile picture">':avatar("",name,profile.gender);$("#displayName").value=profile.displayName||"";$("#bioInput").value=profile.bio||"";}
 // Profile settings save is handled by profile-settings.js.
 function compressPostImage(file){return new Promise((resolve,reject)=>{if(!file.type.startsWith("image/"))return reject(new Error("Choose an image file."));if(file.size>10*1024*1024)return reject(new Error("Choose a photo smaller than 10 MB."));const reader=new FileReader();reader.onerror=()=>reject(new Error("Could not read that photo."));reader.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error("That photo could not be opened."));img.onload=()=>{const scale=Math.min(1,1000/Math.max(img.width,img.height));const canvas=document.createElement("canvas");canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);let quality=.72,data=canvas.toDataURL("image/jpeg",quality).split(",")[1];while(data.length>500000&&quality>.4){quality-=.08;data=canvas.toDataURL("image/jpeg",quality).split(",")[1];}if(data.length>500000)return reject(new Error("This photo is too large after compression. Try another photo."));resolve(data);};img.src=reader.result;};reader.readAsDataURL(file);});}$("#storyImage").onchange=async()=>{
   const file=$("#storyImage").files[0];
