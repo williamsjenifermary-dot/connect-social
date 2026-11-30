@@ -5,6 +5,7 @@
   const panel=document.getElementById("adminVerificationRequests");
   const adminNav=document.getElementById("adminNav");
   const refreshButton=document.getElementById("adminRefresh");
+  const paymentsPanel=document.getElementById("adminPayments");
   const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
   const when=v=>v&&v.toDate?v.toDate().toLocaleString():"Date unavailable";
   let allowed=false;
@@ -24,13 +25,35 @@
       }).join("")||'<p class="muted">No verification applications yet.</p>';
     }catch(err){panel.innerHTML='<p class="muted">Could not load requests: '+safe(err.message)+'</p>';}
   }
+  async function loadPayments(){
+    if(!allowed||!paymentsPanel)return;
+    paymentsPanel.innerHTML='<p class="muted">Loading payment records…</p>';
+    try{
+      const snap=await db.collection("payments").orderBy("createdAt","desc").limit(100).get();
+      if(snap.empty){
+        paymentsPanel.innerHTML='<p class="muted">No confirmed payment records yet. This section will populate only after secure checkout and server-side payment verification are connected.</p>';
+        return;
+      }
+      paymentsPanel.innerHTML=snap.docs.map(doc=>{
+        const p=doc.data();
+        const amount=String(p.currency||"")+" "+String(p.amount??"");
+        const date=p.createdAt&&p.createdAt.toDate?p.createdAt.toDate().toLocaleString():"Date unavailable";
+        return '<div class="admin-entry"><b>'+safe(p.username||p.customerName||"Connect Social member")+'</b><small>Plan: '+safe(p.plan||"Not specified")+' · '+safe(amount)+'</small><small>Status: '+safe(p.status||"unavailable")+'</small><small>Reference: '+safe(p.reference||"Not available")+'</small><small>Date: '+safe(date)+'</small></div>';
+      }).join("");
+    }catch(err){
+      paymentsPanel.innerHTML='<p class="muted">Payment records are not available yet. '+safe(err.message)+'</p>';
+    }
+  }
   auth.onAuthStateChanged(user=>{
     allowed=!!user&&user.uid===ADMIN_UID;
-    if(allowed)load();
-    else if(panel)panel.innerHTML='<p class="muted">Administrator access required.</p>';
+    if(allowed){load();loadPayments();}
+    else{
+      if(panel)panel.innerHTML='<p class="muted">Administrator access required.</p>';
+      if(paymentsPanel)paymentsPanel.innerHTML='<p class="muted">Administrator access required.</p>';
+    }
   });
-  adminNav?.addEventListener("click",load);
-  refreshButton?.addEventListener("click",load);
+  adminNav?.addEventListener("click",()=>{load();loadPayments();});
+  refreshButton?.addEventListener("click",()=>{load();loadPayments();});
   panel?.addEventListener("click",async e=>{
     if(!allowed)return;
     const approve=e.target.closest("[data-premium-approve]");
