@@ -675,11 +675,8 @@ $("#messageInput").addEventListener("blur",()=>{if(typingTimer)clearTimeout(typi
     if(hidden.exists&&hidden.data().deletedAt)cutoff=hidden.data().deletedAt.toMillis();
   }catch(err){console.warn("Could not load chat visibility:",err);}
   if(!activeFriend)return;
-  stopMessages=db.collection("chats").doc(id).collection("messages").orderBy("createdAt","desc").limit(100).onSnapshot(s=>{
-    const visible=s.docs.filter(d=>{
-      const m=d.data(),created=m.createdAt?.toMillis?.()||0;
-      return created>cutoff;
-    }).reverse();
+  stopMessages=db.collection("chats").doc(id).collection("messages").where("createdAt",">",firebase.firestore.Timestamp.fromMillis(cutoff)).orderBy("createdAt","asc").limit(100).onSnapshot(s=>{
+    const visible=s.docs;
     const unread=visible.filter(d=>{
       const m=d.data();
       return m.uid!==me.uid&&m.readBy!==me.uid;
