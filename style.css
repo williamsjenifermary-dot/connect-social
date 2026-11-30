@@ -1771,3 +1771,57 @@ body.dark .app:has(#authView:not(.hidden)) .auth-card{
     overflow-y:auto;
   }
 }
+
+/* Match the approved full-screen welcome preview while inheriting the active theme. */
+.app:has(#authView:not(.hidden)) .auth-card{
+  justify-content:space-between!important;
+  align-items:center;
+  gap:clamp(8px,2.2vh,22px);
+  padding:clamp(22px,4vh,42px) clamp(20px,6vw,42px) calc(clamp(18px,3vh,30px) + env(safe-area-inset-bottom,0px))!important;
+  background:var(--bg)!important;
+  color:var(--text)!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card>.auth-brand{
+  align-self:flex-start;
+  margin:0!important;
+  text-align:left;
+  font-size:clamp(27px,4vh,34px);
+}
+.app:has(#authView:not(.hidden)) .auth-card>h1{
+  margin:0!important;
+  font-size:clamp(27px,4vh,36px)!important;
+  text-align:center;
+}
+.app:has(#authView:not(.hidden)) .auth-card>p:not(.message):not(.auth-switch-prompt){
+  margin:0!important;
+  text-align:center;
+}
+.app:has(#authView:not(.hidden)) .auth-card>.tabs{
+  margin:0 auto!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card form{
+  margin:0 auto!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card>.message{
+  margin:0 auto!important;
+}
+.app:has(#authView:not(.hidden)) .auth-switch-prompt{
+  margin:0 auto!important;
+  text-align:center;
+  color:var(--muted);
+  font-size:14px;
+}
+.app:has(#authView:not(.hidden)) .auth-switch-prompt button{
+  padding:0;
+  background:transparent;
+  color:var(--brand);
+  font-weight:750;
+}
+@media(max-height:700px){
+  .app:has(#authView:not(.hidden)) .auth-card{
+    justify-content:flex-start!important;
+    gap:10px;
+    overflow-y:auto;
+  }
+  .app:has(#authView:not(.hidden)) .auth-card>.auth-brand{margin-bottom:4px!important}
+}
