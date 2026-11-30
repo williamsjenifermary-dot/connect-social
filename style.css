@@ -1843,3 +1843,105 @@ body.dark .app:has(#authView:not(.hidden)) .auth-card{
 .app:has(#authView:not(.hidden)) .auth-card>.auth-brand span{
   color:#60a5fa!important;
 }
+
+
+/* Welcome header: brand and theme control share one balanced top row. */
+.app:has(#authView:not(.hidden)) .topbar{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  background:#2878e5!important;
+  border:0!important;
+  padding:0 18px!important;
+}
+.app:has(#authView:not(.hidden)) .topbar>.brand{
+  display:block!important;
+  margin:0!important;
+  color:#fff!important;
+  font-size:20px!important;
+  line-height:1!important;
+  font-weight:850!important;
+  letter-spacing:-.6px!important;
+}
+.app:has(#authView:not(.hidden)) .topbar>.brand span{color:#bfdbfe!important}
+.app:has(#authView:not(.hidden)) .top-actions{
+  display:flex!important;
+  align-items:center!important;
+  margin-left:auto!important;
+}
+.app:has(#authView:not(.hidden)) .top-actions .user-pill{display:none!important}
+.app:has(#authView:not(.hidden)) .top-actions #themeBtn{
+  background:rgba(255,255,255,.16)!important;
+  color:#fff!important;
+  border:1px solid rgba(255,255,255,.32)!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card>.auth-brand{display:none!important}
+
+/* Blue full-screen welcome backdrop; dark mode keeps its own deeper blue. */
+.app:has(#authView:not(.hidden)) #authView.auth-view,
+.app:has(#authView:not(.hidden)) .auth-card{
+  background:linear-gradient(145deg,#2878e5 0%,#1556bd 100%)!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card{
+  color:#fff!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card>.welcome-heading{
+  color:#fff!important;
+  text-align:center!important;
+  font-size:clamp(29px,4.5vh,38px)!important;
+  line-height:1.12!important;
+  margin:0!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card>.welcome-heading span{
+  display:block;
+  margin-top:5px;
+  color:#dbeafe!important;
+  font-size:clamp(19px,3vh,25px)!important;
+  font-weight:700!important;
+  letter-spacing:-.3px;
+}
+.app:has(#authView:not(.hidden)) .auth-card>p:not(.message):not(.auth-switch-prompt){
+  color:#eaf2ff!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card .auth-switch-prompt{
+  color:#eaf2ff!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card .auth-switch-prompt button{
+  color:#fff!important;
+  text-decoration:underline;
+}
+.app:has(#authView:not(.hidden)) .auth-card>.tabs{
+  background:rgba(255,255,255,.15)!important;
+  border-color:rgba(255,255,255,.3)!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card>.tabs .tab{color:#eaf2ff!important}
+.app:has(#authView:not(.hidden)) .auth-card>.tabs .tab.active{
+  background:#fff!important;
+  color:#1d5fc4!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card form label{color:#fff!important}
+.app:has(#authView:not(.hidden)) .auth-card form input{
+  background:#fff!important;
+  color:#172033!important;
+  border-color:#dbeafe!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card form input::placeholder{color:#687386!important}
+.app:has(#authView:not(.hidden)) .auth-card .forgot-password{color:#fff!important}
+.app:has(#authView:not(.hidden)) .auth-card form .primary{
+  background:#fff!important;
+  color:#1d5fc4!important;
+  box-shadow:0 5px 16px rgba(0,0,0,.14)!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card form .primary:hover{background:#eaf2ff!important}
+.app:has(#authView:not(.hidden)) .auth-card>.message{color:#fff!important}
+body.dark .app:has(#authView:not(.hidden)) .topbar{
+  background:#102f66!important;
+}
+body.dark .app:has(#authView:not(.hidden)) #authView.auth-view,
+body.dark .app:has(#authView:not(.hidden)) .auth-card{
+  background:linear-gradient(145deg,#12366f 0%,#081a38 100%)!important;
+}
+@media(max-width:600px){
+  .app:has(#authView:not(.hidden)) .topbar{padding:0 14px!important}
+  .app:has(#authView:not(.hidden)) .topbar>.brand{font-size:19px!important}
+}
