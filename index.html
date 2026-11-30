@@ -188,8 +188,9 @@
             <option value="Other">Other</option>
           </select>
         </label>
-        <label>Public website or social profile (optional)
-          <input id="premiumPublicLink" type="url" maxlength="300" placeholder="https://">
+        <label>Optional reference link (website or social profile)
+          <input id="premiumPublicLink" type="text" inputmode="url" maxlength="300" autocomplete="url" placeholder="Example: example.com or your public profile link (optional)">
+          <small class="field-help">You can leave this empty. If you enter a link, https:// will be added when needed.</small>
         </label>
         <label>Why are you requesting verification?
           <textarea id="premiumReason" maxlength="800" placeholder="Optional: tell us how people can identify your authentic profile…"></textarea>
@@ -218,5 +219,5 @@ const firebaseConfig={apiKey:"AIzaSyBKTeql4DWdavKlf8RUtK_zsQGuVR0Xx9k",authDomai
 firebase.initializeApp(firebaseConfig);
 </script><script src="app.js?v=compact-header-emoji-nav-20261130d"></script>
 <script src="profile-settings.js?v=android-compact-layout-20261129"></script>
-<script src="premium.js?v=premium-application-optional-reason-20261130"></script><script src="admin.js?v=premium-verification-20261130"></script><script src="premium-admin.js?v=premium-verification-20261130"></script><script src="support-center.js?v=android-compact-layout-20261129"></script>
+<script src="premium.js?v=premium-submit-link-fix-20261130"></script><script src="admin.js?v=premium-verification-20261130"></script><script src="premium-admin.js?v=premium-verification-20261130"></script><script src="support-center.js?v=android-compact-layout-20261129"></script>
 </body></html>
