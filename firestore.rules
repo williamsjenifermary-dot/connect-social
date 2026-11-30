@@ -87,7 +87,7 @@ match /stories/{storyId} {
       allow read: if activeUser() && resource.data.to == request.auth.uid;
       allow update: if activeUser() && resource.data.to == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']) && request.resource.data.read is bool;
       allow create: if activeUser() && request.resource.data.from == request.auth.uid;
-      allow delete: if activeUser() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
+      allow delete: if false;
     }
     match /chats/{chatId}/typing/{uid} {
       allow read: if activeUser() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
