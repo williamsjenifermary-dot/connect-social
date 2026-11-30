@@ -2270,3 +2270,7 @@ body:has(.app #authView:not(.hidden)) .auth-card::-webkit-scrollbar{
   .message-form input{flex:1 1 100%}
   .message-form button{flex:1 1 auto}
 }
+
+.chat-delete-actions{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto;}
+.chat-delete-actions button{font-size:12px;padding:7px 9px;}
+@media(max-width:520px){.chat-head{flex-wrap:wrap;}.chat-delete-actions{width:100%;margin-left:0;}}
