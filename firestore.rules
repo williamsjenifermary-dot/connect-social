@@ -91,7 +91,7 @@ match /stories/{storyId} {
         && request.resource.data.from == request.auth.uid
         && request.resource.data.to is string
         && request.resource.data.type is string
-        && (request.resource.data.type in ['like','comment','friend_request','friend_accepted','message','follow','story_view']
+        && (request.resource.data.type in ['like','comment','friend_request','friend_accepted','message','follow','story_view','new_post','new_story']
           || (isAdmin() && request.resource.data.type == 'announcement'));
       allow delete: if activeUser() && resource.data.to == request.auth.uid;
     }
