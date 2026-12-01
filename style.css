@@ -2908,3 +2908,58 @@ body.dark .test-transactions-table td{border-color:var(--line)}
  .notification-copy p{font-size:12px}
  .notification-tabs button{flex:1;padding:8px 6px}
 }
+
+
+/* Notification card layout fix: keep avatar, content and actions in distinct horizontal columns. */
+.notification-item:not(.selection-mode){
+  grid-template-columns:44px minmax(0,1fr) 30px !important;
+}
+.notification-item.selection-mode{
+  grid-template-columns:22px 44px minmax(0,1fr) 30px !important;
+}
+.notification-item>.notification-avatar{
+  grid-column:auto;
+  grid-row:1;
+  align-self:start;
+  justify-self:start;
+}
+.notification-item>.notification-copy{
+  grid-column:auto;
+  grid-row:1;
+  min-width:0;
+  width:100%;
+  max-width:100%;
+}
+.notification-item>.notification-actions{
+  grid-column:auto;
+  grid-row:1;
+  align-self:start;
+  min-width:0;
+}
+.notification-item .notification-title,
+.notification-item .notification-copy p,
+.notification-item .notification-copy>small{
+  max-width:100%;
+  word-break:normal;
+  overflow-wrap:break-word;
+}
+.notification-item .notification-avatar img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+@media(max-width:560px){
+  .notification-item:not(.selection-mode){
+    grid-template-columns:40px minmax(0,1fr) 28px !important;
+    gap:8px;
+  }
+  .notification-item.selection-mode{
+    grid-template-columns:18px 40px minmax(0,1fr) 28px !important;
+    gap:8px;
+  }
+  .notification-item>.notification-avatar{
+    width:40px;
+    height:40px;
+    flex-basis:40px;
+  }
+}
