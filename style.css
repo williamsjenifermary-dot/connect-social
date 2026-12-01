@@ -2983,3 +2983,137 @@ body.dark .test-transactions-table td{border-color:var(--line)}
 .notification-detail-message{margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
 .notification-detail-panel>small{color:var(--muted);font-size:12px}
 @media(max-width:560px){.notification-item.selection-mode{grid-template-columns:18px 40px minmax(0,1fr) 28px!important;column-gap:8px!important}.notification-item.selection-mode>.notification-select-slot{width:18px}.notification-detail-panel{padding:16px}}
+
+
+/* Full-screen announcement reader: edge-to-edge on phones and desktop. */
+.notification-detail-backdrop.announcement-detail-fullscreen{
+  position:fixed!important;
+  inset:0!important;
+  z-index:10000!important;
+  display:flex!important;
+  align-items:stretch!important;
+  justify-content:stretch!important;
+  width:100vw!important;
+  height:100vh!important;
+  height:100dvh!important;
+  max-width:none!important;
+  max-height:none!important;
+  padding:0!important;
+  margin:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:var(--surface)!important;
+}
+.announcement-detail-fullscreen .notification-detail-panel{
+  display:flex!important;
+  flex-direction:column!important;
+  gap:0!important;
+  width:100%!important;
+  max-width:none!important;
+  height:100%!important;
+  max-height:none!important;
+  min-height:0!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+  box-sizing:border-box!important;
+  padding:0!important;
+  margin:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:var(--surface)!important;
+  color:var(--text)!important;
+  box-shadow:none!important;
+}
+.announcement-detail-fullscreen .notification-detail-head{
+  position:sticky;
+  top:0;
+  z-index:2;
+  flex:0 0 auto;
+  min-height:58px;
+  padding:12px 18px;
+  background:var(--surface-2);
+}
+.announcement-detail-fullscreen .notification-detail-head h2{font-size:16px}
+.announcement-detail-fullscreen .notification-detail-close{
+  display:grid;
+  place-items:center;
+  width:38px;
+  height:38px;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:transparent;
+  color:var(--text);
+  font-size:30px;
+  line-height:1;
+}
+.announcement-detail-fullscreen .notification-detail-sender-row{
+  display:flex;
+  align-items:center;
+  gap:13px;
+  padding:24px 22px 12px;
+}
+.notification-detail-admin-avatar{
+  display:grid;
+  place-items:center;
+  width:52px;
+  height:52px;
+  flex:0 0 52px;
+  border-radius:50%;
+  background:#203d65;
+  color:#fff;
+  font-size:17px;
+  font-weight:900;
+}
+.notification-detail-sender-wrap{display:grid;gap:5px;min-width:0}
+.announcement-detail-fullscreen .notification-detail-sender{margin:0;color:var(--text);font-size:14px}
+.notification-detail-official{color:var(--muted);font-size:12px}
+.announcement-detail-fullscreen .notification-detail-date{display:block;padding:4px 22px 0;color:var(--muted);font-size:12px}
+.announcement-detail-fullscreen .notification-detail-title{
+  margin:16px 22px 18px;
+  font-size:clamp(23px,5vw,32px);
+  line-height:1.22;
+  overflow-wrap:anywhere;
+}
+.announcement-detail-fullscreen .notification-detail-message{
+  flex:1 0 auto;
+  margin:0;
+  padding:0 22px 28px;
+  color:var(--text);
+  font-size:15px;
+  line-height:1.75;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+.announcement-detail-fullscreen .notification-detail-footer{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-top:auto;
+  padding:18px 22px calc(18px + env(safe-area-inset-bottom,0px));
+  border-top:1px solid var(--line);
+  color:var(--muted);
+  font-size:12px;
+}
+.notification-detail-read{
+  padding:5px 10px;
+  border-radius:999px;
+  background:var(--brand-soft);
+  color:var(--brand);
+  font-weight:800;
+}
+@media(min-width:700px){
+  .announcement-detail-fullscreen .notification-detail-sender-row,
+  .announcement-detail-fullscreen .notification-detail-date,
+  .announcement-detail-fullscreen .notification-detail-title,
+  .announcement-detail-fullscreen .notification-detail-message,
+  .announcement-detail-fullscreen .notification-detail-footer{padding-left:max(28px,calc((100vw - 900px)/2));padding-right:max(28px,calc((100vw - 900px)/2))}
+}
+@media(max-width:560px){
+  .announcement-detail-fullscreen .notification-detail-sender-row{padding:22px 18px 12px}
+  .announcement-detail-fullscreen .notification-detail-date{padding-left:18px;padding-right:18px}
+  .announcement-detail-fullscreen .notification-detail-title{margin-left:18px;margin-right:18px}
+  .announcement-detail-fullscreen .notification-detail-message{padding-left:18px;padding-right:18px}
+  .announcement-detail-fullscreen .notification-detail-footer{padding-left:18px;padding-right:18px}
+}
