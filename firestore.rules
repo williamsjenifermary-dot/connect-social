@@ -8,7 +8,7 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if activeUser() || isSelf(uid) || isAdmin();
       allow create: if isSelf(uid) && activeUser() && !request.resource.data.keys().hasAny(['verified','verifiedAt','verifiedBy']);
-      allow update: if (isSelf(uid) && activeUser() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['suspended', 'suspensionReason', 'suspendedAt', 'suspendedBy', 'verified', 'verifiedAt', 'verifiedBy'])) || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['suspended', 'suspensionReason', 'suspendedAt', 'suspendedBy', 'verified', 'verifiedAt', 'verifiedBy']));
+      allow update: if (isSelf(uid) && activeUser() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['suspended', 'suspensionReason', 'suspendedAt', 'suspendedBy', 'verified', 'verifiedAt', 'verifiedBy'])) || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['suspended', 'suspensionReason', 'suspendedAt', 'suspendedBy', 'verified', 'verifiedAt', 'verifiedBy', 'verifiedSource', 'verifiedReason']));
       allow delete: if false;
       match /friends/{friendUid} {
         allow read: if activeUser() && isSelf(uid);
@@ -134,6 +134,21 @@ match /stories/{storyId} {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','adminNote','reviewedAt','reviewedBy'])
         && request.resource.data.status in ['approved','rejected','revoked'];
       allow delete: if false;
+    }
+
+    match /manualVerificationAudit/{auditId} {
+      // Private, append-only audit trail for administrator-granted badges.
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['action','targetUid','reason','adminUid','createdAt'])
+        && request.resource.data.action in ['granted','revoked']
+        && request.resource.data.targetUid is string
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.reason.size() <= 500
+        && request.resource.data.adminUid == request.auth.uid
+        && request.resource.data.createdAt is timestamp;
+      allow update, delete: if false;
     }
     match /payments/{paymentId} {
       // Payment records are written only by trusted server-side payment verification.
