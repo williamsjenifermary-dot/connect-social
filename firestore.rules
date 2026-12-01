@@ -92,13 +92,17 @@ match /stories/{storyId} {
         && request.resource.data.to is string
         && request.resource.data.type is string
         && (request.resource.data.type in ['like','comment','friend_request','friend_accepted','message','follow','story_view','new_post','new_story']
-          || (isAdmin() && request.resource.data.type == 'announcement'));
+          || (isAdmin() && request.resource.data.type == 'announcement'
+            && (!('bannerImageData' in request.resource.data)
+              || (request.resource.data.bannerImageData is string && request.resource.data.bannerImageData.size() <= 300000))));
       allow delete: if activeUser() && resource.data.to == request.auth.uid;
     }
     match /notificationBroadcasts/{broadcastId} {
       allow read: if isAdmin();
       allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['adminUid','title','message','recipientCount','audience','createdAt'])
+        && request.resource.data.keys().hasOnly(['adminUid','title','message','recipientCount','audience','createdAt','bannerImageData'])
+        && (!('bannerImageData' in request.resource.data)
+          || (request.resource.data.bannerImageData is string && request.resource.data.bannerImageData.size() <= 300000))
         && request.resource.data.adminUid == request.auth.uid
         && request.resource.data.title is string
         && request.resource.data.title.size() > 0

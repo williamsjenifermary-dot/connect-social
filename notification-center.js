@@ -56,7 +56,7 @@
         avatar(n)+
         '<div class="notification-copy"><div class="notification-title">'+title+'</div><p>'+body+'</p>'+
         '<small>'+safe(n.fromName||((type==="announcement")?"Connect Social":"Connect member"))+' · '+safe(when(n.createdAt))+(n.read?"":" · <b>New</b>")+'</small>'+
-        (preview||n.hasPhoto?'<div class="notice-preview">'+(preview?safe(preview):"")+(n.hasPhoto?'<span class="notice-photo-label">📷 Includes a photo</span>':"")+'</div>':"")+
+        (n.bannerImageData?'<div class="notice-preview notification-banner-preview"><img src="'+safe(n.bannerImageData)+'" alt="Announcement banner"></div>':(preview||n.hasPhoto?'<div class="notice-preview">'+(preview?safe(preview):"")+(n.hasPhoto?'<span class="notice-photo-label">📷 Includes a photo</span>':"")+'</div>':""))+
         '</div><div class="notification-actions"><button type="button" class="notification-more" data-notice-menu="'+id+'" aria-label="Notification options" aria-expanded="false">⋮</button>'+
         '<div class="notice-menu hidden" data-notice-menu-panel="'+id+'">'+
         '<button type="button" data-notice-action="read" data-id="'+id+'">'+(n.read?"Already read":"Mark as read")+'</button>'+
@@ -195,7 +195,15 @@
     read.textContent="✓✓  Read";
     footer.append(footerText,read);
 
-    panel.append(head,senderRow,stamp,title,message,footer);
+    if(isAnnouncement&&n.bannerImageData){
+      const banner=document.createElement("img");
+      banner.className="notification-detail-banner";
+      banner.src=n.bannerImageData;
+      banner.alt="Connect Social announcement banner";
+      panel.append(head,senderRow,banner,stamp,title,message,footer);
+    }else{
+      panel.append(head,senderRow,stamp,title,message,footer);
+    }
     modal.append(panel);
     modal.addEventListener("click",e=>{if(e.target===modal)closeNotificationDetails();});
     const onKey=e=>{
@@ -299,6 +307,12 @@
   const memberSelect=$id("adminNotificationMember");
   const status=$id("adminNotificationStatus");
   const history=$id("adminNotificationHistory");
+  const imageInput=$id("adminNotificationImage");
+  const imagePreview=$id("adminNotificationImagePreview");
+  const imagePreviewImg=$id("adminNotificationImagePreviewImg");
+  const previewPanel=$id("adminNotificationPreview");
+  const previewImage=$id("adminNotificationPreviewImg");
+  let bannerImageData="";
   let adminReady=false;
   function adminMessage(message,isError=false){if(status){status.textContent=message;status.classList.toggle("error",isError);}}
   async function getAllUsers(){
@@ -323,10 +337,66 @@
     if(!history||!me||me.uid!==ADMIN_UID)return;
     try{
       const snap=await db.collection("notificationBroadcasts").orderBy("createdAt","desc").limit(10).get();
-      history.innerHTML=snap.docs.map(d=>{const n=d.data();return '<div class="admin-notification-history-item"><b>'+safe(n.title||"Announcement")+'</b><p>'+safe(n.message||"")+'</p><small>'+safe(n.recipientCount||0)+' recipients · '+safe(when(n.createdAt))+'</small></div>';}).join("")||'<p class="muted">No announcements sent yet.</p>';
+      history.innerHTML=snap.docs.map(d=>{
+        const n=d.data();
+        return '<div class="admin-notification-history-item">'+(n.bannerImageData?'<img class="admin-notification-history-image" src="'+safe(n.bannerImageData)+'" alt="Announcement banner">':'')+'<b>'+safe(n.title||"Announcement")+'</b><p>'+safe(n.message||"")+'</p><small>'+safe(n.recipientCount||0)+' recipients · '+safe(when(n.createdAt))+'</small></div>';
+      }).join("")||'<p class="muted">No announcements sent yet.</p>';
     }catch(err){history.innerHTML='<p class="muted">Could not load delivery history: '+safe(err.message)+'</p>';}
   }
   function updateAudience(){if(memberSelect)memberSelect.classList.toggle("hidden",!audience||audience.value!=="member");}
+  function updateAnnouncementPreview(){
+    const title=$id("adminNotificationTitle")?.value.trim()||"Big updates are here!";
+    const message=$id("adminNotificationMessage")?.value.trim()||"Your announcement message will appear here.";
+    const previewTitle=$id("adminNotificationPreviewTitle"),previewMessage=$id("adminNotificationPreviewMessage");
+    if(previewTitle)previewTitle.textContent=title;
+    if(previewMessage)previewMessage.textContent=message;
+    if(previewImage){previewImage.src=bannerImageData;previewImage.classList.toggle("hidden",!bannerImageData);}
+  }
+  function compressAnnouncementImage(file){
+    return new Promise((resolve,reject)=>{
+      if(!file||!file.type.startsWith("image/")){reject(new Error("Choose a valid image file."));return;}
+      const reader=new FileReader();
+      reader.onerror=()=>reject(new Error("Could not read that image."));
+      reader.onload=()=>{
+        const img=new Image();
+        img.onerror=()=>reject(new Error("Could not open that image."));
+        img.onload=()=>{
+          const scale=Math.min(1,1200/img.width,675/img.height);
+          const canvas=document.createElement("canvas");
+          canvas.width=Math.max(1,Math.round(img.width*scale));
+          canvas.height=Math.max(1,Math.round(img.height*scale));
+          const ctx=canvas.getContext("2d");
+          if(!ctx){reject(new Error("Image preview is not supported in this browser."));return;}
+          ctx.fillStyle="#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);
+          ctx.drawImage(img,0,0,canvas.width,canvas.height);
+          let quality=.82,data=canvas.toDataURL("image/jpeg",quality);
+          while(data.length>280000&&quality>.42){quality-=.08;data=canvas.toDataURL("image/jpeg",quality);}
+          if(data.length>300000){reject(new Error("That image is too large. Please choose a smaller image."));return;}
+          resolve(data);
+        };
+        img.src=reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  if(imageInput)imageInput.addEventListener("change",async()=>{
+    const file=imageInput.files&&imageInput.files[0];if(!file)return;
+    adminMessage("Preparing banner image…");
+    try{
+      bannerImageData=await compressAnnouncementImage(file);
+      if(imagePreviewImg)imagePreviewImg.src=bannerImageData;
+      if(imagePreview)imagePreview.classList.remove("hidden");
+      updateAnnouncementPreview();
+      adminMessage("Banner image ready.");
+    }catch(err){bannerImageData="";imageInput.value="";if(imagePreview)imagePreview.classList.add("hidden");adminMessage(err.message,true);}
+  });
+  if($id("adminNotificationRemoveImage"))$id("adminNotificationRemoveImage").addEventListener("click",()=>{
+    bannerImageData="";if(imageInput)imageInput.value="";if(imagePreview)imagePreview.classList.add("hidden");updateAnnouncementPreview();adminMessage("Banner image removed.");
+  });
+  if($id("adminNotificationPreviewButton"))$id("adminNotificationPreviewButton").addEventListener("click",()=>{
+    updateAnnouncementPreview();if(previewPanel)previewPanel.classList.toggle("hidden");
+  });
+  [$id("adminNotificationTitle"),$id("adminNotificationMessage")].forEach(input=>input?.addEventListener("input",updateAnnouncementPreview));
   if(audience)audience.addEventListener("change",updateAudience);
   if(form)form.addEventListener("submit",async e=>{
     e.preventDefault();
@@ -355,15 +425,15 @@
       for(let i=0;i<recipients.length;i+=20){
         const batch=recipients.slice(i,i+20);
         await Promise.all(batch.map(uid=>db.collection("notifications").add({
-          to:uid,type:"announcement",title,message,text:message,from:me.uid,fromName:"Connect Social",read:false,createdAt:serverTime()
+          to:uid,type:"announcement",title,message,text:message,from:me.uid,fromName:"Connect Social",read:false,createdAt:serverTime(),...(bannerImageData?{bannerImageData}: {})
         })));
         sent+=batch.length;
         adminMessage("Sending… "+sent+" of "+recipients.length);
       }
       await db.collection("notificationBroadcasts").add({
-        adminUid:me.uid,title,message,recipientCount:sent,audience:mode,createdAt:serverTime()
+        adminUid:me.uid,title,message,recipientCount:sent,audience:mode,createdAt:serverTime(),...(bannerImageData?{bannerImageData}: {})
       });
-      form.reset();updateAudience();
+      form.reset();bannerImageData="";if(imagePreview)imagePreview.classList.add("hidden");if(previewPanel)previewPanel.classList.add("hidden");updateAudience();updateAnnouncementPreview();
       adminMessage("Notification sent successfully to "+sent+" member"+(sent===1?"":"s")+".");
       await loadHistory();
     }catch(err){adminMessage("Could not complete sending: "+err.message,true);}

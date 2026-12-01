@@ -115,11 +115,34 @@
 <div id="reportsPage" class="page hidden"><div class="card"><h2>🚩 Report Center</h2><p class="muted">Tell us about a problem or something that needs review. Reports are sent privately to the admin team.</p><form id="reportForm"><label>What are you reporting?<select id="reportCategory" required><option value="">Choose a category</option><option value="Account">An account</option><option value="Post">A post</option><option value="Message">A message</option><option value="Harassment">Harassment or bullying</option><option value="Other">Other problem</option></select></label><label>Username or link (optional)<input id="reportTarget" maxlength="160" placeholder="Who or what is this about?"></label><label>Tell us what happened<textarea id="reportDetails" maxlength="1500" required placeholder="Describe the issue clearly…"></textarea></label><button class="primary" type="submit">Submit report</button><p id="reportStatus" class="settings-message" role="status"></p></form></div></div><div id="supportPage" class="page hidden"><div class="card"><h2>💬 Connect Support</h2><p class="muted">Send a message to the Connect Social support team. You can leave a message any time; replies appear here when the team is available.</p><div id="supportMessages" class="support-messages" aria-live="polite"></div><form id="supportForm" class="support-form"><textarea id="supportInput" maxlength="1200" required placeholder="How can we help?"></textarea><button class="primary" type="submit">Send message</button></form><p id="supportStatus" class="settings-message" role="status"></p></div></div><div id="adminPage" class="page hidden"><div class="card"><h2>🛡️ Admin Dashboard</h2><p class="muted">Review community members and publicly shared content. Private messages are not shown here.</p><div class="admin-stats"><div><strong id="adminMemberCount">—</strong><span>Members shown (up to 100)</span></div><div><strong id="adminPostCount">—</strong><span>Posts shown (up to 100)</span></div><div><strong id="adminStoryCount">—</strong><span>Stories shown (up to 100)</span></div></div><button class="secondary" id="adminRefresh" type="button">Refresh dashboard</button></div><div class="card"><h2>Members (up to 100)</h2><div id="adminMembers"><p class="muted">Loading…</p></div></div><div class="card"><h2>Recent posts</h2><div id="adminPosts"><p class="muted">Loading…</p></div></div><div class="card"><h2>🚩 Member reports</h2><div id="adminReports"><p class="muted">Loading…</p></div></div><div class="card"><h2>💬 Support inbox</h2><div id="adminSupport"><p class="muted">Loading…</p></div></div><div id="adminNotificationCard" class="card admin-notification-card hidden">
   <div class="admin-notification-heading"><div><span class="admin-notification-eyebrow">ADMIN • COMMUNITY</span><h2>📣 Send a notification</h2><p class="muted">Send an in-app announcement to all active members or one selected member.</p></div></div>
   <form id="adminNotificationForm" class="admin-notification-form">
-    <label>Notification title<input id="adminNotificationTitle" maxlength="100" required placeholder="Enter notification title"></label>
-    <label>Message<textarea id="adminNotificationMessage" maxlength="1000" required placeholder="Write your announcement here…"></textarea></label>
-    <label>Send to<select id="adminNotificationAudience"><option value="all">All active members</option><option value="member">One selected member</option></select></label>
+    <label>Announcement title<input id="adminNotificationTitle" maxlength="100" required placeholder="Big updates are here!"></label>
+    <label>Message<textarea id="adminNotificationMessage" maxlength="1000" required placeholder="Write your announcement message…"></textarea></label>
+    <div class="admin-banner-field">
+      <span class="admin-banner-label">Banner image</span>
+      <label class="admin-banner-upload" for="adminNotificationImage">
+        <span class="admin-banner-upload-icon" aria-hidden="true">▧</span>
+        <strong>Add banner image</strong>
+        <small>Choose an image for your announcement</small>
+        <input id="adminNotificationImage" type="file" accept="image/*">
+      </label>
+      <div id="adminNotificationImagePreview" class="admin-banner-preview hidden">
+        <img id="adminNotificationImagePreviewImg" alt="Announcement banner preview">
+        <button id="adminNotificationRemoveImage" class="secondary" type="button">Remove image</button>
+      </div>
+      <small class="field-help">Images are resized before sending to keep announcements quick to load.</small>
+    </div>
+    <label>Send to<select id="adminNotificationAudience"><option value="all">All members</option><option value="member">One member</option></select></label>
     <select id="adminNotificationMember" class="hidden" aria-label="Choose a member"><option value="">Loading members…</option></select>
-    <button class="primary" type="submit">➤ Send notification</button>
+    <div id="adminNotificationPreview" class="admin-announcement-preview hidden" aria-live="polite">
+      <span class="admin-notification-eyebrow">PREVIEW</span>
+      <img id="adminNotificationPreviewImg" class="hidden" alt="Announcement banner">
+      <strong id="adminNotificationPreviewTitle"></strong>
+      <p id="adminNotificationPreviewMessage"></p>
+    </div>
+    <div class="admin-notification-form-actions">
+      <button id="adminNotificationPreviewButton" class="secondary" type="button">Preview</button>
+      <button class="primary" type="submit">➤ Send announcement</button>
+    </div>
     <p id="adminNotificationStatus" class="settings-message" role="status" aria-live="polite"></p>
   </form>
   <div class="admin-notification-history-heading"><h3>Delivery history</h3><button id="adminNotificationHistoryRefresh" class="secondary" type="button">↻ Refresh</button></div>
