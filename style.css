@@ -2963,3 +2963,23 @@ body.dark .test-transactions-table td{border-color:var(--line)}
     flex-basis:40px;
   }
 }
+
+
+/* Explicitly assign each selection-mode element to its own horizontal grid column. */
+.notification-item.selection-mode{grid-template-columns:22px 44px minmax(0,1fr) 30px!important;column-gap:9px!important}
+.notification-item.selection-mode>.notification-select-slot{grid-column:1;grid-row:1;min-width:0;width:22px}
+.notification-item.selection-mode>.notification-avatar{grid-column:2;grid-row:1}
+.notification-item.selection-mode>.notification-copy{grid-column:3;grid-row:1;min-width:0}
+.notification-item.selection-mode>.notification-actions{grid-column:4;grid-row:1}
+.notification-bulk-toolbar{flex-wrap:wrap}
+#notificationSelectAll{width:auto;padding:8px 10px;font-size:12px}
+.notification-detail-backdrop{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.58)}
+.notification-detail-panel{width:min(100%,520px);max-height:min(82vh,720px);overflow:auto;padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--text);box-shadow:0 20px 60px rgba(0,0,0,.28)}
+.notification-detail-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.notification-detail-head h2{margin:0;font-size:18px}
+.notification-detail-head button{width:auto;padding:7px 12px}
+.notification-detail-sender{margin:16px 0 6px;color:var(--muted);font-size:13px;font-weight:700}
+.notification-detail-panel h3{margin:8px 0;font-size:20px;line-height:1.35}
+.notification-detail-message{margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+.notification-detail-panel>small{color:var(--muted);font-size:12px}
+@media(max-width:560px){.notification-item.selection-mode{grid-template-columns:18px 40px minmax(0,1fr) 28px!important;column-gap:8px!important}.notification-item.selection-mode>.notification-select-slot{width:18px}.notification-detail-panel{padding:16px}}

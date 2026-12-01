@@ -22,6 +22,9 @@
     if(bulk)bulk.classList.toggle("hidden",!selectionMode);
     const selectBtn=$id("notificationSelectMode");
     if(selectBtn){selectBtn.textContent=selectionMode?"Cancel":"Select";selectBtn.setAttribute("aria-pressed",String(selectionMode));}
+    let selectAllBtn=$id("notificationSelectAll");
+    if(bulk&&!selectAllBtn){selectAllBtn=document.createElement("button");selectAllBtn.type="button";selectAllBtn.id="notificationSelectAll";selectAllBtn.className="secondary";selectAllBtn.textContent="Select all";bulk.insertBefore(selectAllBtn,bulk.querySelector("#notificationDeleteSelected"));}
+    if(selectAllBtn){selectAllBtn.textContent=selectionMode&&selected.size===docs.length?"Clear selection":"Select all";selectAllBtn.disabled=!docs.length;}
     const deleteBtn=$id("notificationDeleteSelected");
     if(deleteBtn)deleteBtn.disabled=selected.size===0;
   }
@@ -48,7 +51,7 @@
       const body=safe(n.message||n.text||"You have a new update.");
       const checked=selected.has(d.id);
       const preview=n.postPreview||"";
-      return '<article class="notice notification-item '+(n.read?"read":"unread")+(checked?" selected":"")+(selectionMode?" selection-mode":"")+'" data-id="'+id+'" data-type="'+safe(type)+'" data-post-id="'+safe(n.postId||"")+'" data-from="'+safe(n.from||"")+'">'+
+      return '<article class="notice notification-item '+(n.read?"read":"unread")+(checked?" selected":"")+(selectionMode?" selection-mode":"")+'" data-id="'+id+'" data-type="'+safe(type)+'" data-post-id="'+safe(n.postId||"")+'" data-story-id="'+safe(n.storyId||"")+'" data-request-id="'+safe(n.requestId||"")+'" data-from="'+safe(n.from||"")+'">'+
         '<div class="notification-select-slot '+(selectionMode?"":"hidden")+'"><input type="checkbox" data-notice-select="'+id+'" aria-label="Select notification" '+(checked?"checked":"")+'></div>'+
         avatar(n)+
         '<div class="notification-copy"><div class="notification-title">'+title+'</div><p>'+body+'</p>'+
@@ -115,20 +118,71 @@
       }while(!snap.empty);
     }catch(err){alert("Could not mark notifications as read: "+err.message);}
   }
+  function closeNotificationDetails(){const modal=document.getElementById("notificationDetailModal");if(modal)modal.remove();}
+  function showNotificationDetails(n){
+    closeNotificationDetails();
+    const modal=document.createElement("div");modal.id="notificationDetailModal";modal.className="notification-detail-backdrop";
+    const panel=document.createElement("section");panel.className="notification-detail-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-label","Notification details");
+    const head=document.createElement("div");head.className="notification-detail-head";
+    const heading=document.createElement("h2");heading.textContent="Notification details";
+    const close=document.createElement("button");close.type="button";close.className="secondary";close.textContent="Close";close.addEventListener("click",closeNotificationDetails);
+    head.append(heading,close);
+    const sender=document.createElement("p");sender.className="notification-detail-sender";sender.textContent=n.fromName||"Connect Social";
+    const title=document.createElement("h3");title.textContent=n.title||labels[n.type]||"Connect Social update";
+    const message=document.createElement("p");message.className="notification-detail-message";message.textContent=n.message||n.text||"You have a new update.";
+    const stamp=document.createElement("small");stamp.textContent=when(n.createdAt);
+    panel.append(head,sender,title,message,stamp);modal.append(panel);
+    modal.addEventListener("click",e=>{if(e.target===modal)closeNotificationDetails();});
+    document.body.append(modal);
+  }
+  async function openPostNotification(postId){
+    if(!postId){alert("This notification does not contain a post link.");return;}
+    setPage("feed");
+    let post=document.getElementById("post-"+postId);
+    if(!post){
+      const snap=await db.collection("posts").doc(postId).get();
+      if(!snap.exists){alert("This post is no longer available.");return;}
+      const owner=snap.data().uid;
+      if(owner&&typeof openPublicProfile==="function")await openPublicProfile(owner);
+      post=document.getElementById("post-"+postId);
+    }
+    if(post)post.scrollIntoView({behavior:"smooth",block:"center"});
+    else alert("The post exists, but it is not currently displayed in the feed.");
+  }
+  async function openStoryNotification(storyId){
+    if(!storyId){alert("This notification does not contain a story link.");return;}
+    const ref=db.collection("stories").doc(storyId),snap=await ref.get();
+    if(!snap.exists){alert("This story is no longer available.");return;}
+    const story=snap.data();
+    if(!story.createdAt||story.createdAt.toMillis()<=Date.now()-24*60*60*1000){alert("This story has expired.");return;}
+    setPage("feed");
+    if(story.uid!==me.uid){
+      const viewRef=ref.collection("views").doc(me.uid),viewSnap=await viewRef.get();
+      if(!viewSnap.exists){await viewRef.set({uid:me.uid,createdAt:serverTime()});await notify(story.uid,"story_view",profile.displayName+" viewed your story.",profile.displayName,null,{storyId});}
+    }else{
+      const viewsSnap=await ref.collection("views").orderBy("createdAt","desc").get();
+      const viewers=await Promise.all(viewsSnap.docs.map(async d=>{const v=await db.collection("users").doc(d.id).get();const p=v.exists?v.data():{};return '<div class="story-viewer-row"><span>'+safe(p.displayName||p.username||"User")+'</span></div>'; }));
+      $id("storyViews")?.classList.remove("hidden");if($id("storyViewersList"))$id("storyViewersList").innerHTML=viewers.join("")||"No views yet.";
+    }
+    $id("viewStoryImage").src="data:image/jpeg;base64,"+story.imageData;
+    $id("viewStoryName").textContent=story.displayName||story.username||"Story";
+    $id("storyViewer").classList.remove("hidden");
+  }
   async function openNotification(row){
-    const id=row.dataset.id,type=row.dataset.type,from=row.dataset.from,postId=row.dataset.postId;
+    const id=row.dataset.id,type=row.dataset.type,from=row.dataset.from,postId=row.dataset.postId,storyId=row.dataset.storyId;
+    const doc=docs.find(d=>d.id===id),n=doc?doc.data():{};
     await markOneRead(id);
-    if(type==="like"||type==="comment"){
-      setPage("feed");const post=document.getElementById("post-"+postId);if(post)post.scrollIntoView({behavior:"smooth",block:"center"});
-    }else if(type==="message"&&from){
-      const s=await db.collection("users").doc(from).get();if(!s.exists)return;
-      activeFriend={...s.data(),uid:from};
-      document.getElementById("chatName").textContent=activeFriend.displayName||activeFriend.username;
-      document.getElementById("chatStatus").textContent=activeFriend.online?"● Online":"○ Offline";
-      setPage("chats");
-      await db.collection("chats").doc(chatId(me.uid,from)).set({members:[me.uid,from]},{merge:true});
-      watchMessages();watchTyping();
-    }else if(type==="friend_request"||type==="friend_accepted"){setPage("friends");}
+    if(type==="announcement"){showNotificationDetails(n);}
+    else if(type==="like"||type==="comment"||type==="new_post"){await openPostNotification(postId);}
+    else if(type==="new_story"||type==="story_view"){await openStoryNotification(storyId);}
+    else if(type==="message"&&from){
+      if(typeof openFriendChat==="function")await openFriendChat(from);
+      else{setPage("chats");alert("Open the conversation from your Messages list.");}
+    }else if(type==="friend_request"||type==="friend_accepted"||type==="follow"){
+      if(from&&typeof openPublicProfile==="function")await openPublicProfile(from);
+      else setPage("friends");
+    }else if(type==="profile_update"||type==="security"){setPage("profile");}
+    else{showNotificationDetails(n);}
   }
   host.onclick=async e=>{
     const menuButton=e.target.closest("[data-notice-menu]");
@@ -161,6 +215,7 @@
       if(!confirm("Delete the selected notifications?"))return;
       try{await deleteIds([...selected]);selected.clear();selectionMode=false;render();}catch(err){alert("Could not delete selected notifications: "+err.message);}return;
     }
+    if(e.target.closest("#notificationSelectAll")){if(selectionMode&&selected.size===docs.length){selected.clear();}else{selectionMode=true;docs.forEach(d=>selected.add(d.id));}render();return;}
     if(e.target.closest("#notificationDeleteAll")){await deleteAll();return;}
   });
   const markButton=$id("markAllRead");if(markButton)markButton.onclick=markAllRead;
