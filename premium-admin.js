@@ -6,6 +6,11 @@
   const adminNav=document.getElementById("adminNav");
   const refreshButton=document.getElementById("adminRefresh");
   const paymentsPanel=document.getElementById("adminPayments");
+  const testTransactionsPanel=document.getElementById("adminTestTransactions");
+  const testTransactionsRefresh=document.getElementById("adminTestTransactionsRefresh");
+  const testTransactionsSearch=document.getElementById("adminTestTransactionsSearch");
+  const testTransactionCount=document.getElementById("testTransactionCount");
+  let testTransactionRows=[];
   const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
   const when=v=>v&&v.toDate?v.toDate().toLocaleString():"Date unavailable";
   let allowed=false;
@@ -46,16 +51,43 @@
       paymentsPanel.innerHTML='<p class="muted">Payment records are not available yet. '+safe(err.message)+'</p>';
     }
   }
+
+  function renderTestTransactions(){
+    if(!testTransactionsPanel)return;
+    const term=(testTransactionsSearch?.value||"").trim().toLowerCase();
+    const rows=testTransactionRows.filter(row=>[row.username,row.displayName,row.plan,row.reference,row.country,row.currency,row.status].join(" ").toLowerCase().includes(term));
+    if(testTransactionCount)testTransactionCount.textContent=String(testTransactionRows.length);
+    if(!rows.length){
+      testTransactionsPanel.innerHTML='<div class="test-transactions-empty"><strong>'+(term?'No matching test transactions':'No test transactions recorded yet')+'</strong><span class="muted">'+(term?'Try another search term.':'The secure test-event recorder has not been connected yet. Once configured, simulated checkout events will appear here. No real payment has been made.')+'</span></div>';
+      return;
+    }
+    testTransactionsPanel.innerHTML='<table class="test-transactions-table"><thead><tr><th>Member</th><th>Plan</th><th>Country</th><th>Amount shown</th><th>Reference</th><th>Status</th><th>Date</th></tr></thead><tbody>'+rows.map(row=>'<tr><td><span class="test-transaction-member">'+safe(row.displayName||row.username||"Connect Social member")+'</span><span class="test-transaction-sub">'+safe(row.email||"")+'</span></td><td>'+safe(row.plan||"—")+'</td><td>'+safe(row.country||"—")+'</td><td>'+safe((row.currency||"")+" "+(row.displayedPrice||row.amount||"—"))+'</td><td>'+safe(row.reference||"—")+'</td><td><span class="test-transaction-status">TEST ONLY · NOT PAID</span></td><td>'+safe(when(row.createdAt))+'</td></tr>').join("")+'</tbody></table>';
+  }
+  async function loadTestTransactions(){
+    if(!allowed||!testTransactionsPanel)return;
+    testTransactionsPanel.innerHTML='<div class="test-transactions-empty"><strong>Loading test transaction history…</strong></div>';
+    try{
+      const snap=await db.collection("paymentTestEvents").orderBy("createdAt","desc").limit(100).get();
+      testTransactionRows=snap.docs.map(doc=>({id:doc.id,...doc.data()}));
+      renderTestTransactions();
+    }catch(err){
+      testTransactionsPanel.innerHTML='<div class="test-transactions-empty"><strong>Test history is not connected yet</strong><span class="muted">The private test-event collection is prepared, but trusted server-side recording still needs to be configured. '+safe(err.message)+'</span></div>';
+      if(testTransactionCount)testTransactionCount.textContent="—";
+    }
+  }
   auth.onAuthStateChanged(user=>{
     allowed=!!user&&user.uid===ADMIN_UID;
-    if(allowed){load();loadPayments();}
+    if(allowed){load();loadPayments();loadTestTransactions();}
     else{
       if(panel)panel.innerHTML='<p class="muted">Administrator access required.</p>';
+      if(testTransactionsPanel)testTransactionsPanel.innerHTML='<p class="muted">Administrator access required.</p>';
       if(paymentsPanel)paymentsPanel.innerHTML='<p class="muted">Administrator access required.</p>';
     }
   });
-  adminNav?.addEventListener("click",()=>{load();loadPayments();});
-  refreshButton?.addEventListener("click",()=>{load();loadPayments();});
+  adminNav?.addEventListener("click",()=>{load();loadPayments();loadTestTransactions();});
+  refreshButton?.addEventListener("click",()=>{load();loadPayments();loadTestTransactions();});
+  testTransactionsRefresh?.addEventListener("click",loadTestTransactions);
+  testTransactionsSearch?.addEventListener("input",renderTestTransactions);
   document.addEventListener("click",async e=>{
     if(!allowed||!panel||!panel.contains(e.target))return;
     if(!(e.target instanceof Element))return;
