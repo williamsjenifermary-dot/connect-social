@@ -2754,3 +2754,83 @@ body.dark .test-transactions-table td{border-color:var(--line)}
 .premium-benefits-footnote{margin:17px 0 0;padding:12px 14px;border-radius:10px;background:var(--surface-2);color:var(--muted);font-size:12px;line-height:1.55}
 .premium-benefits-footnote strong{color:var(--text)}
 @media(max-width:560px){.premium-benefits-card{padding:18px}.premium-benefits-grid{grid-template-columns:1fr}.premium-benefit{padding:13px}.premium-benefits-heading{margin-bottom:16px}}
+
+
+/* Connect Social signup: premium, accessible gender choice cards */
+.app:has(#authView:not(.hidden)) .auth-card .signup-gender{
+  display:grid!important;
+  gap:10px!important;
+  margin:16px 0!important;
+  padding:15px!important;
+  border:1px solid #30445f!important;
+  border-radius:16px!important;
+  background:#111d32!important;
+  color:#fff!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card .signup-gender>strong{
+  display:block!important;
+  color:#fff!important;
+  font-size:15px!important;
+  font-weight:750!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card .gender-choices{
+  display:grid!important;
+  grid-template-columns:1fr!important;
+  gap:9px!important;
+  width:100%!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card .gender-choice{
+  position:relative!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:12px!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-height:54px!important;
+  margin:0!important;
+  padding:14px 48px 14px 15px!important;
+  border:1px solid #43536a!important;
+  border-radius:13px!important;
+  background:#1c2b40!important;
+  color:#f8fbff!important;
+  font-size:15px!important;
+  font-weight:650!important;
+  cursor:pointer!important;
+  transition:border-color .18s ease,background .18s ease,box-shadow .18s ease!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card .gender-choice .gender-circle{
+  display:none!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card .gender-choice:has(input:checked){
+  border:2px solid #3985ff!important;
+  background:#19365c!important;
+  box-shadow:0 0 0 2px rgba(57,133,255,.12)!important;
+  padding:13px 47px 13px 14px!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card .gender-choice:has(input:checked)::after{
+  content:"✓"!important;
+  position:absolute!important;
+  right:16px!important;
+  top:50%!important;
+  transform:translateY(-50%)!important;
+  display:grid!important;
+  place-items:center!important;
+  width:25px!important;
+  height:25px!important;
+  border-radius:50%!important;
+  background:#3985ff!important;
+  color:#fff!important;
+  font-size:15px!important;
+  font-weight:800!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card .gender-choice:focus-within{
+  outline:3px solid rgba(57,133,255,.35)!important;
+  outline-offset:2px!important;
+}
+.app:has(#authView:not(.hidden)) .auth-card .gender-choice:active{
+  transform:scale(.995)!important;
+}
+@media(prefers-reduced-motion:reduce){
+  .app:has(#authView:not(.hidden)) .auth-card .gender-choice{transition:none!important}
+}
