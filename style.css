@@ -3111,3 +3111,54 @@ body.dark .test-transactions-table td{border-color:var(--line)}
  .admin-banner-upload{min-height:120px}
  .notification-detail-banner{max-height:34vh}
 }
+
+
+/* Premium checkout refresh — presentation only; existing checkout IDs and behavior stay intact */
+.premium-checkout-card{padding:22px;overflow:hidden}
+.premium-checkout-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:22px}
+.premium-checkout-heading h2{margin:5px 0 7px;font-size:22px;letter-spacing:-.35px}
+.premium-checkout-heading p{margin:0;max-width:560px;font-size:13px;line-height:1.55}
+.premium-checkout-eyebrow{color:var(--brand);font-size:10px;font-weight:900;letter-spacing:1.35px}
+.premium-checkout-lock{display:grid;place-items:center;width:46px;height:46px;flex:0 0 46px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2);font-size:21px}
+.premium-checkout-country{display:grid;grid-template-columns:minmax(120px,.7fr) minmax(0,1.3fr);align-items:center;gap:12px;margin:0 0 22px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2)}
+.premium-checkout-country label{font-size:13px;font-weight:800}
+.premium-checkout-country select{width:100%;min-width:0;margin:0}
+.premium-checkout-section-title{display:flex;align-items:center;gap:11px;margin:20px 0 10px}
+.premium-checkout-section-title>span{display:grid;place-items:center;width:29px;height:29px;flex:0 0 29px;border-radius:9px;background:var(--brand-soft);color:var(--brand);font-size:11px;font-weight:900}
+.premium-checkout-section-title strong,.premium-checkout-section-title small{display:block}
+.premium-checkout-section-title strong{font-size:14px}
+.premium-checkout-section-title small{margin-top:2px;color:var(--muted);font-size:11px}
+.premium-checkout-card .premium-plans{margin:12px 0 22px}
+.premium-checkout-card .premium-plan{min-height:104px;padding:15px;border-radius:15px;transition:border-color .15s,background .15s,transform .15s}
+.premium-checkout-card .premium-plan[aria-pressed="true"]{position:relative;border:2px solid var(--brand);padding:14px;background:var(--brand-soft);box-shadow:0 5px 16px rgba(24,119,242,.09)}
+.premium-checkout-card .premium-plan[aria-pressed="true"]::after{content:"✓ Selected";display:block;margin-top:9px;color:var(--brand);font-size:10px;font-weight:900}
+.premium-checkout-card .premium-plan strong{font-size:14px}
+.premium-checkout-card .premium-plan-price{font-size:20px}
+.premium-email-gate{padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2)}
+.premium-email-gate .field-help{margin:0 0 12px;font-size:12px;line-height:1.5}
+.premium-email-actions{display:flex;flex-wrap:wrap;gap:8px}
+.premium-email-actions button{margin:0;font-size:12px}
+.premium-checkout-safety{display:flex;align-items:flex-start;gap:12px;margin:18px 0;padding:14px;border:1px solid rgba(37,99,235,.24);border-radius:14px;background:var(--brand-soft)}
+.premium-checkout-safety-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:10px;background:var(--surface);font-size:17px}
+.premium-checkout-safety strong{display:block;margin:1px 0 5px;font-size:13px}
+.premium-checkout-safety .premium-payment-note{margin:0;padding:0;background:transparent;font-size:11px}
+.premium-test-panel{padding:15px;border:1px dashed var(--line);border-radius:15px;background:var(--surface-2)}
+.premium-test-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.premium-test-panel-heading>span:first-child{font-size:10px;font-weight:900;letter-spacing:1px;color:var(--muted)}
+.premium-test-only-pill{display:inline-flex;align-items:center;padding:5px 8px;border:1px solid #a16207;border-radius:999px;background:rgba(245,158,11,.1);color:#a16207;font-size:9px;font-weight:900;letter-spacing:.5px}
+.premium-test-description{margin:8px 0 12px;color:var(--muted);font-size:11px;line-height:1.5}
+.premium-test-panel #premiumTestCheckout{width:100%;margin:0}
+.premium-test-panel #premiumTestCheckoutStatus{margin:9px 0 0;font-size:12px;line-height:1.5}
+.premium-checkout-card button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:560px){
+  .premium-checkout-card{padding:16px}
+  .premium-checkout-heading h2{font-size:19px}
+  .premium-checkout-country{grid-template-columns:1fr;gap:7px;padding:12px}
+  .premium-checkout-card .premium-plans{grid-template-columns:1fr;gap:8px}
+  .premium-checkout-card .premium-plan{display:flex;align-items:center;justify-content:space-between;min-height:0;gap:10px;padding:13px}
+  .premium-checkout-card .premium-plan[aria-pressed="true"]{padding:12px}
+  .premium-checkout-card .premium-plan[aria-pressed="true"]::after{margin:0 0 0 auto;white-space:nowrap}
+  .premium-checkout-card .premium-plan-price{margin:0;font-size:18px}
+  .premium-email-actions{flex-direction:column}
+  .premium-email-actions button{width:100%}
+}
