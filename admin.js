@@ -38,7 +38,12 @@
       document.getElementById("adminPostCount").textContent=posts.size;
       document.getElementById("adminStoryCount").textContent=stories.size;
       document.getElementById("adminMembers").innerHTML=users.docs.map(d=>{
-        const u=d.data(),suspended=u.suspended===true;return '<div class="admin-entry"><b>'+safe(u.displayName||u.username||"Member")+'</b><small>@'+safe(u.username||"unknown")+' · '+(u.online?"Online":"Offline")+'</small><small>Account: '+(suspended?'SUSPENDED':'Active')+'</small>'+(suspended&&u.suspensionReason?'<small>Reason: '+safe(u.suspensionReason)+'</small>':'')+'<small>UID: '+safe(d.id)+'</small><button type="button" class="secondary" data-admin-view-profile="'+safe(d.id)+'">View profile</button><button type="button" class="secondary" data-admin-account-action="'+(suspended?'restore':'suspend')+'" data-id="'+safe(d.id)+'" '+(d.id===auth.currentUser.uid?'disabled':'')+'>'+(suspended?'Restore account':'Suspend account')+'</button></div>';
+        const u=d.data(),suspended=u.suspended===true,verified=u.verified===true,manual=u.verifiedSource==="manual";
+        const badgeLabel=verified?(manual?"Verified · Manual":"Verified"):"Not verified";
+        const badgeAction=manual
+          ?'<button type="button" class="secondary" data-admin-manual-revoke="'+safe(d.id)+'">Revoke manual badge</button>'
+          :(!verified?'<button type="button" class="secondary" data-admin-manual-verify="'+safe(d.id)+'">Grant verification badge</button>':'<small>Badge managed separately</small>');
+        return '<div class="admin-entry"><b>'+safe(u.displayName||u.username||"Member")+'</b><small>@'+safe(u.username||"unknown")+' · '+(u.online?"Online":"Offline")+'</small><small>Verification: '+badgeLabel+'</small><small>Account: '+(suspended?'SUSPENDED':'Active')+'</small>'+(suspended&&u.suspensionReason?'<small>Reason: '+safe(u.suspensionReason)+'</small>':'')+'<small>UID: '+safe(d.id)+'</small><button type="button" class="secondary" data-admin-view-profile="'+safe(d.id)+'">View profile</button>'+badgeAction+'<button type="button" class="secondary" data-admin-account-action="'+(suspended?'restore':'suspend')+'" data-id="'+safe(d.id)+'" '+(d.id===auth.currentUser.uid?'disabled':'')+'>'+(suspended?'Restore account':'Suspend account')+'</button></div>';
       }).join("")||'<p class="muted">No members found.</p>';
       document.getElementById("adminPosts").innerHTML=posts.docs.map(d=>{
         const p=d.data();return '<div class="admin-entry"><b>'+safe(p.displayName||p.username||"Member")+'</b><small>'+safe(when(p.createdAt))+'</small><p>'+safe(p.text||"(Photo post)")+'</p>'+(p.imageData?'<small>Includes a photo</small>':'')+'<button class="secondary" data-admin-delete="post" data-id="'+safe(d.id)+'">Remove post</button></div>';
@@ -52,6 +57,37 @@
   }
   adminPage.addEventListener("click",async e=>{
     if(!isAdmin)return;
+    const manualGrant=e.target.closest("[data-admin-manual-verify]");
+    const manualRevoke=e.target.closest("[data-admin-manual-revoke]");
+    if(manualGrant||manualRevoke){
+      const uid=(manualGrant||manualRevoke).dataset[manualGrant?"adminManualVerify":"adminManualRevoke"];
+      const memberRef=db.collection("users").doc(uid);
+      const reason=prompt(manualGrant?"Why should this member receive a free manual verification badge?":"Why is this manual verification badge being revoked?");
+      if(reason===null)return;
+      if(!reason.trim()){alert("Please enter a reason.");return;}
+      if(reason.trim().length>500){alert("Please keep the reason under 500 characters.");return;}
+      const action=manualGrant?"granted":"revoked";
+      if(!confirm(manualGrant?"Grant this member a blue verification badge without a subscription?":"Revoke this manually granted verification badge?"))return;
+      const button=manualGrant||manualRevoke;
+      button.disabled=true;
+      try{
+        const current=await memberRef.get();
+        if(!current.exists)throw new Error("Member account was not found.");
+        const data=current.data();
+        if(manualGrant&&data.verified===true)throw new Error("This member is already verified. Existing Premium verification cannot be changed here.");
+        if(manualRevoke&&(data.verified!==true||data.verifiedSource!=="manual"))throw new Error("Only a manually granted badge can be revoked here.");
+        const batch=db.batch();
+        batch.update(memberRef,manualGrant
+          ?{verified:true,verifiedAt:firebase.firestore.FieldValue.serverTimestamp(),verifiedBy:auth.currentUser.uid,verifiedSource:"manual",verifiedReason:reason.trim()}
+          :{verified:false,verifiedAt:null,verifiedBy:null,verifiedSource:null,verifiedReason:null});
+        const auditRef=db.collection("manualVerificationAudit").doc();
+        batch.set(auditRef,{action,targetUid:uid,reason:reason.trim(),adminUid:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+        await batch.commit();
+        await refresh();
+        alert(manualGrant?"Manual verification badge granted. No subscription or payment was required.":"Manual verification badge revoked.");
+      }catch(err){button.disabled=false;alert("Could not update verification: "+err.message);}
+      return;
+    }
     const accountButton=e.target.closest("[data-admin-account-action]");
     if(accountButton){
       const uid=accountButton.dataset.id,action=accountButton.dataset.adminAccountAction;
