@@ -6,8 +6,8 @@
   let stop=null,docs=[],filter="all",selectionMode=false,selected=new Set(),profiles=new Map();
   const $id=id=>document.getElementById(id);
   const safe=typeof esc==="function"?esc:(v)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
-  const labels={like:"Post activity",comment:"New comment",friend_request:"Friend request",friend_accepted:"Friend request accepted",message:"New message",follow:"New follower",story_view:"Story update",announcement:"Connect Social announcement",profile_update:"Profile update",security:"Account update"};
-  const iconFor=type=>({like:"❤️",comment:"💬",friend_request:"👥",friend_accepted:"🤝",message:"✉️",follow:"➕",story_view:"⭕",announcement:"📣",profile_update:"👤",security:"🛡️"}[type]||"🔔");
+  const labels={like:"Post activity",comment:"New comment",friend_request:"Friend request",friend_accepted:"Friend request accepted",message:"New message",follow:"New follower",story_view:"Story update",new_post:"New post from your connections",new_story:"New story from your connections",announcement:"Connect Social announcement",profile_update:"Profile update",security:"Account update"};
+  const iconFor=type=>({like:"❤️",comment:"💬",friend_request:"👥",friend_accepted:"🤝",message:"✉️",follow:"➕",story_view:"⭕",new_post:"📝",new_story:"📸",announcement:"📣",profile_update:"👤",security:"🛡️"}[type]||"🔔");
   function when(value){try{if(!value)return "Just now";const date=value.toDate?value.toDate():new Date(value);return date.toLocaleString();}catch(e){return "Recently";}}
   function avatar(n){
     if(n.type==="announcement"||n.from===ADMIN_UID)return '<span class="notification-avatar notification-avatar-brand" aria-label="Connect Social">C•</span>';
@@ -29,7 +29,7 @@
     const visible=docs.filter(d=>{
       const n=d.data();
       if(filter==="unread")return n.read!==true;
-      if(filter==="updates")return ["announcement","story_view","follow","profile_update","security"].includes(n.type);
+      if(filter==="updates")return ["announcement","story_view","follow","new_post","new_story","profile_update","security"].includes(n.type);
       return true;
     });
     const unread=docs.filter(d=>d.data().read!==true).length;
