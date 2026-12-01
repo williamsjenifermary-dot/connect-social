@@ -256,31 +256,45 @@
       <div class="premium-rejected-icon" aria-hidden="true">!</div>
       <div><span class="premium-rejected-eyebrow">APPLICATION UPDATE</span><h2>Application not approved</h2><p>Your Premium Verification application was rejected by the Connect Social review team. Please contact Connect Support if you need more information.</p></div>
     </div>
-    <div class="card">
-      <h3>Choose your country and plan</h3>
-      <label>Country
+    <section class="card premium-checkout-card" aria-labelledby="premiumCheckoutTitle">
+      <div class="premium-checkout-heading">
+        <div>
+          <span class="premium-checkout-eyebrow">MEMBERSHIP CHECKOUT</span>
+          <h2 id="premiumCheckoutTitle">Choose your Premium plan</h2>
+          <p class="muted">Select your region and membership duration. You can review the price before continuing.</p>
+        </div>
+        <span class="premium-checkout-lock" aria-hidden="true">🔒</span>
+      </div>
+      <div class="premium-checkout-country">
+        <label for="premiumCountry">Your billing country</label>
         <select id="premiumCountry">
           <option value="NG">🇳🇬 Nigeria (NGN)</option>
           <option value="US">🇺🇸 United States (USD)</option>
           <option value="GB">🇬🇧 United Kingdom (GBP)</option>
         </select>
-      </label>
+      </div>
+      <div class="premium-checkout-section-title"><span>01</span><div><strong>Select a plan</strong><small>Choose the duration that suits you</small></div></div>
       <div id="premiumPlans" class="premium-plans"></div>
+      <div class="premium-checkout-section-title"><span>02</span><div><strong>Verify your email</strong><small>Email verification helps protect your account</small></div></div>
       <div class="premium-email-gate">
-        <h3>Email verification</h3>
         <p id="premiumEmailVerificationStatus" class="field-help" role="status" aria-live="polite">Checking your email verification…</p>
         <div class="premium-email-actions">
           <button type="button" id="premiumSendEmailVerification" class="secondary">Send verification email</button>
           <button type="button" id="premiumRefreshEmailVerification" class="secondary">Refresh email status</button>
         </div>
       </div>
-
-      <p class="premium-payment-note">Secure checkout is not connected yet. Selecting a plan will not charge you. Applications will remain on hold until payment processing is enabled.</p>
-      <p id="premiumTestServiceStatus" class="field-help" role="status">Checking secure test service…</p>
-      <p class="field-help">Test-only preview. This does not open Flutterwave or collect payment details.</p>
-      <button type="button" id="premiumTestCheckout" class="secondary">Run test checkout preview</button>
-      <p id="premiumTestCheckoutStatus" class="settings-message" role="status" aria-live="polite"></p>
-    </div>
+      <div class="premium-checkout-safety">
+        <div class="premium-checkout-safety-icon" aria-hidden="true">🛡️</div>
+        <div><strong>Secure payment setup is in progress</strong><p class="premium-payment-note">Real checkout is not connected. Selecting a plan will not charge you, and applications remain on hold until a trusted payment provider is integrated and payments are verified.</p></div>
+      </div>
+      <div class="premium-test-panel">
+        <div class="premium-test-panel-heading"><span>🧪 TEST ENVIRONMENT</span><span class="premium-test-only-pill">NO REAL PAYMENT</span></div>
+        <p id="premiumTestServiceStatus" class="field-help" role="status">Checking secure test service…</p>
+        <p class="premium-test-description">Try the checkout flow safely. This preview does not open Flutterwave, collect card details, or charge money.</p>
+        <button type="button" id="premiumTestCheckout" class="secondary">Run test checkout preview</button>
+        <p id="premiumTestCheckoutStatus" class="settings-message" role="status" aria-live="polite"></p>
+      </div>
+    </section>
     <div id="premiumApplicationCard" class="card">
       <h3>Verification application</h3>
       <p class="muted">Tell us why your account should be verified. Never submit passwords, bank details or private identity documents in this form.</p>
