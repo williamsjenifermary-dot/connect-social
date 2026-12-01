@@ -86,8 +86,31 @@ match /stories/{storyId} {
     match /notifications/{notificationId} {
       allow read: if activeUser() && resource.data.to == request.auth.uid;
       allow update: if activeUser() && resource.data.to == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']) && request.resource.data.read is bool;
-      allow create: if activeUser() && request.resource.data.from == request.auth.uid;
-      allow delete: if false;
+      // Existing social events remain available; official announcements are admin-only.
+      allow create: if activeUser()
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.type is string
+        && (request.resource.data.type in ['like','comment','friend_request','friend_accepted','message','follow','story_view']
+          || (isAdmin() && request.resource.data.type == 'announcement'));
+      allow delete: if activeUser() && resource.data.to == request.auth.uid;
+    }
+    match /notificationBroadcasts/{broadcastId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['adminUid','title','message','recipientCount','audience','createdAt'])
+        && request.resource.data.adminUid == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 100
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
+        && request.resource.data.message.size() <= 1000
+        && request.resource.data.recipientCount is int
+        && request.resource.data.recipientCount > 0
+        && request.resource.data.audience in ['all','member']
+        && request.resource.data.createdAt is timestamp;
+      allow update, delete: if false;
     }
     match /chats/{chatId}/typing/{uid} {
       allow read: if activeUser() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
