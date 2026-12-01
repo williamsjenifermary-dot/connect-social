@@ -1,0 +1,13 @@
+/* Premium subscription status card */
+.premium-subscription-card{padding:18px;margin:0 0 14px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.premium-subscription-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.premium-subscription-heading h3{margin:0;font-size:16px}
+.premium-subscription-eyebrow{display:block;margin-bottom:4px;color:var(--brand);font-size:10px;font-weight:850;letter-spacing:1.1px}
+.premium-subscription-state{display:inline-flex;align-items:center;min-height:30px;padding:6px 11px;border:1px solid var(--line);border-radius:999px;background:var(--surface-2);color:var(--muted);font-size:12px;font-weight:850}
+.premium-subscription-state[data-state="active"]{border-color:#16834a;background:rgba(22,131,74,.1);color:#16834a}
+.premium-subscription-state[data-state="expired"]{border-color:#b45309;background:rgba(180,83,9,.1);color:#b45309}
+.premium-subscription-state[data-state="pending"],.premium-subscription-state[data-state="scheduled"]{border-color:#2563eb;background:rgba(37,99,235,.08);color:#2563eb}
+.premium-subscription-plan{margin:0 0 5px;font-size:14px;font-weight:800}
+.premium-subscription-dates,.premium-subscription-note{margin:0;color:var(--muted);font-size:12px;line-height:1.55}
+.premium-subscription-note{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--surface-2)}
+@media(max-width:520px){.premium-subscription-card{padding:15px}.premium-subscription-heading{align-items:flex-start;flex-direction:column}}

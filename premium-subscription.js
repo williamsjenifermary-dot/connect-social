@@ -1,0 +1,64 @@
+// Read-only Premium subscription status. Subscription records are written only by trusted server-side systems.
+(() => {
+  const auth=firebase.auth();
+  const db=firebase.firestore();
+  const card=document.getElementById("premiumSubscriptionCard");
+  const status=document.getElementById("premiumSubscriptionState");
+  const plan=document.getElementById("premiumSubscriptionPlan");
+  const dates=document.getElementById("premiumSubscriptionDates");
+  const note=document.getElementById("premiumSubscriptionNote");
+  if(!card||!status||!plan||!dates||!note)return;
+  let stop=null;
+  const asDate=value=>{
+    if(value&&typeof value.toDate==="function")return value.toDate();
+    if(typeof value==="string"||typeof value==="number"){
+      const parsed=new Date(value);
+      return Number.isNaN(parsed.getTime())?null:parsed;
+    }
+    return null;
+  };
+  const format=value=>value?value.toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"}):"Not available";
+  function renderEmpty(message){
+    status.textContent=message;
+    status.dataset.state="inactive";
+    plan.textContent="Plan: None";
+    dates.textContent="Start date: — · Expiry date: —";
+    note.textContent="No subscription is active. Test checkout records do not activate Premium.";
+  }
+  function renderSubscription(doc){
+    if(!doc.exists){renderEmpty("Not subscribed");return;}
+    const data=doc.data()||{};
+    const startsAt=asDate(data.startsAt);
+    const expiresAt=asDate(data.expiresAt);
+    const now=new Date();
+    let label="Not active";
+    let state="inactive";
+    if(data.status==="active"&&startsAt&&expiresAt&&expiresAt>startsAt){
+      if(now<startsAt){label="Scheduled";state="scheduled";}
+      else if(now<expiresAt){label="Active";state="active";}
+      else{label="Expired";state="expired";}
+    }else if(data.status==="expired"||(expiresAt&&expiresAt<=now)){
+      label="Expired";state="expired";
+    }else if(data.status==="pending"){
+      label="Pending activation";state="pending";
+    }
+    status.textContent=label;
+    status.dataset.state=state;
+    const allowedPlans=["weekly","monthly","yearly"];
+    plan.textContent="Plan: "+(allowedPlans.includes(data.plan)?data.plan.charAt(0).toUpperCase()+data.plan.slice(1):"Not available");
+    dates.textContent="Start date: "+format(startsAt)+" · Expiry date: "+format(expiresAt);
+    note.textContent=state==="active"
+      ?"Your subscription is currently within its recorded validity period. Renewal and billing are not enabled yet."
+      :"Premium subscription benefits are not active. A test transaction cannot change this status.";
+  }
+  auth.onAuthStateChanged(user=>{
+    if(stop){stop();stop=null;}
+    if(!user){renderEmpty("Sign in to view your subscription");return;}
+    status.textContent="Checking subscription…";
+    status.dataset.state="loading";
+    stop=db.collection("premiumSubscriptions").doc(user.uid).onSnapshot(
+      renderSubscription,
+      ()=>renderEmpty("Subscription status is temporarily unavailable")
+    );
+  });
+})();
