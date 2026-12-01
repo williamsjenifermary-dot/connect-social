@@ -192,7 +192,7 @@
     footerText.textContent=isAnnouncement?"OFFICIALLY SENT BY CONNECT SOCIAL":"Connect Social notification";
     const read=document.createElement("span");
     read.className="notification-detail-read";
-    read.textContent="✓  Read";
+    read.textContent="✓✓  Read";
     footer.append(footerText,read);
 
     panel.append(head,senderRow,stamp,title,message,footer);
