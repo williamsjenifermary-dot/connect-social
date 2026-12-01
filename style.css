@@ -2834,3 +2834,75 @@ body.dark .test-transactions-table td{border-color:var(--line)}
 @media(prefers-reduced-motion:reduce){
   .app:has(#authView:not(.hidden)) .auth-card .gender-choice{transition:none!important}
 }
+
+
+/* Connect Social notification center redesign */
+.notification-center-card{overflow:visible}
+.notification-center-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:18px}
+.notification-center-heading h2{margin:0 0 5px}
+.notification-center-heading p{margin:0;font-size:13px}
+.notification-header-actions{display:flex;gap:8px;flex-wrap:wrap}
+.notification-header-actions button,.notification-footer button{width:auto;padding:9px 12px;font-size:12px}
+.danger-outline{border:1px solid #d66b75!important;color:#c34250!important;background:transparent!important}
+.notification-tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);margin:0 0 12px;padding-bottom:10px}
+.notification-tabs button{width:auto;padding:8px 15px;border-radius:999px;background:var(--surface-2);color:var(--muted);font-size:13px}
+.notification-tabs button.active{background:var(--brand-soft);color:var(--brand);font-weight:800}
+.notification-bulk-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin:0 0 10px;border:1px solid var(--line);border-radius:11px;background:var(--surface-2);font-size:13px}
+.notification-bulk-toolbar button{width:auto;padding:8px 12px;font-size:12px}
+.notification-list{display:flex;flex-direction:column;gap:7px}
+.notification-item{position:relative;display:grid;grid-template-columns:22px 46px minmax(0,1fr) 34px;align-items:start;gap:11px;padding:13px 10px;border:1px solid transparent;border-bottom-color:var(--line);border-radius:13px;background:var(--surface);cursor:pointer;transition:background .15s,border-color .15s}
+.notification-item:hover{background:var(--surface-2)}
+.notification-item.unread{background:var(--brand-soft);border-color:rgba(24,119,242,.12)}
+.notification-item.selected{border:1px solid var(--brand);background:var(--brand-soft)}
+.notification-select-slot{display:flex;align-items:center;justify-content:center;min-height:44px}
+.notification-select-slot input{width:17px;height:17px;margin:0;accent-color:var(--brand)}
+.notification-avatar{display:flex;align-items:center;justify-content:center;width:44px;height:44px;flex:0 0 44px;overflow:hidden;border-radius:50%;background:var(--surface-2);color:var(--text);font-size:17px;font-weight:800}
+.notification-avatar img{display:block;width:100%;height:100%;object-fit:cover}
+.notification-avatar-fallback{background:var(--brand-soft);color:var(--brand)}
+.notification-avatar-brand{background:#1877f2;color:#fff;font-size:14px;letter-spacing:-1px}
+.notification-copy{min-width:0;padding-top:2px}
+.notification-title{font-size:14px;font-weight:800;line-height:1.35;color:var(--text);margin-bottom:3px}
+.notification-copy p{margin:0;color:var(--text);font-size:13px;font-weight:450;line-height:1.45;overflow-wrap:anywhere}
+.notification-copy>small{display:block;margin-top:5px;color:var(--muted);font-size:11px;line-height:1.4}
+.notification-copy>small b{color:var(--brand)}
+.notification-actions{position:relative;display:flex;justify-content:flex-end}
+.notification-more{width:30px;height:30px;min-width:30px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:22px;line-height:1}
+.notification-more:hover{background:var(--surface-2)}
+.notice-menu{position:absolute;z-index:20;top:32px;right:0;width:175px;padding:6px;border:1px solid var(--line);border-radius:11px;background:var(--surface);box-shadow:0 10px 28px rgba(0,0,0,.18)}
+.notice-menu button{display:block;width:100%;padding:10px;text-align:left;border-radius:7px;background:transparent;color:var(--text);font-size:12px}
+.notice-menu button:hover{background:var(--surface-2)}
+.notice-menu .danger-text{color:#c34250}
+.notification-empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:36px 16px;color:var(--muted)}
+.notification-empty>span{font-size:30px;margin-bottom:8px}
+.notification-empty strong{color:var(--text);font-size:15px}
+.notification-empty p{max-width:330px;margin:6px 0 0;font-size:12px;line-height:1.5}
+.notification-footer{display:flex;justify-content:flex-end;padding-top:14px}
+.notification-footer button:disabled{opacity:.45;cursor:not-allowed}
+.admin-notification-card{border:1px solid rgba(24,119,242,.25);background:linear-gradient(145deg,var(--surface),var(--surface-2))}
+.admin-notification-card.hidden{display:none!important}
+.admin-notification-eyebrow{font-size:10px;font-weight:850;letter-spacing:1.3px;color:var(--brand)}
+.admin-notification-heading h2{margin:5px 0}
+.admin-notification-heading p{margin:0 0 14px;font-size:13px}
+.admin-notification-form{display:grid;gap:12px}
+.admin-notification-form label{display:grid;gap:6px;font-size:13px;font-weight:700}
+.admin-notification-form input,.admin-notification-form textarea,.admin-notification-form select{width:100%;min-width:0}
+.admin-notification-form textarea{min-height:100px;resize:vertical}
+.admin-notification-form button[type=submit]{width:100%;padding:12px}
+#adminNotificationStatus.error{color:#c34250}
+.admin-notification-history-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:20px 0 8px;padding-top:14px;border-top:1px solid var(--line)}
+.admin-notification-history-heading h3{margin:0;font-size:15px}
+.admin-notification-history-heading button{width:auto;padding:7px 10px;font-size:12px}
+.admin-notification-history-item{padding:11px 0;border-bottom:1px solid var(--line)}
+.admin-notification-history-item b{font-size:13px}
+.admin-notification-history-item p{margin:4px 0;color:var(--muted);font-size:12px;line-height:1.45;white-space:pre-wrap}
+.admin-notification-history-item small{color:var(--muted);font-size:11px}
+@media(max-width:560px){
+ .notification-center-heading{flex-direction:column}
+ .notification-header-actions{width:100%}
+ .notification-header-actions button{flex:1}
+ .notification-item{grid-template-columns:18px 40px minmax(0,1fr) 28px;gap:8px;padding:11px 6px}
+ .notification-avatar{width:40px;height:40px;flex-basis:40px}
+ .notification-title{font-size:13px}
+ .notification-copy p{font-size:12px}
+ .notification-tabs button{flex:1;padding:8px 6px}
+}
