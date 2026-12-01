@@ -56,13 +56,13 @@
   function renderTestTransactions(){
     if(!testTransactionsPanel)return;
     const term=(testTransactionsSearch?.value||"").trim().toLowerCase();
-    const rows=testTransactionRows.filter(row=>[row.username,row.displayName,row.plan,row.reference,row.country,row.currency,row.status].join(" ").toLowerCase().includes(term));
+    const rows=testTransactionRows.filter(row=>[row.username,row.displayName,row.email,row.plan,row.reference,row.country,row.currency,row.status].join(" ").toLowerCase().includes(term));
     if(testTransactionCount)testTransactionCount.textContent=String(testTransactionRows.length);
     if(!rows.length){
       testTransactionsPanel.innerHTML='<div class="test-transactions-empty"><strong>'+(term?'No matching test transactions':'No test transactions recorded yet')+'</strong><span class="muted">'+(term?'Try another search term.':'The secure test-event recorder has not been connected yet. Once configured, simulated checkout events will appear here. No real payment has been made.')+'</span></div>';
       return;
     }
-    testTransactionsPanel.innerHTML='<table class="test-transactions-table"><thead><tr><th>Member</th><th>Plan</th><th>Country</th><th>Amount shown</th><th>Reference</th><th>Status</th><th>Date</th></tr></thead><tbody>'+rows.map(row=>'<tr><td><span class="test-transaction-member">'+safe(row.displayName||row.username||"Connect Social member")+'</span><span class="test-transaction-sub">'+safe(row.email||"")+'</span></td><td>'+safe(row.plan||"—")+'</td><td>'+safe(row.country||"—")+'</td><td>'+safe((row.currency||"")+" "+(row.displayedPrice||row.amount||"—"))+'</td><td>'+safe(row.reference||"—")+'</td><td><span class="test-transaction-status">TEST ONLY · NOT PAID</span></td><td>'+safe(when(row.createdAt))+'</td></tr>').join("")+'</tbody></table>';
+    testTransactionsPanel.innerHTML='<table class="test-transactions-table"><thead><tr><th>Member</th><th>Plan</th><th>Country</th><th>Amount shown</th><th>Reference</th><th>Status</th><th>Date</th></tr></thead><tbody>'+rows.map(row=>{const member=String(row.displayName||row.username||"Connect Social member"),email=String(row.email||"");const emailLine=email&&email.toLowerCase()!==member.toLowerCase()?'<span class="test-transaction-sub">'+safe(email)+'</span>':"";return '<tr><td><span class="test-transaction-member">'+safe(member)+'</span>'+emailLine+'</td><td>'+safe(row.plan||"—")+'</td><td>'+safe(row.country||"—")+'</td><td>'+safe((row.currency||"")+" "+(row.displayedPrice||row.amount||"—"))+'</td><td>'+safe(row.reference||"—")+'</td><td><span class="test-transaction-status">TEST ONLY · NOT PAID</span></td><td>'+safe(when(row.createdAt))+'</td></tr>';}).join("")+'</tbody></table>';
   }
   async function loadTestTransactions(){
     if(!allowed||!testTransactionsPanel)return;
