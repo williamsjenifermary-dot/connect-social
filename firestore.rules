@@ -150,6 +150,12 @@ match /stories/{storyId} {
         && request.resource.data.createdAt is timestamp;
       allow update, delete: if false;
     }
+    match /premiumSubscriptions/{uid} {
+      // Subscription records are private to their owner and the administrator.
+      // Only trusted server-side payment verification may create or change them.
+      allow read: if (activeUser() && isSelf(uid)) || isAdmin();
+      allow create, update, delete: if false;
+    }
     match /payments/{paymentId} {
       // Payment records are written only by trusted server-side payment verification.
       allow read: if isAdmin();
