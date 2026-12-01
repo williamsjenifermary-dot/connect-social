@@ -24,6 +24,8 @@
     await refresh();
   });
   document.getElementById("adminRefresh").addEventListener("click",refresh);
+  const manualAuditRefresh=document.getElementById("adminManualVerificationAuditRefresh");
+  if(manualAuditRefresh)manualAuditRefresh.addEventListener("click",()=>refresh());
   async function refresh(){
     if(!isAdmin)return;
     if(typeof window.connectLoadAdminPanels==="function")window.connectLoadAdminPanels(true);
@@ -35,6 +37,7 @@
         db.collection("stories").orderBy("createdAt","desc").limit(100).get()
       ]);
       document.getElementById("adminMemberCount").textContent=users.size;
+      await refreshManualVerificationAudit(users.docs);
       document.getElementById("adminPostCount").textContent=posts.size;
       document.getElementById("adminStoryCount").textContent=stories.size;
       document.getElementById("adminMembers").innerHTML=users.docs.map(d=>{
@@ -53,6 +56,27 @@
       }).join("")||'<p class="muted">No stories found.</p>';
     }catch(err){
       ["adminMembers","adminPosts","adminStories"].forEach(id=>document.getElementById(id).innerHTML='<p class="muted">Could not load: '+safe(err.message)+'</p>');
+    }
+  }
+
+  async function refreshManualVerificationAudit(userDocs){
+    const host=document.getElementById("adminManualVerificationAudit");
+    const count=document.getElementById("adminManualVerificationAuditCount");
+    if(!host)return;
+    host.innerHTML='<p class="muted">Loading audit history…</p>';
+    try{
+      const snapshot=await db.collection("manualVerificationAudit").orderBy("createdAt","desc").limit(100).get();
+      if(count)count.textContent=snapshot.size;
+      const members=new Map(userDocs.map(d=>[d.id,d.data()]));
+      host.innerHTML=snapshot.docs.map(d=>{
+        const entry=d.data(),member=members.get(entry.targetUid)||{};
+        const memberName=member.displayName||member.username||entry.targetUid||"Unknown member";
+        const action=entry.action==="granted"?"Badge granted":(entry.action==="revoked"?"Badge revoked":"Unknown action");
+        return '<div class="admin-entry"><b>'+safe(action)+' · '+safe(memberName)+'</b><small>Member UID: '+safe(entry.targetUid||"Unavailable")+'</small><p>'+safe(entry.reason||"No reason recorded")+'</p><small>Admin UID: '+safe(entry.adminUid||"Unavailable")+' · '+safe(when(entry.createdAt))+'</small></div>';
+      }).join("")||'<p class="muted">No manual verification changes have been recorded yet.</p>';
+    }catch(err){
+      if(count)count.textContent="—";
+      host.innerHTML='<p class="muted">Could not load audit history: '+safe(err.message)+'</p>';
     }
   }
   adminPage.addEventListener("click",async e=>{
