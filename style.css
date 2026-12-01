@@ -3078,3 +3078,36 @@ body.dark .test-transactions-table td{border-color:var(--line)}
   .announcement-detail-fullscreen .notification-detail-message{padding-left:20px;padding-right:20px;font-size:15px;line-height:1.8}
   .announcement-detail-fullscreen .notification-detail-footer{padding-left:20px;padding-right:20px}
 }
+
+
+/* Admin announcement composer with optional, optimized banner image. */
+.admin-banner-field{display:grid;gap:8px}
+.admin-banner-label{font-size:13px;font-weight:750}
+.admin-banner-upload{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
+  min-height:132px;padding:18px;border:1px dashed var(--line-strong,#9aa8ba);
+  border-radius:14px;background:var(--surface);text-align:center;cursor:pointer;
+}
+.admin-banner-upload:hover{border-color:var(--brand);background:var(--brand-soft)}
+.admin-banner-upload-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--brand-soft);color:var(--brand);font-size:25px}
+.admin-banner-upload strong{font-size:14px}
+.admin-banner-upload small{font-size:11px;color:var(--muted);font-weight:450}
+.admin-banner-upload input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.admin-banner-preview{display:grid;gap:8px}
+.admin-banner-preview img,.admin-notification-history-image{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:12px}
+.admin-banner-preview button{justify-self:start;width:auto}
+.admin-announcement-preview{display:grid;gap:9px;padding:13px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.admin-announcement-preview>img{width:100%;max-height:210px;object-fit:cover;border-radius:10px}
+.admin-announcement-preview>strong{font-size:18px;line-height:1.25}
+.admin-announcement-preview>p{margin:0;color:var(--muted);white-space:pre-wrap;line-height:1.55}
+.admin-notification-form-actions{display:grid;grid-template-columns:minmax(100px,.7fr) minmax(0,1.3fr);gap:9px}
+.admin-notification-form-actions button{width:100%;min-width:0;padding:12px}
+.admin-notification-history-image{margin-bottom:10px;max-height:150px}
+.notification-banner-preview{padding:0;overflow:hidden}
+.notification-banner-preview img{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:10px}
+.notification-detail-banner{display:block;width:100%;max-height:42vh;object-fit:cover;margin:8px 0 18px}
+@media(max-width:560px){
+ .admin-notification-form-actions{grid-template-columns:1fr}
+ .admin-banner-upload{min-height:120px}
+ .notification-detail-banner{max-height:34vh}
+}
