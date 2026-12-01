@@ -157,7 +157,7 @@ $("#authForm").onsubmit=async e=>{e.preventDefault();note("#authMessage","Please
   if(mode==="signup"){
    const first=$("#firstName").value.trim(),last=$("#lastName").value.trim(),gender=$("#signupGender").value;
    if(!first||!last){note("#authMessage","Enter your first name and last name.");return;}
-   if(!gender){note("#authMessage","Choose Female or Male.");return;}
+   if(!gender){note("#authMessage","Choose a gender option.");return;}
    const day=Number($("#signupBirthDay").value),month=Number($("#signupBirthMonth").value),year=Number($("#signupBirthYear").value);
    if(!day||!month||!year){note("#authMessage","Select your birthday: day, month and year.");return;}
    const birth=new Date(year,month-1,day);if(birth.getFullYear()!==year||birth.getMonth()!==month-1||birth.getDate()!==day)throw new Error("Please select a valid date of birth.");

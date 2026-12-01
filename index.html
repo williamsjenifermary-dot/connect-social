@@ -27,9 +27,10 @@
 </div></div>
 <div class="signup-gender"><strong>Gender</strong>
 <div class="gender-choices">
-<label class="gender-choice"><input type="radio" name="signupGenderChoice" value="female"><span class="gender-circle"></span>Female</label>
-<label class="gender-choice"><input type="radio" name="signupGenderChoice" value="male"><span class="gender-circle"></span>Male</label>
-</div><select id="signupGender" class="hidden"><option value="">Choose</option><option value="female">Female</option><option value="male">Male</option></select>
+<label class="gender-choice"><input type="radio" name="signupGenderChoice" value="female"><span class="gender-circle" aria-hidden="true"></span><span>Female</span></label>
+<label class="gender-choice"><input type="radio" name="signupGenderChoice" value="male"><span class="gender-circle" aria-hidden="true"></span><span>Male</span></label>
+<label class="gender-choice"><input type="radio" name="signupGenderChoice" value="unspecified"><span class="gender-circle" aria-hidden="true"></span><span>Prefer not to say</span></label>
+</div><select id="signupGender" class="hidden"><option value="">Choose</option><option value="female">Female</option><option value="male">Male</option><option value="unspecified">Prefer not to say</option></select>
 </div>
 </div>
 <label id="emailField">Email / Phone number<input id="email" type="text" inputmode="text" autocomplete="username" placeholder="Enter your email or phone number"></label>
