@@ -1,0 +1,251 @@
+/* Connect Social Notification Center — in-app notifications and admin announcements. */
+(function(){
+  const host=document.getElementById("notifications");
+  const page=document.getElementById("notificationsPage");
+  if(!host||!page)return;
+  let stop=null,docs=[],filter="all",selectionMode=false,selected=new Set(),profiles=new Map();
+  const $id=id=>document.getElementById(id);
+  const safe=typeof esc==="function"?esc:(v)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
+  const labels={like:"Post activity",comment:"New comment",friend_request:"Friend request",friend_accepted:"Friend request accepted",message:"New message",follow:"New follower",story_view:"Story update",new_post:"New post from your connections",new_story:"New story from your connections",announcement:"Connect Social announcement",profile_update:"Profile update",security:"Account update"};
+  const iconFor=type=>({like:"❤️",comment:"💬",friend_request:"👥",friend_accepted:"🤝",message:"✉️",follow:"➕",story_view:"⭕",new_post:"📝",new_story:"📸",announcement:"📣",profile_update:"👤",security:"🛡️"}[type]||"🔔");
+  function when(value){try{if(!value)return "Just now";const date=value.toDate?value.toDate():new Date(value);return date.toLocaleString();}catch(e){return "Recently";}}
+  function avatar(n){
+    if(n.type==="announcement"||n.from===ADMIN_UID)return '<span class="notification-avatar notification-avatar-brand" aria-label="Connect Social">C•</span>';
+    const p=profiles.get(n.from)||{};
+    if(p.photoURL)return '<span class="notification-avatar"><img src="'+safe(p.photoURL)+'" alt=""></span>';
+    const name=p.displayName||p.username||n.fromName||"Connect";
+    return '<span class="notification-avatar notification-avatar-fallback">'+safe((name.trim()[0]||"U").toUpperCase())+'</span>';
+  }
+  function updateToolbar(){
+    const count=$id("notificationSelectedCount"),bulk=$id("notificationBulkToolbar");
+    if(count)count.textContent=String(selected.size);
+    if(bulk)bulk.classList.toggle("hidden",!selectionMode);
+    const selectBtn=$id("notificationSelectMode");
+    if(selectBtn){selectBtn.textContent=selectionMode?"Cancel":"Select";selectBtn.setAttribute("aria-pressed",String(selectionMode));}
+    const deleteBtn=$id("notificationDeleteSelected");
+    if(deleteBtn)deleteBtn.disabled=selected.size===0;
+  }
+  function render(){
+    const visible=docs.filter(d=>{
+      const n=d.data();
+      if(filter==="unread")return n.read!==true;
+      if(filter==="updates")return ["announcement","story_view","follow","new_post","new_story","profile_update","security"].includes(n.type);
+      return true;
+    });
+    const unread=docs.filter(d=>d.data().read!==true).length;
+    const badge=$id("notificationBadge"),dot=$id("headerNotificationDot");
+    if(badge)badge.textContent=unread?String(unread):"";
+    if(dot)dot.classList.toggle("has-unread",unread>0);
+    document.querySelectorAll("[data-notification-filter]").forEach(b=>b.classList.toggle("active",b.dataset.notificationFilter===filter));
+    const mark=$id("markAllRead");if(mark)mark.disabled=unread===0;
+    if(!visible.length){
+      host.innerHTML='<div class="notification-empty"><span>🔔</span><strong>'+(docs.length?"No notifications in this filter":"No notifications yet")+'</strong><p>'+(docs.length?"Try another tab to see more activity.":"When people interact with you or Connect Social shares an update, it will appear here.")+'</p></div>';
+      updateToolbar();return;
+    }
+    host.innerHTML=visible.map(d=>{
+      const n=d.data(),id=safe(d.id),type=n.type||"";
+      const title=safe(n.title||labels[type]||"Connect Social update");
+      const body=safe(n.message||n.text||"You have a new update.");
+      const checked=selected.has(d.id);
+      const preview=n.postPreview||"";
+      return '<article class="notice notification-item '+(n.read?"read":"unread")+(checked?" selected":"")+(selectionMode?" selection-mode":"")+'" data-id="'+id+'" data-type="'+safe(type)+'" data-post-id="'+safe(n.postId||"")+'" data-from="'+safe(n.from||"")+'">'+
+        '<div class="notification-select-slot '+(selectionMode?"":"hidden")+'"><input type="checkbox" data-notice-select="'+id+'" aria-label="Select notification" '+(checked?"checked":"")+'></div>'+
+        avatar(n)+
+        '<div class="notification-copy"><div class="notification-title">'+title+'</div><p>'+body+'</p>'+
+        '<small>'+safe(n.fromName||((type==="announcement")?"Connect Social":"Connect member"))+' · '+safe(when(n.createdAt))+(n.read?"":" · <b>New</b>")+'</small>'+
+        (preview||n.hasPhoto?'<div class="notice-preview">'+(preview?safe(preview):"")+(n.hasPhoto?'<span class="notice-photo-label">📷 Includes a photo</span>':"")+'</div>':"")+
+        '</div><div class="notification-actions"><button type="button" class="notification-more" data-notice-menu="'+id+'" aria-label="Notification options" aria-expanded="false">⋮</button>'+
+        '<div class="notice-menu hidden" data-notice-menu-panel="'+id+'">'+
+        '<button type="button" data-notice-action="read" data-id="'+id+'">'+(n.read?"Already read":"Mark as read")+'</button>'+
+        '<button type="button" data-notice-action="select" data-id="'+id+'">Select</button>'+
+        '<button type="button" class="danger-text" data-notice-action="delete" data-id="'+id+'">Delete notification</button></div></div></article>';
+    }).join("");
+    updateToolbar();
+  }
+  async function hydrateProfiles(snapshotDocs){
+    const ids=[...new Set(snapshotDocs.map(d=>d.data().from).filter(uid=>uid&&uid!==ADMIN_UID&&!profiles.has(uid)))];
+    await Promise.all(ids.map(async uid=>{
+      try{const snap=await db.collection("users").doc(uid).get();profiles.set(uid,snap.exists?snap.data():{});}
+      catch(e){profiles.set(uid,{});}
+    }));
+    render();
+  }
+  function watch(){
+    if(stop)stop();
+    if(!me)return;
+    stop=db.collection("notifications").where("to","==",me.uid).orderBy("createdAt","desc").limit(100).onSnapshot(s=>{
+      docs=s.docs.filter(d=>{const n=d.data();return !(n.type==="message"&&(typeof chatPreferences!=="undefined"&&chatPreferences[n.from]?.muted));});
+      selected=new Set([...selected].filter(id=>docs.some(d=>d.id===id)));
+      render();hydrateProfiles(docs);
+    },err=>{
+      console.error("Notifications error:",err);
+      host.innerHTML='<p class="muted">Could not load notifications: '+safe(err.message)+'</p>';
+    });
+  }
+  window.connectWatchNotifications=watch;
+  window.connectStopNotifications=()=>{if(stop){stop();stop=null;}docs=[];selected.clear();profiles.clear();};
+  async function markOneRead(id){
+    const d=docs.find(x=>x.id===id);if(d&&!d.data().read)await db.collection("notifications").doc(id).update({read:true});
+  }
+  async function deleteIds(ids){
+    for(let i=0;i<ids.length;i+=400){
+      const batch=db.batch();
+      ids.slice(i,i+400).forEach(id=>batch.delete(db.collection("notifications").doc(id)));
+      await batch.commit();
+    }
+  }
+  async function deleteAll(){
+    if(!me||!confirm("Delete all your notifications? This cannot be undone."))return;
+    try{
+      let snap;
+      do{
+        snap=await db.collection("notifications").where("to","==",me.uid).limit(400).get();
+        if(!snap.empty){const batch=db.batch();snap.docs.forEach(d=>batch.delete(d.ref));await batch.commit();}
+      }while(!snap.empty);
+      selected.clear();selectionMode=false;
+    }catch(err){alert("Could not delete all notifications: "+err.message);}
+  }
+  async function markAllRead(){
+    if(!me)return;
+    try{
+      let snap;
+      do{
+        snap=await db.collection("notifications").where("to","==",me.uid).where("read","==",false).limit(400).get();
+        if(!snap.empty){const batch=db.batch();snap.docs.forEach(d=>batch.update(d.ref,{read:true}));await batch.commit();}
+      }while(!snap.empty);
+    }catch(err){alert("Could not mark notifications as read: "+err.message);}
+  }
+  async function openNotification(row){
+    const id=row.dataset.id,type=row.dataset.type,from=row.dataset.from,postId=row.dataset.postId;
+    await markOneRead(id);
+    if(type==="like"||type==="comment"){
+      setPage("feed");const post=document.getElementById("post-"+postId);if(post)post.scrollIntoView({behavior:"smooth",block:"center"});
+    }else if(type==="message"&&from){
+      const s=await db.collection("users").doc(from).get();if(!s.exists)return;
+      activeFriend={...s.data(),uid:from};
+      document.getElementById("chatName").textContent=activeFriend.displayName||activeFriend.username;
+      document.getElementById("chatStatus").textContent=activeFriend.online?"● Online":"○ Offline";
+      setPage("chats");
+      await db.collection("chats").doc(chatId(me.uid,from)).set({members:[me.uid,from]},{merge:true});
+      watchMessages();watchTyping();
+    }else if(type==="friend_request"||type==="friend_accepted"){setPage("friends");}
+  }
+  host.onclick=async e=>{
+    const menuButton=e.target.closest("[data-notice-menu]");
+    if(menuButton){const id=menuButton.dataset.noticeMenu,panel=host.querySelector('[data-notice-menu-panel="'+CSS.escape(id)+'"]');host.querySelectorAll(".notice-menu").forEach(m=>{if(m!==panel)m.classList.add("hidden");});if(panel)panel.classList.toggle("hidden");menuButton.setAttribute("aria-expanded",String(panel&&!panel.classList.contains("hidden")));return;}
+    const action=e.target.closest("[data-notice-action]");
+    if(action){
+      const id=action.dataset.id;
+      try{
+        if(action.dataset.noticeAction==="read")await markOneRead(id);
+        else if(action.dataset.noticeAction==="select"){selectionMode=true;selected.add(id);render();}
+        else if(action.dataset.noticeAction==="delete"){await db.collection("notifications").doc(id).delete();selected.delete(id);}
+      }catch(err){alert("Notification action failed: "+err.message);}
+      return;
+    }
+    if(e.target.closest("button,input"))return;
+    const row=e.target.closest(".notification-item");if(!row)return;
+    try{await openNotification(row);}catch(err){alert("Could not open notification: "+err.message);}
+  };
+  host.onchange=e=>{
+    const input=e.target.closest("[data-notice-select]");if(!input)return;
+    if(input.checked)selected.add(input.dataset.noticeSelect);else selected.delete(input.dataset.noticeSelect);
+    render();
+  };
+  page.addEventListener("click",async e=>{
+    const tab=e.target.closest("[data-notification-filter]");
+    if(tab){filter=tab.dataset.notificationFilter;render();return;}
+    if(e.target.closest("#notificationSelectMode")){selectionMode=!selectionMode;if(!selectionMode)selected.clear();render();return;}
+    if(e.target.closest("#notificationDeleteSelected")){
+      if(!selected.size)return;
+      if(!confirm("Delete the selected notifications?"))return;
+      try{await deleteIds([...selected]);selected.clear();selectionMode=false;render();}catch(err){alert("Could not delete selected notifications: "+err.message);}return;
+    }
+    if(e.target.closest("#notificationDeleteAll")){await deleteAll();return;}
+  });
+  const markButton=$id("markAllRead");if(markButton)markButton.onclick=markAllRead;
+
+  const adminCard=$id("adminNotificationCard");
+  const form=$id("adminNotificationForm");
+  const audience=$id("adminNotificationAudience");
+  const memberSelect=$id("adminNotificationMember");
+  const status=$id("adminNotificationStatus");
+  const history=$id("adminNotificationHistory");
+  let adminReady=false;
+  function adminMessage(message,isError=false){if(status){status.textContent=message;status.classList.toggle("error",isError);}}
+  async function getAllUsers(){
+    const all=[];let query=db.collection("users").orderBy(firebase.firestore.FieldPath.documentId()).limit(400);
+    while(true){const snap=await query.get();all.push(...snap.docs);if(snap.size<400)break;query=query.startAfter(snap.docs[snap.docs.length-1]);}
+    return all;
+  }
+  async function loadRecipients(){
+    if(!me||me.uid!==ADMIN_UID)return;
+    if(memberSelect)memberSelect.innerHTML='<option value="">Loading members…</option>';
+    try{
+      const userDocs=await getAllUsers();
+      const options=userDocs.filter(d=>d.id!==ADMIN_UID&&d.data().suspended!==true).map(d=>{
+        const u=d.data(),name=u.displayName||u.username||"Member";
+        return '<option value="'+safe(d.id)+'">'+safe(name)+(u.username?" (@"+safe(u.username)+")":"")+'</option>';
+      });
+      if(memberSelect)memberSelect.innerHTML='<option value="">Choose a member</option>'+options.join("");
+      if(!options.length&&memberSelect)memberSelect.innerHTML='<option value="">No active members found</option>';
+    }catch(err){if(memberSelect)memberSelect.innerHTML='<option value="">Could not load members</option>';adminMessage("Could not load recipients: "+err.message,true);}
+  }
+  async function loadHistory(){
+    if(!history||!me||me.uid!==ADMIN_UID)return;
+    try{
+      const snap=await db.collection("notificationBroadcasts").orderBy("createdAt","desc").limit(10).get();
+      history.innerHTML=snap.docs.map(d=>{const n=d.data();return '<div class="admin-notification-history-item"><b>'+safe(n.title||"Announcement")+'</b><p>'+safe(n.message||"")+'</p><small>'+safe(n.recipientCount||0)+' recipients · '+safe(when(n.createdAt))+'</small></div>';}).join("")||'<p class="muted">No announcements sent yet.</p>';
+    }catch(err){history.innerHTML='<p class="muted">Could not load delivery history: '+safe(err.message)+'</p>';}
+  }
+  function updateAudience(){if(memberSelect)memberSelect.classList.toggle("hidden",!audience||audience.value!=="member");}
+  if(audience)audience.addEventListener("change",updateAudience);
+  if(form)form.addEventListener("submit",async e=>{
+    e.preventDefault();
+    if(!me||me.uid!==ADMIN_UID){adminMessage("Administrator access required.",true);return;}
+    const title=$id("adminNotificationTitle").value.trim();
+    const message=$id("adminNotificationMessage").value.trim();
+    if(!title||!message){adminMessage("Enter a title and message before sending.",true);return;}
+    const mode=audience?.value||"all";
+    const button=form.querySelector('button[type="submit"]');
+    if(button)button.disabled=true;
+    adminMessage("Preparing recipients…");
+    try{
+      let recipients=[];
+      if(mode==="member"){
+        const uid=memberSelect?.value;
+        if(!uid)throw new Error("Choose a member first.");
+        const member=await db.collection("users").doc(uid).get();
+        if(!member.exists||member.data().suspended===true)throw new Error("That member is unavailable.");
+        recipients=[uid];
+      }else{
+        const members=await getAllUsers();
+        recipients=members.filter(d=>d.id!==ADMIN_UID&&d.data().suspended!==true).map(d=>d.id);
+      }
+      if(!recipients.length)throw new Error("There are no active recipients.");
+      let sent=0;
+      for(let i=0;i<recipients.length;i+=20){
+        const batch=recipients.slice(i,i+20);
+        await Promise.all(batch.map(uid=>db.collection("notifications").add({
+          to:uid,type:"announcement",title,message,text:message,from:me.uid,fromName:"Connect Social",read:false,createdAt:serverTime()
+        })));
+        sent+=batch.length;
+        adminMessage("Sending… "+sent+" of "+recipients.length);
+      }
+      await db.collection("notificationBroadcasts").add({
+        adminUid:me.uid,title,message,recipientCount:sent,audience:mode,createdAt:serverTime()
+      });
+      form.reset();updateAudience();
+      adminMessage("Notification sent successfully to "+sent+" member"+(sent===1?"":"s")+".");
+      await loadHistory();
+    }catch(err){adminMessage("Could not complete sending: "+err.message,true);}
+    finally{if(button)button.disabled=false;}
+  });
+  if($id("adminNotificationHistoryRefresh"))$id("adminNotificationHistoryRefresh").addEventListener("click",loadHistory);
+  auth.onAuthStateChanged(user=>{
+    adminReady=!!user&&user.uid===ADMIN_UID;
+    if(adminCard)adminCard.classList.toggle("hidden",!adminReady);
+    if(adminReady){loadRecipients();loadHistory();}
+  });
+  if(audience)updateAudience();
+})();
