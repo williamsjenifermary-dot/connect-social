@@ -2731,3 +2731,23 @@ header.topbar #headerProfileAvatar img{
 .test-transactions-footnote{font-size:11px;color:var(--muted);margin:12px 0 0}
 body.dark .test-transactions-table td{border-color:var(--line)}
 @media(max-width:600px){.test-transactions-heading{flex-direction:column}.test-transactions-heading button{width:100%}.test-transaction-stats{grid-template-columns:1fr;gap:8px}.test-transaction-stat{padding:12px}.test-transaction-stat strong{font-size:20px}.test-transactions-toolbar{align-items:stretch;flex-direction:column}.test-transaction-search{max-width:none}.test-only-pill{align-self:flex-start}}
+
+
+/* Premium benefits preview */
+.premium-benefits-card{padding:24px}
+.premium-benefits-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px}
+.premium-benefits-heading h2{margin:4px 0 6px}
+.premium-benefits-heading p{margin:0;max-width:560px}
+.premium-benefits-eyebrow{font-size:11px;font-weight:850;letter-spacing:1.2px;color:var(--brand)}
+.premium-benefits-crown{display:grid;place-items:center;width:46px;height:46px;flex:0 0 46px;border-radius:14px;background:var(--brand-soft);color:var(--brand);font-size:25px}
+.premium-benefits-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.premium-benefit{display:flex;align-items:flex-start;gap:12px;min-width:0;padding:15px;border:1px solid var(--line);border-radius:13px;background:var(--surface)}
+.premium-benefit-available{border-color:rgba(37,99,235,.38);background:var(--brand-soft)}
+.premium-benefit-icon{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:11px;background:var(--surface-2);color:var(--brand);font-size:19px;font-weight:850}
+.premium-benefit-title{font-size:14px;font-weight:800;margin:1px 0 5px}
+.premium-benefit p{font-size:12px;line-height:1.5;color:var(--muted);margin:0 0 9px}
+.premium-benefit-status{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.25px;color:var(--brand)}
+.premium-benefit-status.coming{color:var(--muted)}
+.premium-benefits-footnote{margin:17px 0 0;padding:12px 14px;border-radius:10px;background:var(--surface-2);color:var(--muted);font-size:12px;line-height:1.55}
+.premium-benefits-footnote strong{color:var(--text)}
+@media(max-width:560px){.premium-benefits-card{padding:18px}.premium-benefits-grid{grid-template-columns:1fr}.premium-benefit{padding:13px}.premium-benefits-heading{margin-bottom:16px}}
