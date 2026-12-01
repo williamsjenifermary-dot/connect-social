@@ -48,7 +48,7 @@
       const body=safe(n.message||n.text||"You have a new update.");
       const checked=selected.has(d.id);
       const preview=n.postPreview||"";
-      return '<article class="notice notification-item '+(n.read?"read":"unread")+(checked?" selected":"")+'" data-id="'+id+'" data-type="'+safe(type)+'" data-post-id="'+safe(n.postId||"")+'" data-from="'+safe(n.from||"")+'">'+
+      return '<article class="notice notification-item '+(n.read?"read":"unread")+(checked?" selected":"")+(selectionMode?" selection-mode":"")+'" data-id="'+id+'" data-type="'+safe(type)+'" data-post-id="'+safe(n.postId||"")+'" data-from="'+safe(n.from||"")+'">'+
         '<div class="notification-select-slot '+(selectionMode?"":"hidden")+'"><input type="checkbox" data-notice-select="'+id+'" aria-label="Select notification" '+(checked?"checked":"")+'></div>'+
         avatar(n)+
         '<div class="notification-copy"><div class="notification-title">'+title+'</div><p>'+body+'</p>'+
@@ -74,7 +74,7 @@
     if(stop)stop();
     if(!me)return;
     stop=db.collection("notifications").where("to","==",me.uid).orderBy("createdAt","desc").limit(100).onSnapshot(s=>{
-      docs=s.docs.filter(d=>{const n=d.data();return !(n.type==="message"&&window.chatPreferences?.[n.from]?.muted);});
+      docs=s.docs.filter(d=>{const n=d.data();return !(n.type==="message"&&(typeof chatPreferences!=="undefined"&&chatPreferences[n.from]?.muted));});
       selected=new Set([...selected].filter(id=>docs.some(d=>d.id===id)));
       render();hydrateProfiles(docs);
     },err=>{
@@ -173,12 +173,17 @@
   const history=$id("adminNotificationHistory");
   let adminReady=false;
   function adminMessage(message,isError=false){if(status){status.textContent=message;status.classList.toggle("error",isError);}}
+  async function getAllUsers(){
+    const all=[];let query=db.collection("users").orderBy(firebase.firestore.FieldPath.documentId()).limit(400);
+    while(true){const snap=await query.get();all.push(...snap.docs);if(snap.size<400)break;query=query.startAfter(snap.docs[snap.docs.length-1]);}
+    return all;
+  }
   async function loadRecipients(){
     if(!me||me.uid!==ADMIN_UID)return;
     if(memberSelect)memberSelect.innerHTML='<option value="">Loading members…</option>';
     try{
-      const snap=await db.collection("users").limit(500).get();
-      const options=snap.docs.filter(d=>d.id!==ADMIN_UID&&d.data().suspended!==true).map(d=>{
+      const userDocs=await getAllUsers();
+      const options=userDocs.filter(d=>d.id!==ADMIN_UID&&d.data().suspended!==true).map(d=>{
         const u=d.data(),name=u.displayName||u.username||"Member";
         return '<option value="'+safe(d.id)+'">'+safe(name)+(u.username?" (@"+safe(u.username)+")":"")+'</option>';
       });
@@ -214,8 +219,8 @@
         if(!member.exists||member.data().suspended===true)throw new Error("That member is unavailable.");
         recipients=[uid];
       }else{
-        const members=await db.collection("users").limit(500).get();
-        recipients=members.docs.filter(d=>d.id!==ADMIN_UID&&d.data().suspended!==true).map(d=>d.id);
+        const members=await getAllUsers();
+        recipients=members.filter(d=>d.id!==ADMIN_UID&&d.data().suspended!==true).map(d=>d.id);
       }
       if(!recipients.length)throw new Error("There are no active recipients.");
       let sent=0;
