@@ -11,8 +11,8 @@ function verifiedName(uid,name,isVerified=false){return esc(name)+((uid===ADMIN_
 const show=(el,on)=>{if(el)el.classList.toggle("hidden",!on);};
 const setRequired=(selector,value)=>{const el=$(selector);if(el)el.required=!!value;};
 function note(id,msg){$(id).textContent=msg;}
-function notify(to,type,text,fromName,postPreview=null){const data={to,type,text,from:me.uid,fromName,read:false,createdAt:serverTime()};if(postPreview){data.postPreview=String(postPreview.text||"").slice(0,160);data.hasPhoto=!!postPreview.hasPhoto;}return db.collection("notifications").add(data);}
-async function notifyConnections(type,text){if(!me)return;try{const [friends,followers]=await Promise.all([db.collection("users").doc(me.uid).collection("friends").get(),db.collection("users").doc(me.uid).collection("followers").get()]);const targets=[...new Set([...friends.docs,...followers.docs].map(d=>d.id).filter(uid=>uid&&uid!==me.uid))];for(let i=0;i<targets.length;i+=20){await Promise.allSettled(targets.slice(i,i+20).map(uid=>notify(uid,type,text,profile.displayName)));}}catch(err){console.warn("Connection notifications could not all be delivered:",err);}}
+function notify(to,type,text,fromName,postPreview=null,metadata={}){const data={to,type,text,from:me.uid,fromName,read:false,createdAt:serverTime()};if(postPreview){data.postPreview=String(postPreview.text||"").slice(0,160);data.hasPhoto=!!postPreview.hasPhoto;}if(metadata.postId)data.postId=metadata.postId;if(metadata.storyId)data.storyId=metadata.storyId;if(metadata.requestId)data.requestId=metadata.requestId;if(metadata.profileUid)data.profileUid=metadata.profileUid;return db.collection("notifications").add(data);}
+async function notifyConnections(type,text,metadata={}){if(!me)return;try{const [friends,followers]=await Promise.all([db.collection("users").doc(me.uid).collection("friends").get(),db.collection("users").doc(me.uid).collection("followers").get()]);const targets=[...new Set([...friends.docs,...followers.docs].map(d=>d.id).filter(uid=>uid&&uid!==me.uid))];for(let i=0;i<targets.length;i+=20){await Promise.allSettled(targets.slice(i,i+20).map(uid=>notify(uid,type,text,profile.displayName,null,metadata)));}}catch(err){console.warn("Connection notifications could not all be delivered:",err);}}
 function chatId(a,b){return [a,b].sort().join("_");}
 function avatar(url,name,gender){return url?'<img class="avatar" src="'+esc(url)+'" alt="">':'<span class="avatar avatar-fallback gender-avatar gender-'+(gender==="male"?"male":gender==="female"?"female":"neutral")+'" role="img" aria-label="Default profile picture">'+(gender==="male"?"👨":gender==="female"?"👩":"👤")+'</span>';}
 function personCard(p,action,label){
@@ -209,7 +209,7 @@ function compressPostImage(file){return new Promise((resolve,reject)=>{if(!file.
   try{
     const imageData=await compressPostImage(file);
 
-    await db.collection("stories").add({
+    const storyRef=await db.collection("stories").add({
       uid:me.uid,
       username:profile.username,
       displayName:profile.displayName,
@@ -217,7 +217,7 @@ function compressPostImage(file){return new Promise((resolve,reject)=>{if(!file.
       imageData,
       createdAt:serverTime()
     });
-    await notifyConnections("new_story",profile.displayName+" shared a new story.");
+    await notifyConnections("new_story",profile.displayName+" shared a new story.",{storyId:storyRef.id});
 
     alert("Story uploaded successfully!");
     $("#storyImage").value="";
@@ -227,7 +227,7 @@ function compressPostImage(file){return new Promise((resolve,reject)=>{if(!file.
 };
 async function selectPostPhoto(input){const file=input.files&&input.files[0];if(!file)return;try{selectedPostImage=await compressPostImage(file);$("#postPreviewImg").src="data:image/jpeg;base64,"+selectedPostImage;show($("#postImagePreview"),true);}catch(err){selectedPostImage="";$("#postImage").value="";$("#postCamera").value="";alert(err.message);}}$("#postImage").onchange=()=>selectPostPhoto($("#postImage"));$("#postCamera").onchange=()=>selectPostPhoto($("#postCamera"));
 $("#removePostImage").onclick=()=>{selectedPostImage="";$("#postImage").value="";$("#postCamera").value="";$("#postPreviewImg").removeAttribute("src");show($("#postImagePreview"),false);};
-$("#postForm").onsubmit=async e=>{e.preventDefault();const text=$("#postText").value.trim();if(!text&&!selectedPostImage){alert("Write something or add a photo before posting.");return;}try{await db.collection("posts").add({uid:me.uid,username:profile.username,displayName:profile.displayName,photoURL:profile.photoURL||"",gender:profile.gender||"unspecified",text,imageData:selectedPostImage,createdAt:serverTime(),likeCount:0});await notifyConnections("new_post",profile.displayName+" shared a new post.");$("#postForm").reset();selectedPostImage="";$("#postCamera").value="";$("#postPreviewImg").removeAttribute("src");show($("#postImagePreview"),false);}catch(err){alert("Post failed: "+err.message);}};
+$("#postForm").onsubmit=async e=>{e.preventDefault();const text=$("#postText").value.trim();if(!text&&!selectedPostImage){alert("Write something or add a photo before posting.");return;}try{const postRef=await db.collection("posts").add({uid:me.uid,username:profile.username,displayName:profile.displayName,photoURL:profile.photoURL||"",gender:profile.gender||"unspecified",text,imageData:selectedPostImage,createdAt:serverTime(),likeCount:0});await notifyConnections("new_post",profile.displayName+" shared a new post.",{postId:postRef.id});$("#postForm").reset();selectedPostImage="";$("#postCamera").value="";$("#postPreviewImg").removeAttribute("src");show($("#postImagePreview"),false);}catch(err){alert("Post failed: "+err.message);}};
 function watchPosts(){
   if(stopPosts)stopPosts();
   commentStops.forEach(f=>f());
@@ -399,7 +399,7 @@ if(story.uid===me.uid){
           uid:me.uid,
           createdAt:serverTime()
         });
-        if(story.uid!==me.uid)await notify(story.uid,"story_view",profile.displayName+" viewed your story.",profile.displayName);
+        if(story.uid!==me.uid)await notify(story.uid,"story_view",profile.displayName+" viewed your story.",profile.displayName,null,{storyId:item.dataset.storyId});
       }
     }
 
@@ -477,7 +477,7 @@ $("#posts").onclick=async e=>{
     if(added){
       const post=await ref.get(),owner=post.data();
       if(owner&&owner.uid!==me.uid){
-        await notify(owner.uid,"like",profile.displayName+" liked your post.",profile.displayName,{text:owner.text||"",hasPhoto:!!owner.imageData});
+        await notify(owner.uid,"like",profile.displayName+" liked your post.",profile.displayName,{text:owner.text||"",hasPhoto:!!owner.imageData},{postId:id});
       }
     }
   }else{
@@ -494,12 +494,12 @@ $("#posts").onsubmit=async e=>{if(!e.target.matches(".comment-form"))return;e.pr
   text,
   createdAt:serverTime()
 });
-const postSnap=await postRef.get(),postData=postSnap.data();if(postData&&postData.uid!==me.uid)await notify(postData.uid,"comment",profile.displayName+" commented on your post.",profile.displayName,{text:postData.text||"",hasPhoto:!!postData.imageData});e.target.reset();};
+const postSnap=await postRef.get(),postData=postSnap.data();if(postData&&postData.uid!==me.uid)await notify(postData.uid,"comment",profile.displayName+" commented on your post.",profile.displayName,{text:postData.text||"",hasPhoto:!!postData.imageData},{postId:id});e.target.reset();};
  async function loadComments(){/* Comments are loaded lazily when a post is opened; comment submissions are stored in Firestore. */}
 async function refreshFollowButtons(root=document){await Promise.all([...root.querySelectorAll("[data-follow-uid]")].map(async b=>{if(b.dataset.followUid===me.uid){b.remove();return;}try{const s=await db.collection("users").doc(me.uid).collection("following").doc(b.dataset.followUid).get();b.textContent=s.exists?"Following":"Follow";b.classList.toggle("primary",s.exists);}catch(e){console.warn("Follow status unavailable:",e);}}));}
 async function loadOwnFollowStats(){try{const [followers,following]=await Promise.all([db.collection("users").doc(me.uid).collection("followers").get(),db.collection("users").doc(me.uid).collection("following").get()]);const el=$("#myFollowStats");if(el)el.innerHTML="<b>"+followers.size+"</b> Followers <span>·</span> <b>"+following.size+"</b> Following";}catch(e){console.warn("Could not load follow counts:",e);}}
 async function loadFriendSuggestions(){try{const s=await db.collection("users").orderBy("usernameLower").limit(12).get();const candidates=s.docs.filter(d=>d.id!==me.uid);const cards=await Promise.all(candidates.map(async d=>{const [following,friend]=await Promise.all([db.collection("users").doc(me.uid).collection("following").doc(d.id).get(),db.collection("users").doc(me.uid).collection("friends").doc(d.id).get()]);return following.exists||friend.exists?"":personCard({...d.data(),uid:d.id},"request","Add friend");}));$("#friendSuggestions").innerHTML=cards.filter(Boolean).slice(0,6).join("")||'<p class="muted">No new suggestions right now.</p>';await refreshFollowButtons($("#friendSuggestions"));}catch(e){$("#friendSuggestions").innerHTML='<p class="muted">Could not load suggestions: '+esc(e.message)+'</p>';}}
-document.addEventListener("click",async e=>{const b=e.target.closest("[data-follow-uid]");if(!b)return;const target=b.dataset.followUid;if(!me||target===me.uid)return;b.disabled=true;try{const followingRef=db.collection("users").doc(me.uid).collection("following").doc(target),followersRef=db.collection("users").doc(target).collection("followers").doc(me.uid);const exists=await followingRef.get();const batch=db.batch();if(exists.exists){batch.delete(followingRef);batch.delete(followersRef);}else{batch.set(followingRef,{uid:target,createdAt:serverTime()});batch.set(followersRef,{uid:me.uid,createdAt:serverTime()});}await batch.commit();if(!exists.exists)await notify(target,"follow",profile.displayName+" started following you.",profile.displayName);b.textContent=exists.exists?"Follow":"Following";b.classList.toggle("primary",!exists.exists);const count=$("#publicFollowersCount");if(count){const n=await db.collection("users").doc(target).collection("followers").get();count.textContent=n.size;}}catch(err){alert("Could not update follow: "+err.message);b.disabled=false;}});
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-follow-uid]");if(!b)return;const target=b.dataset.followUid;if(!me||target===me.uid)return;b.disabled=true;try{const followingRef=db.collection("users").doc(me.uid).collection("following").doc(target),followersRef=db.collection("users").doc(target).collection("followers").doc(me.uid);const exists=await followingRef.get();const batch=db.batch();if(exists.exists){batch.delete(followingRef);batch.delete(followersRef);}else{batch.set(followingRef,{uid:target,createdAt:serverTime()});batch.set(followersRef,{uid:me.uid,createdAt:serverTime()});}await batch.commit();if(!exists.exists)await notify(target,"follow",profile.displayName+" started following you.",profile.displayName,null,{profileUid:me.uid});b.textContent=exists.exists?"Follow":"Following";b.classList.toggle("primary",!exists.exists);const count=$("#publicFollowersCount");if(count){const n=await db.collection("users").doc(target).collection("followers").get();count.textContent=n.size;}}catch(err){alert("Could not update follow: "+err.message);b.disabled=false;}});
 $("#userSearch").oninput=()=>{const q=cleanName($("#userSearch").value);if(stopSearch)stopSearch();if(q.length<2){$("#searchResults").innerHTML='<p class="muted">Type at least 2 characters.</p>';return;}stopSearch=db.collection("users").orderBy("usernameLower").startAt(q).endAt(q+"\uf8ff").limit(15).onSnapshot(async s=>{$("#searchResults").innerHTML=s.docs.filter(d=>d.id!==me.uid).map(d=>personCard({...d.data(),uid:d.id},"request","Add friend")).join("")||'<p>No matching users found.</p>';await refreshFollowButtons($("#searchResults"));});};
 document.addEventListener("click",async e=>{const b=e.target.closest("#searchResults [data-action=request], #friendSuggestions [data-action=request]");if(!b)return;const target=b.dataset.uid;try{const existing=await db.collection("friendRequests").where("from","==",me.uid).where("to","==",target).get();if(!existing.empty){alert("Request already sent.");return;}await db.collection("friendRequests").add({from:me.uid,to:target,fromName:profile.displayName,createdAt:serverTime(),status:"pending"});await notify(target,"friend_request",profile.displayName+" sent you a friend request.",profile.displayName);b.textContent="Request sent";b.disabled=true;}catch(err){alert(err.message);}});
 function watchRequests(){if(stopRequests)stopRequests();stopRequests=db.collection("friendRequests").where("to","==",me.uid).where("status","==","pending").onSnapshot(async s=>{const rows=await Promise.all(s.docs.map(async d=>{const r=d.data(),u=await db.collection("users").doc(r.from).get();return '<div class="person-row">'+(u.exists?avatar(u.data().photoURL,u.data().displayName,u.data().gender):"")+'<b>'+esc(r.fromName||"User")+'</b><button class="primary" data-action="accept" data-id="'+d.id+'">Accept</button><button class="secondary" data-action="decline" data-id="'+d.id+'">Decline</button></div>';}));$("#friendRequests").innerHTML=rows.join("")||'<p class="muted">No pending requests.</p>';});}
