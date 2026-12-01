@@ -1,6 +1,6 @@
 // Read-only administrator view of Premium subscription records.
 (() => {
-  const ADMIN_UID="8Ec4cV787gMZJzlJTCL4CUXh9J03";
+  const ADMIN_UID="8Ec4cV787gMZLjlJTCL4CUXh9J03";
   const auth=firebase.auth(), db=firebase.firestore();
   const panel=document.getElementById("adminPremiumSubscriptions");
   const refresh=document.getElementById("adminPremiumSubscriptionsRefresh");
