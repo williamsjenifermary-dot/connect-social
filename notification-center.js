@@ -119,32 +119,91 @@
     }catch(err){alert("Could not mark notifications as read: "+err.message);}
   }
   function closeNotificationDetails(){const modal=document.getElementById("notificationDetailModal");if(modal)modal.remove();}
-  function showNotificationDetails(n){
+  async function showNotificationDetails(n){
     closeNotificationDetails();
     const isAnnouncement=n.type==="announcement";
-    const modal=document.createElement("div");modal.id="notificationDetailModal";modal.className="notification-detail-backdrop"+(isAnnouncement?" announcement-detail-fullscreen":"");
-    const panel=document.createElement("section");panel.className="notification-detail-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-label",isAnnouncement?"Announcement":"Notification details");
-    const head=document.createElement("div");head.className="notification-detail-head";
-    const heading=document.createElement("h2");heading.textContent=isAnnouncement?"Announcement":"Notification details";
-    const close=document.createElement("button");close.type="button";close.className="secondary notification-detail-close";close.setAttribute("aria-label","Back to notifications");close.textContent="‹";close.addEventListener("click",closeNotificationDetails);
-    head.append(heading,close);
-    const senderRow=document.createElement("div");senderRow.className="notification-detail-sender-row";
-    const avatar=document.createElement("div");avatar.className="notification-detail-admin-avatar";avatar.textContent=isAnnouncement?"C•":"🔔";
-    const senderWrap=document.createElement("div");senderWrap.className="notification-detail-sender-wrap";
-    const sender=document.createElement("strong");sender.className="notification-detail-sender";sender.textContent=isAnnouncement?"Connect Social Admin":(n.fromName||"Connect Social");
+    let adminProfile={};
+    if(isAnnouncement){
+      try{
+        const adminSnap=await db.collection("users").doc(ADMIN_UID).get();
+        if(adminSnap.exists)adminProfile=adminSnap.data()||{};
+      }catch(err){console.warn("Could not load admin profile for announcement:",err);}
+    }
+    const modal=document.createElement("div");
+    modal.id="notificationDetailModal";
+    modal.className="notification-detail-backdrop"+(isAnnouncement?" announcement-detail-fullscreen":"");
+    const panel=document.createElement("section");
+    panel.className="notification-detail-panel";
+    panel.setAttribute("role","dialog");
+    panel.setAttribute("aria-modal","true");
+    panel.setAttribute("aria-label",isAnnouncement?"Announcement":"Notification details");
+
+    const head=document.createElement("div");
+    head.className="notification-detail-head";
+    const close=document.createElement("button");
+    close.type="button";
+    close.className="notification-detail-close";
+    close.setAttribute("aria-label","Back to notifications");
+    close.innerHTML='<span aria-hidden="true">←</span>';
+    close.addEventListener("click",closeNotificationDetails);
+    const heading=document.createElement("span");
+    heading.className="notification-detail-kicker";
+    heading.textContent=isAnnouncement?"CONNECT SOCIAL NEWS":"Notification details";
+    head.append(close,heading);
+
+    const senderRow=document.createElement("div");
+    senderRow.className="notification-detail-sender-row";
+    const avatar=document.createElement("div");
+    avatar.className="notification-detail-admin-avatar";
+    if(isAnnouncement&&adminProfile.photoURL){
+      const photo=document.createElement("img");
+      photo.src=adminProfile.photoURL;
+      photo.alt="Connect Social Admin profile";
+      avatar.append(photo);
+    }else{
+      avatar.textContent=isAnnouncement?"C•":"🔔";
+    }
+    const senderWrap=document.createElement("div");
+    senderWrap.className="notification-detail-sender-wrap";
+    const sender=document.createElement("strong");
+    sender.className="notification-detail-sender";
+    sender.textContent=isAnnouncement?(adminProfile.displayName||"Connect Social Admin"):(n.fromName||"Connect Social");
     senderWrap.append(sender);
-    if(isAnnouncement){const official=document.createElement("span");official.className="notification-detail-official";official.textContent="Official announcement";senderWrap.append(official);}
+    if(isAnnouncement){
+      const official=document.createElement("span");
+      official.className="notification-detail-official";
+      official.innerHTML='<span class="notification-detail-verified">✓</span> Official Connect Social account';
+      senderWrap.append(official);
+    }
     senderRow.append(avatar,senderWrap);
-    const title=document.createElement("h3");title.className="notification-detail-title";title.textContent=n.title||labels[n.type]||"Connect Social update";
-    const stamp=document.createElement("small");stamp.className="notification-detail-date";stamp.textContent=when(n.createdAt);
-    const message=document.createElement("div");message.className="notification-detail-message";message.textContent=n.message||n.text||"You have a new update.";
-    const footer=document.createElement("div");footer.className="notification-detail-footer";
-    const footerText=document.createElement("span");footerText.textContent=isAnnouncement?"Sent by Connect Social Admin":"Connect Social notification";
-    const read=document.createElement("span");read.className="notification-detail-read";read.textContent="Read";
+
+    const stamp=document.createElement("small");
+    stamp.className="notification-detail-date";
+    stamp.textContent=when(n.createdAt);
+    const title=document.createElement("h3");
+    title.className="notification-detail-title";
+    title.textContent=n.title||labels[n.type]||"Connect Social update";
+    const message=document.createElement("div");
+    message.className="notification-detail-message";
+    message.textContent=n.message||n.text||"You have a new update.";
+    const footer=document.createElement("div");
+    footer.className="notification-detail-footer";
+    const footerText=document.createElement("span");
+    footerText.textContent=isAnnouncement?"OFFICIALLY SENT BY CONNECT SOCIAL":"Connect Social notification";
+    const read=document.createElement("span");
+    read.className="notification-detail-read";
+    read.textContent="✓  Read";
     footer.append(footerText,read);
-    panel.append(head,senderRow,stamp,title,message,footer);modal.append(panel);
+
+    panel.append(head,senderRow,stamp,title,message,footer);
+    modal.append(panel);
     modal.addEventListener("click",e=>{if(e.target===modal)closeNotificationDetails();});
-    const onKey=e=>{if(e.key==="Escape"){closeNotificationDetails();document.removeEventListener("keydown",onKey);}};
+    const onKey=e=>{
+      if(e.key==="Escape"){
+        closeNotificationDetails();
+        document.removeEventListener("keydown",onKey);
+      }
+    };
     document.addEventListener("keydown",onKey);
     document.body.append(modal);
     close.focus();
@@ -186,7 +245,7 @@
     const id=row.dataset.id,type=row.dataset.type,from=row.dataset.from,postId=row.dataset.postId,storyId=row.dataset.storyId;
     const doc=docs.find(d=>d.id===id),n=doc?doc.data():{};
     await markOneRead(id);
-    if(type==="announcement"){showNotificationDetails(n);}
+    if(type==="announcement"){await showNotificationDetails(n);}
     else if(type==="like"||type==="comment"||type==="new_post"){await openPostNotification(postId);}
     else if(type==="new_story"||type==="story_view"){await openStoryNotification(storyId);}
     else if(type==="message"&&from){
@@ -196,7 +255,7 @@
       if(from&&typeof openPublicProfile==="function")await openPublicProfile(from);
       else setPage("friends");
     }else if(type==="profile_update"||type==="security"){setPage("profile");}
-    else{showNotificationDetails(n);}
+    else{await showNotificationDetails(n);}
   }
   host.onclick=async e=>{
     const menuButton=e.target.closest("[data-notice-menu]");
