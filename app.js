@@ -12,6 +12,7 @@ const show=(el,on)=>{if(el)el.classList.toggle("hidden",!on);};
 const setRequired=(selector,value)=>{const el=$(selector);if(el)el.required=!!value;};
 function note(id,msg){$(id).textContent=msg;}
 function notify(to,type,text,fromName,postPreview=null){const data={to,type,text,from:me.uid,fromName,read:false,createdAt:serverTime()};if(postPreview){data.postPreview=String(postPreview.text||"").slice(0,160);data.hasPhoto=!!postPreview.hasPhoto;}return db.collection("notifications").add(data);}
+async function notifyConnections(type,text){if(!me)return;try{const [friends,followers]=await Promise.all([db.collection("users").doc(me.uid).collection("friends").get(),db.collection("users").doc(me.uid).collection("followers").get()]);const targets=[...new Set([...friends.docs,...followers.docs].map(d=>d.id).filter(uid=>uid&&uid!==me.uid))];for(let i=0;i<targets.length;i+=20){await Promise.allSettled(targets.slice(i,i+20).map(uid=>notify(uid,type,text,profile.displayName)));}}catch(err){console.warn("Connection notifications could not all be delivered:",err);}}
 function chatId(a,b){return [a,b].sort().join("_");}
 function avatar(url,name,gender){return url?'<img class="avatar" src="'+esc(url)+'" alt="">':'<span class="avatar avatar-fallback gender-avatar gender-'+(gender==="male"?"male":gender==="female"?"female":"neutral")+'" role="img" aria-label="Default profile picture">'+(gender==="male"?"👨":gender==="female"?"👩":"👤")+'</span>';}
 function personCard(p,action,label){
@@ -216,6 +217,7 @@ function compressPostImage(file){return new Promise((resolve,reject)=>{if(!file.
       imageData,
       createdAt:serverTime()
     });
+    await notifyConnections("new_story",profile.displayName+" shared a new story.");
 
     alert("Story uploaded successfully!");
     $("#storyImage").value="";
@@ -225,7 +227,7 @@ function compressPostImage(file){return new Promise((resolve,reject)=>{if(!file.
 };
 async function selectPostPhoto(input){const file=input.files&&input.files[0];if(!file)return;try{selectedPostImage=await compressPostImage(file);$("#postPreviewImg").src="data:image/jpeg;base64,"+selectedPostImage;show($("#postImagePreview"),true);}catch(err){selectedPostImage="";$("#postImage").value="";$("#postCamera").value="";alert(err.message);}}$("#postImage").onchange=()=>selectPostPhoto($("#postImage"));$("#postCamera").onchange=()=>selectPostPhoto($("#postCamera"));
 $("#removePostImage").onclick=()=>{selectedPostImage="";$("#postImage").value="";$("#postCamera").value="";$("#postPreviewImg").removeAttribute("src");show($("#postImagePreview"),false);};
-$("#postForm").onsubmit=async e=>{e.preventDefault();const text=$("#postText").value.trim();if(!text&&!selectedPostImage){alert("Write something or add a photo before posting.");return;}try{await db.collection("posts").add({uid:me.uid,username:profile.username,displayName:profile.displayName,photoURL:profile.photoURL||"",gender:profile.gender||"unspecified",text,imageData:selectedPostImage,createdAt:serverTime(),likeCount:0});$("#postForm").reset();selectedPostImage="";$("#postCamera").value="";$("#postPreviewImg").removeAttribute("src");show($("#postImagePreview"),false);}catch(err){alert("Post failed: "+err.message);}};
+$("#postForm").onsubmit=async e=>{e.preventDefault();const text=$("#postText").value.trim();if(!text&&!selectedPostImage){alert("Write something or add a photo before posting.");return;}try{await db.collection("posts").add({uid:me.uid,username:profile.username,displayName:profile.displayName,photoURL:profile.photoURL||"",gender:profile.gender||"unspecified",text,imageData:selectedPostImage,createdAt:serverTime(),likeCount:0});await notifyConnections("new_post",profile.displayName+" shared a new post.");$("#postForm").reset();selectedPostImage="";$("#postCamera").value="";$("#postPreviewImg").removeAttribute("src");show($("#postImagePreview"),false);}catch(err){alert("Post failed: "+err.message);}};
 function watchPosts(){
   if(stopPosts)stopPosts();
   commentStops.forEach(f=>f());
