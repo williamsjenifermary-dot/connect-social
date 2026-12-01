@@ -140,6 +140,12 @@ match /stories/{storyId} {
       allow read: if isAdmin();
       allow create, update, delete: if false;
     }
+    match /paymentTestEvents/{eventId} {
+      // Test events are written only by a trusted server-side test recorder.
+      // Browser clients cannot create, edit, or delete transaction history.
+      allow read: if isAdmin();
+      allow create, update, delete: if false;
+    }
     match /supportThreads/{threadId} {
       allow create: if activeUser() && threadId == request.auth.uid && request.resource.data.uid == request.auth.uid && request.resource.data.members == [request.auth.uid, '8Ec4cV787gMZJljJTCL4CUXh9J03'];
       allow read: if activeUser() && (isAdmin() || threadId == request.auth.uid);

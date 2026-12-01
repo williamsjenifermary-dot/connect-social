@@ -2700,3 +2700,34 @@ header.topbar #headerProfileAvatar img{
 .premium-rejected-eyebrow{font-size:10px;font-weight:800;letter-spacing:.09em;color:#a33c3c}
 .premium-rejected-notice h2{margin:4px 0 7px;font-size:19px;color:#762f2f}
 .premium-rejected-notice p{margin:0;color:#7d4b4b;font-size:13px;line-height:1.5}
+
+/* Premium test transaction dashboard */
+.test-transactions-card{overflow:hidden}
+.test-transactions-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:20px}
+.test-transactions-heading h2{margin:4px 0 5px}
+.test-transactions-heading p{margin:0;max-width:620px;font-size:13px}
+.test-transactions-eyebrow{font-size:10px;letter-spacing:1.5px;font-weight:850;color:#60a5fa}
+.test-transactions-heading button{white-space:nowrap}
+.test-transaction-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}
+.test-transaction-stat{padding:16px;border:1px solid #263a58;border-radius:13px;background:linear-gradient(145deg,#14233a,#101b2d);color:#eaf2ff;min-width:0}
+.test-transaction-stat>span{display:block;color:#91a6c4;font-size:10px;font-weight:800;letter-spacing:1px}
+.test-transaction-stat strong{display:block;font-size:23px;line-height:1.25;margin:8px 0 4px;overflow-wrap:anywhere}
+.test-transaction-stat small{display:block;color:#9aabc3;font-size:11px}
+.test-transaction-stat .test-only-value{color:#fbbf24;font-size:19px}
+.test-transactions-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 12px}
+.test-transaction-search{display:flex;align-items:center;gap:8px;flex:1;max-width:460px;margin:0;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--muted)}
+.test-transaction-search input{border:0!important;box-shadow:none!important;background:transparent!important;padding:11px 0;margin:0}
+.test-only-pill{display:inline-flex;align-items:center;gap:6px;border:1px solid #854d0e;background:#422006;color:#fcd34d;border-radius:999px;padding:7px 10px;font-size:10px;font-weight:850;white-space:nowrap;letter-spacing:.5px}
+.test-transactions-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.test-transactions-table{width:100%;min-width:720px;border-collapse:collapse;text-align:left;font-size:13px}
+.test-transactions-table th{padding:12px 13px;background:#111e32;color:#b8c7dc;font-size:10px;letter-spacing:.7px;text-transform:uppercase;white-space:nowrap}
+.test-transactions-table td{padding:14px 13px;border-top:1px solid var(--line);vertical-align:middle}
+.test-transactions-table tbody tr:hover{background:var(--surface-2)}
+.test-transaction-member{font-weight:800;color:var(--text)}
+.test-transaction-sub{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.test-transaction-status{display:inline-block;border-radius:999px;padding:5px 8px;background:#422006;color:#fcd34d;font-size:10px;font-weight:850;white-space:nowrap}
+.test-transactions-empty{padding:28px 16px;text-align:center}
+.test-transactions-empty strong{display:block;margin-bottom:6px}
+.test-transactions-footnote{font-size:11px;color:var(--muted);margin:12px 0 0}
+body.dark .test-transactions-table td{border-color:var(--line)}
+@media(max-width:600px){.test-transactions-heading{flex-direction:column}.test-transactions-heading button{width:100%}.test-transaction-stats{grid-template-columns:1fr;gap:8px}.test-transaction-stat{padding:12px}.test-transaction-stat strong{font-size:20px}.test-transactions-toolbar{align-items:stretch;flex-direction:column}.test-transaction-search{max-width:none}.test-only-pill{align-self:flex-start}}
