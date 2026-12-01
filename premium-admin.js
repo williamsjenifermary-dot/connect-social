@@ -2,6 +2,7 @@
 (() => {
   const ADMIN_UID="8Ec4cV787gMZLjlJTCL4CUXh9J03";
   const auth=firebase.auth(),db=firebase.firestore();
+  const TEST_API="https://connect-social-payments-test.williamsjenifermary.workers.dev";
   const panel=document.getElementById("adminVerificationRequests");
   const adminNav=document.getElementById("adminNav");
   const refreshButton=document.getElementById("adminRefresh");
@@ -12,7 +13,7 @@
   const testTransactionCount=document.getElementById("testTransactionCount");
   let testTransactionRows=[];
   const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
-  const when=v=>v&&v.toDate?v.toDate().toLocaleString():"Date unavailable";
+  const when=v=>v&&v.toDate?v.toDate().toLocaleString():v?new Date(v).toLocaleString():"Date unavailable";
   let allowed=false;
   async function load(){
     if(!allowed||!panel)return;
@@ -67,8 +68,13 @@
     if(!allowed||!testTransactionsPanel)return;
     testTransactionsPanel.innerHTML='<div class="test-transactions-empty"><strong>Loading test transaction history…</strong></div>';
     try{
-      const snap=await db.collection("paymentTestEvents").orderBy("createdAt","desc").limit(100).get();
-      testTransactionRows=snap.docs.map(doc=>({id:doc.id,...doc.data()}));
+      const user=auth.currentUser;
+      if(!user)throw new Error("Administrator sign-in required.");
+      const token=await user.getIdToken(true);
+      const response=await fetch(TEST_API+"/test-events",{method:"GET",headers:{"Authorization":"Bearer "+token}});
+      const result=await response.json();
+      if(!response.ok||result.success!==true)throw new Error(result.message||"Could not load test history.");
+      testTransactionRows=Array.isArray(result.events)?result.events:[];
       renderTestTransactions();
     }catch(err){
       testTransactionsPanel.innerHTML='<div class="test-transactions-empty"><strong>Test history is not connected yet</strong><span class="muted">The private test-event collection is prepared, but trusted server-side recording still needs to be configured. '+safe(err.message)+'</span></div>';

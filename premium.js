@@ -109,12 +109,12 @@
           "Content-Type":"application/json",
           "Authorization":"Bearer "+idToken
         },
-        body:JSON.stringify({mode:"TEST_ONLY",plan:selectedPlan,country,currency:data.currency,displayedPrice:data.plans[selectedPlan]})
+        body:JSON.stringify({mode:"TEST_ONLY",plan:selectedPlan,country})
       });
       if(!response.ok)throw new Error("Test service unavailable");
       const result=await response.json();
-      if(result.mode==="TEST_ONLY"&&result.paid===false){
-        status.textContent="Test completed: no payment was made or verified. Your application remains on hold.";
+      if(result.mode==="TEST_ONLY"&&result.paid===false&&result.recorded===true){
+        status.textContent="Test completed and recorded ("+(result.reference||"TEST") + "). No payment was made or verified. Your application remains on hold.";
       }else{
         throw new Error("Unexpected test service response");
       }
