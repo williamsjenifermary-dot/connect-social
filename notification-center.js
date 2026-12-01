@@ -121,19 +121,33 @@
   function closeNotificationDetails(){const modal=document.getElementById("notificationDetailModal");if(modal)modal.remove();}
   function showNotificationDetails(n){
     closeNotificationDetails();
-    const modal=document.createElement("div");modal.id="notificationDetailModal";modal.className="notification-detail-backdrop";
-    const panel=document.createElement("section");panel.className="notification-detail-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-label","Notification details");
+    const isAnnouncement=n.type==="announcement";
+    const modal=document.createElement("div");modal.id="notificationDetailModal";modal.className="notification-detail-backdrop"+(isAnnouncement?" announcement-detail-fullscreen":"");
+    const panel=document.createElement("section");panel.className="notification-detail-panel";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-label",isAnnouncement?"Announcement":"Notification details");
     const head=document.createElement("div");head.className="notification-detail-head";
-    const heading=document.createElement("h2");heading.textContent="Notification details";
-    const close=document.createElement("button");close.type="button";close.className="secondary";close.textContent="Close";close.addEventListener("click",closeNotificationDetails);
+    const heading=document.createElement("h2");heading.textContent=isAnnouncement?"Announcement":"Notification details";
+    const close=document.createElement("button");close.type="button";close.className="secondary notification-detail-close";close.setAttribute("aria-label","Back to notifications");close.textContent="‹";close.addEventListener("click",closeNotificationDetails);
     head.append(heading,close);
-    const sender=document.createElement("p");sender.className="notification-detail-sender";sender.textContent=n.fromName||"Connect Social";
-    const title=document.createElement("h3");title.textContent=n.title||labels[n.type]||"Connect Social update";
-    const message=document.createElement("p");message.className="notification-detail-message";message.textContent=n.message||n.text||"You have a new update.";
-    const stamp=document.createElement("small");stamp.textContent=when(n.createdAt);
-    panel.append(head,sender,title,message,stamp);modal.append(panel);
+    const senderRow=document.createElement("div");senderRow.className="notification-detail-sender-row";
+    const avatar=document.createElement("div");avatar.className="notification-detail-admin-avatar";avatar.textContent=isAnnouncement?"C•":"🔔";
+    const senderWrap=document.createElement("div");senderWrap.className="notification-detail-sender-wrap";
+    const sender=document.createElement("strong");sender.className="notification-detail-sender";sender.textContent=isAnnouncement?"Connect Social Admin":(n.fromName||"Connect Social");
+    senderWrap.append(sender);
+    if(isAnnouncement){const official=document.createElement("span");official.className="notification-detail-official";official.textContent="Official announcement";senderWrap.append(official);}
+    senderRow.append(avatar,senderWrap);
+    const title=document.createElement("h3");title.className="notification-detail-title";title.textContent=n.title||labels[n.type]||"Connect Social update";
+    const stamp=document.createElement("small");stamp.className="notification-detail-date";stamp.textContent=when(n.createdAt);
+    const message=document.createElement("div");message.className="notification-detail-message";message.textContent=n.message||n.text||"You have a new update.";
+    const footer=document.createElement("div");footer.className="notification-detail-footer";
+    const footerText=document.createElement("span");footerText.textContent=isAnnouncement?"Sent by Connect Social Admin":"Connect Social notification";
+    const read=document.createElement("span");read.className="notification-detail-read";read.textContent="Read";
+    footer.append(footerText,read);
+    panel.append(head,senderRow,stamp,title,message,footer);modal.append(panel);
     modal.addEventListener("click",e=>{if(e.target===modal)closeNotificationDetails();});
+    const onKey=e=>{if(e.key==="Escape"){closeNotificationDetails();document.removeEventListener("keydown",onKey);}};
+    document.addEventListener("keydown",onKey);
     document.body.append(modal);
+    close.focus();
   }
   async function openPostNotification(postId){
     if(!postId){alert("This notification does not contain a post link.");return;}
