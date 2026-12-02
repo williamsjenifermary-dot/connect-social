@@ -113,7 +113,7 @@ public class MainActivity extends Activity {
                 // Safety fallback: always dismiss the splash shortly after the page loads,
                 // even if evaluateJavascript never returns a result.
                 new Handler(Looper.getMainLooper()).postDelayed(
-                    this::hideSplashIfReady, 1200
+                    MainActivity.this::hideSplashIfReady, 1200
                 );
                 hideSplashIfReady();
             }
@@ -146,7 +146,7 @@ public class MainActivity extends Activity {
     private View createSplashView() {
         FrameLayout splash = new FrameLayout(this);
         boolean darkTheme = getSharedPreferences("connect_theme", MODE_PRIVATE).getBoolean("dark", false);
-        splashBackground = new SplashTextureDrawable(darkTheme);
+        splashBackground = new SplashTextureDrawable(darkTheme, getResources().getDisplayMetrics().density);
         splash.setBackground(splashBackground);
 
         LinearLayout center = new LinearLayout(this);
@@ -198,8 +198,14 @@ public class MainActivity extends Activity {
     private static class SplashTextureDrawable extends android.graphics.drawable.Drawable {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private boolean darkTheme;
+        private final float density;
 
-        SplashTextureDrawable(boolean darkTheme) { this.darkTheme = darkTheme; }
+        SplashTextureDrawable(boolean darkTheme, float density) {
+            this.darkTheme = darkTheme;
+            this.density = density;
+        }
+
+        private float dp(float value) { return value * density; }
         void setDarkTheme(boolean darkTheme) { this.darkTheme = darkTheme; invalidateSelf(); }
 
         @Override
