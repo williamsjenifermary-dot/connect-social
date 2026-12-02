@@ -3207,3 +3207,25 @@ body.dark .topbar,body.dark .card{background:var(--surface);border-color:var(--l
 #posts .reaction-counts button{background:transparent;color:var(--muted);padding:3px 5px;border-radius:8px}
 #posts .reaction-counts button:hover{background:var(--brand-soft);color:var(--brand)}
 @media(max-width:600px){.social-overlay-body{padding:12px}.social-full-post{border-radius:0;margin:-12px -12px 14px;padding:14px;border-left:0;border-right:0}.social-overlay-composer{gap:6px}.social-overlay-composer button{padding:10px 12px}}
+
+
+/* Final auth texture layer: the full-screen auth card covers the parent texture,
+   so paint the matching blue geometric pattern directly on the card itself. */
+.app:has(#authView:not(.hidden)) .auth-card{
+  background-color:var(--surface)!important;
+  background-image:
+    repeating-linear-gradient(135deg,transparent 0 25px,rgba(37,99,235,.16) 26px 27px,transparent 28px 52px),
+    radial-gradient(circle,rgba(37,99,235,.28) 1.25px,transparent 1.8px),
+    repeating-radial-gradient(ellipse at 12% 18%,transparent 0 24px,rgba(37,99,235,.16) 25px 26px,transparent 27px 46px),
+    repeating-radial-gradient(ellipse at 90% 82%,transparent 0 27px,rgba(37,99,235,.13) 28px 29px,transparent 30px 51px)!important;
+  background-size:auto,22px 22px,100% 100%,100% 100%!important;
+}
+body.dark .app:has(#authView:not(.hidden)) .auth-card{
+  background-color:var(--surface)!important;
+  background-image:
+    repeating-linear-gradient(135deg,transparent 0 25px,rgba(96,165,250,.22) 26px 27px,transparent 28px 52px),
+    radial-gradient(circle,rgba(96,165,250,.30) 1.25px,transparent 1.8px),
+    repeating-radial-gradient(ellipse at 12% 18%,transparent 0 24px,rgba(59,130,246,.22) 25px 26px,transparent 27px 46px),
+    repeating-radial-gradient(ellipse at 90% 82%,transparent 0 27px,rgba(59,130,246,.18) 28px 29px,transparent 30px 51px)!important;
+  background-size:auto,22px 22px,100% 100%,100% 100%!important;
+}
