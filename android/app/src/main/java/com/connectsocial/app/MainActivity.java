@@ -103,10 +103,16 @@ public class MainActivity extends Activity {
 
                 // Read the saved website theme while the splash is still visible.
                 view.evaluateJavascript(
-                    "(function(){return localStorage.getItem('connectDark') === '1';})()",
+                    "(function(){var theme=localStorage.getItem('connectDark');return theme==='1'?'dark':(theme==='0'?'light':'unset');})()",
                     value -> {
-                        boolean darkTheme = "true".equals(value);
-                        updateSplashTheme(darkTheme);
+                        // Only override the native splash preference when the website
+                        // has an explicit saved choice. An empty or missing localStorage
+                        // value must not turn a dark splash back to light.
+                        if ("\"dark\"".equals(value)) {
+                            updateSplashTheme(true);
+                        } else if ("\"light\"".equals(value)) {
+                            updateSplashTheme(false);
+                        }
                         hideSplashIfReady();
                     }
                 );
