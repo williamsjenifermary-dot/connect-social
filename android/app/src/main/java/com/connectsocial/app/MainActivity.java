@@ -5,9 +5,21 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.text.SpannableString;
+import android.text.style.ForegroundColorSpan;
 import android.view.View;
+import android.view.Gravity;
 import android.view.WindowManager;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.TextView;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -18,8 +30,13 @@ import android.webkit.JavascriptInterface;
 
 public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 4102;
+    private static final long SPLASH_MINIMUM_MS = 900;
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
+    private FrameLayout rootLayout;
+    private View splashView;
+    private boolean pageFinished = false;
+    private boolean minimumSplashTimePassed = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -35,8 +52,20 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(Color.rgb(37, 99, 235));
         getWindow().getDecorView().setSystemUiVisibility(0);
 
+        rootLayout = new FrameLayout(this);
         webView = new WebView(this);
-        setContentView(webView);
+        rootLayout.addView(webView, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        splashView = createSplashView();
+        rootLayout.addView(splashView, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(rootLayout);
+
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            minimumSplashTimePassed = true;
+            hideSplashIfReady();
+        }, SPLASH_MINIMUM_MS);
+
         webView.addJavascriptInterface(new AndroidThemeBridge(), "AndroidConnect");
 
         WebSettings settings = webView.getSettings();
@@ -60,6 +89,12 @@ public class MainActivity extends Activity {
                 if ("williamsjenifermary-dot.github.io".equals(host)) return false;
                 startActivity(new Intent(Intent.ACTION_VIEW, uri));
                 return true;
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                pageFinished = true;
+                hideSplashIfReady();
             }
         });
 
@@ -87,6 +122,95 @@ public class MainActivity extends Activity {
         }
     }
 
+    private View createSplashView() {
+        FrameLayout splash = new FrameLayout(this);
+        splash.setBackground(new SplashTextureDrawable());
+
+        FrameLayout center = new FrameLayout(this);
+        FrameLayout.LayoutParams centerParams = new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        splash.addView(center, centerParams);
+
+        TextView logo = new TextView(this);
+        SpannableString wordmark = new SpannableString("Connect•");
+        wordmark.setSpan(new ForegroundColorSpan(Color.rgb(37, 99, 235)), 1, 2, 0);
+        wordmark.setSpan(new ForegroundColorSpan(Color.rgb(37, 99, 235)), 7, 8, 0);
+        logo.setText(wordmark);
+        logo.setTextSize(38);
+        logo.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        logo.setTextColor(Color.rgb(23, 37, 84));
+        logo.setGravity(Gravity.CENTER);
+        logo.setIncludeFontPadding(false);
+        center.addView(logo, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+
+        View accent = new View(this);
+        GradientDrawable accentShape = new GradientDrawable(
+            GradientDrawable.Orientation.LEFT_RIGHT,
+            new int[] { Color.rgb(147, 197, 253), Color.rgb(37, 99, 235), Color.rgb(147, 197, 253) });
+        accentShape.setCornerRadius(dp(4));
+        accent.setBackground(accentShape);
+        FrameLayout.LayoutParams accentParams = new FrameLayout.LayoutParams(dp(92), dp(4), Gravity.CENTER_HORIZONTAL);
+        accentParams.topMargin = dp(68);
+        center.addView(accent, accentParams);
+
+        return splash;
+    }
+
+    private int dp(float value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private void hideSplashIfReady() {
+        if (pageFinished && minimumSplashTimePassed && splashView != null
+                && splashView.getParent() == rootLayout) {
+            rootLayout.removeView(splashView);
+            splashView = null;
+        }
+    }
+
+    private static class SplashTextureDrawable extends android.graphics.drawable.Drawable {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        @Override
+        public void draw(Canvas canvas) {
+            android.graphics.Rect bounds = getBounds();
+            paint.setShader(new android.graphics.LinearGradient(
+                0, 0, bounds.width(), bounds.height(),
+                Color.rgb(255, 255, 255), Color.rgb(239, 246, 255),
+                android.graphics.Shader.TileMode.CLAMP));
+            canvas.drawRect(bounds, paint);
+            paint.setShader(null);
+
+            paint.setColor(Color.argb(22, 37, 99, 235));
+            paint.setStrokeWidth(1.2f);
+            float spacing = 34f;
+            for (float x = -bounds.height(); x < bounds.width(); x += spacing) {
+                canvas.drawLine(x, 0, x + bounds.height(), bounds.height(), paint);
+            }
+
+            paint.setColor(Color.argb(28, 37, 99, 235));
+            float dotSpacing = 22f;
+            for (float x = 18; x < bounds.width(); x += dotSpacing) {
+                for (float y = 18; y < bounds.height(); y += dotSpacing) {
+                    canvas.drawCircle(x, y, 1.1f, paint);
+                }
+            }
+
+            paint.setColor(Color.argb(22, 37, 99, 235));
+            canvas.drawCircle(bounds.width() * 0.08f, bounds.height() * 0.12f, 76f, paint);
+            canvas.drawCircle(bounds.width() * 0.94f, bounds.height() * 0.88f, 112f, paint);
+        }
+
+        @Override
+        public void setAlpha(int alpha) { }
+
+        @Override
+        public void setColorFilter(android.graphics.ColorFilter colorFilter) { }
+
+        @Override
+        public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
+    }
 
     @Override
     protected void onResume() {
@@ -114,6 +238,7 @@ public class MainActivity extends Activity {
         }
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
     }
+
     private class AndroidThemeBridge {
         @JavascriptInterface
         public void setNavigationBarTheme(final String color, final boolean lightIcons) {
