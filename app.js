@@ -435,7 +435,7 @@ function ensureSocialOverlay(){
     const sort=e.target.closest("[data-social-sort]");
     if(sort){socialPostSort=sort.dataset.socialSort;await openSocialPost(activeSocialPostId);return;}
     const reaction=e.target.closest("[data-social-reaction-filter]");
-    if(reaction){await showSocialReactionList(activeSocialPostId,reaction.dataset.socialReactionFilter);return;}
+    if(reaction){const filter=reaction.dataset.socialReactionFilter;await showSocialReactionList(activeSocialPostId,filter==="All"?"all":filter);return;}
     if(e.target.closest("[data-social-menu]")){showSocialPostMenu();return;}
     const action=e.target.closest("[data-social-action]");
     if(action){await runSocialPostAction(action.dataset.socialAction);return;}
@@ -479,7 +479,7 @@ async function openSocialPost(postId){
 }
 async function showSocialReactionList(postId,emoji){
   const body=ensureSocialOverlay().querySelector("#socialOverlayBody");
-  body.innerHTML='<button type="button" class="social-back-list" data-social-back-list>← Back to comments</button><h3>People who reacted</h3><nav class="social-reaction-filters">'+["All","👍","❤️","🤗","😂","😮","😢","😡"].map(x=>'<button type="button" data-social-reaction-filter="'+x+'" class="'+(emoji===x?"active":"")+'">'+x+'</button>').join("")+'</nav><p class="muted">Loading reactions…</p>';
+  body.innerHTML='<button type="button" class="social-back-list" data-social-back-list>← Back to comments</button><h3>People who reacted</h3><nav class="social-reaction-filters">'+["All","👍","❤️","🤗","😂","😮","😢","😡"].map(x=>'<button type="button" data-social-reaction-filter="'+x+'" class="'+((emoji===x)||(emoji==="all"&&x==="All")?"active":"")+'">'+x+'</button>').join("")+'</nav><p class="muted">Loading reactions…</p>';
   try{
     const snap=await db.collection("posts").doc(postId).collection("reactions").get();
     const rows=snap.docs.filter(d=>emoji==="all"||d.data().emoji===emoji);
@@ -517,7 +517,7 @@ async function runSocialPostAction(action){
 document.addEventListener("click",e=>{
   const comment=e.target.closest('#posts [data-action="comment"]');
   if(comment){e.preventDefault();openSocialPost(comment.dataset.id);return;}
-  const counts=e.target.closest("#posts .reaction-counts span");
+  const counts=e.target.closest("#posts .reaction-counts button");
   if(counts){const post=counts.closest(".post");if(post)showSocialReactionList(post.id.replace("post-",""),counts.dataset.emoji||"all");}
 });
 
