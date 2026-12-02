@@ -1,9 +1,11 @@
-const CACHE_NAME = "connect-social-v7";
+const CACHE_NAME = "connect-social-v8";
 
 const FILES_TO_CACHE = [
   "./",
   "./index.html",
   "./style.css",
+  "./refresh.css",
+  "./refresh.js",
   "./app.js",
   "./manifest.json",
   "./icon-192.png",
