@@ -57,6 +57,7 @@ public class MainActivity extends Activity {
 
         rootLayout = new FrameLayout(this);
         webView = new WebView(this);
+        webView.setVisibility(View.INVISIBLE);
         rootLayout.addView(webView, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         splashView = createSplashView();
@@ -190,6 +191,7 @@ public class MainActivity extends Activity {
     private void hideSplashIfReady() {
         if (pageFinished && minimumSplashTimePassed && splashView != null
                 && splashView.getParent() == rootLayout) {
+            webView.setVisibility(View.VISIBLE);
             rootLayout.removeView(splashView);
             splashView = null;
         }
