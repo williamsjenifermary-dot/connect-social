@@ -428,7 +428,7 @@ function ensureSocialOverlay(){
   root=document.createElement("div");
   root.id="socialPostOverlay";
   root.className="social-overlay hidden";
-  root.innerHTML='<section class="social-overlay-panel" role="dialog" aria-modal="true" aria-label="Post and comments"><header class="social-overlay-header"><button type="button" data-social-close aria-label="Back">←</button><strong id="socialOverlayTitle">Post & Comments</strong><button type="button" data-social-menu aria-label="Post options">⋮</button></header><div id="socialOverlayBody" class="social-overlay-body"></div><form id="socialOverlayCommentForm" class="social-overlay-composer"><input name="comment" maxlength="300" placeholder="Write a comment…" required><label class="social-image-action" title="Image comments are not available in this update">＋</label><button class="primary" type="submit">Send</button></form></section>';
+  root.innerHTML='<section class="social-overlay-panel" role="dialog" aria-modal="true" aria-label="Post and comments"><header class="social-overlay-header"><button type="button" data-social-close aria-label="Back">←</button><strong id="socialOverlayTitle">Post & Comments</strong><button type="button" data-social-menu aria-label="Post options">⋮</button></header><div id="socialOverlayBody" class="social-overlay-body"></div><form id="socialOverlayCommentForm" class="social-overlay-composer"><input name="comment" maxlength="300" placeholder="Write a comment…" required><button class="primary" type="submit">Send</button></form></section>';
   document.body.appendChild(root);
   root.addEventListener("click",async e=>{
     if(e.target===root||e.target.closest("[data-social-close]")){root.classList.add("hidden");activeSocialPostId=null;return;}
@@ -504,8 +504,7 @@ async function runSocialPostAction(action){
       else if(navigator.clipboard){await navigator.clipboard.writeText(url);alert("Post link copied.");}
       else alert("Sharing is not supported on this browser.");
     }else if(action==="download"){
-      if(!p.imageData){alert("This post has no image to download.");return;}
-      const a=document.createElement("a");a.href="data:image/jpeg;base64,"+p.imageData;a.download="connect-social-post-"+activeSocialPostId+".jpg";a.click();
+      const a=document.createElement("a");if(p.imageData){a.href="data:image/jpeg;base64,"+p.imageData;a.download="connect-social-post-"+activeSocialPostId+".jpg";}else{const blob=new Blob([String(p.text||"Connect Social post")],{type:"text/plain;charset=utf-8"});a.href=URL.createObjectURL(blob);a.download="connect-social-post-"+activeSocialPostId+".txt";}a.click();if(a.href.startsWith("blob:"))setTimeout(()=>URL.revokeObjectURL(a.href),1000);
     }else if(action==="report"){
       const details=prompt("Why are you reporting this post?");if(!details)return;
       await db.collection("reports").add({uid:me.uid,postId:activeSocialPostId,details:details.slice(0,1500),status:"open",createdAt:serverTime()});
