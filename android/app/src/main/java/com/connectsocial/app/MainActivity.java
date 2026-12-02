@@ -31,8 +31,8 @@ public class MainActivity extends Activity {
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS | WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        getWindow().setStatusBarColor(Color.rgb(16, 26, 43));
-        getWindow().setNavigationBarColor(Color.rgb(16, 26, 43));
+        getWindow().setStatusBarColor(Color.rgb(37, 99, 235));
+        getWindow().setNavigationBarColor(Color.rgb(37, 99, 235));
         getWindow().getDecorView().setSystemUiVisibility(0);
 
         webView = new WebView(this);
