@@ -231,6 +231,56 @@ public class MainActivity extends Activity {
             paint.setColor(darkTheme ? Color.argb(30, 37, 99, 235) : Color.argb(22, 37, 99, 235));
             canvas.drawCircle(bounds.width() * 0.08f, bounds.height() * 0.12f, 76f, paint);
             canvas.drawCircle(bounds.width() * 0.94f, bounds.height() * 0.88f, 112f, paint);
+
+            // Signature Connect texture: soft flowing wave ribbons.
+            paint.setShader(null);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(1.35f);
+            paint.setColor(darkTheme ? Color.argb(58, 59, 130, 246) : Color.argb(42, 37, 99, 235));
+            for (int band = 0; band < 5; band++) {
+                android.graphics.Path wave = new android.graphics.Path();
+                float yBase = bounds.height() * (0.17f + band * 0.018f);
+                wave.moveTo(-dp(20), yBase);
+                for (int step = 0; step <= 20; step++) {
+                    float x = bounds.width() * step / 20f;
+                    float y = yBase + (float) Math.sin((step / 20f * Math.PI * 2.0) + band * 0.42f) * dp(17);
+                    wave.lineTo(x, y);
+                }
+                canvas.drawPath(wave, paint);
+            }
+
+            // A second, quieter wave group near the lower edge frames the wordmark.
+            paint.setColor(darkTheme ? Color.argb(43, 59, 130, 246) : Color.argb(34, 37, 99, 235));
+            for (int band = 0; band < 4; band++) {
+                android.graphics.Path wave = new android.graphics.Path();
+                float yBase = bounds.height() * (0.79f + band * 0.018f);
+                wave.moveTo(-dp(20), yBase);
+                for (int step = 0; step <= 20; step++) {
+                    float x = bounds.width() * step / 20f;
+                    float y = yBase + (float) Math.sin((step / 20f * Math.PI * 2.0) + band * 0.5f) * dp(13);
+                    wave.lineTo(x, y);
+                }
+                canvas.drawPath(wave, paint);
+            }
+
+            // Fine geometric diamond outlines and subtle contour details.
+            paint.setColor(darkTheme ? Color.argb(48, 96, 165, 250) : Color.argb(35, 37, 99, 235));
+            paint.setStrokeWidth(1f);
+            float unit = dp(18);
+            for (int i = 0; i < 4; i++) {
+                float cx = bounds.width() * (i % 2 == 0 ? 0.13f : 0.87f);
+                float cy = bounds.height() * (i < 2 ? 0.25f : 0.72f);
+                float radius = unit * (1.0f + (i % 2) * 0.35f);
+                android.graphics.Path diamond = new android.graphics.Path();
+                diamond.moveTo(cx, cy - radius);
+                diamond.lineTo(cx + radius, cy);
+                diamond.lineTo(cx, cy + radius);
+                diamond.lineTo(cx - radius, cy);
+                diamond.close();
+                canvas.drawPath(diamond, paint);
+                canvas.drawCircle(cx, cy, radius * 1.65f, paint);
+            }
+            paint.setStyle(Paint.Style.FILL);
         }
 
         @Override
