@@ -101,21 +101,9 @@ public class MainActivity extends Activity {
                 // leave the native splash covering the login or signup screen.
                 pageFinished = true;
 
-                // Read the saved website theme while the splash is still visible.
-                view.evaluateJavascript(
-                    "(function(){var theme=localStorage.getItem('connectDark');return theme==='1'?'dark':(theme==='0'?'light':'unset');})()",
-                    value -> {
-                        // Only override the native splash preference when the website
-                        // has an explicit saved choice. An empty or missing localStorage
-                        // value must not turn a dark splash back to light.
-                        if ("\"dark\"".equals(value)) {
-                            updateSplashTheme(true);
-                        } else if ("\"light\"".equals(value)) {
-                            updateSplashTheme(false);
-                        }
-                        hideSplashIfReady();
-                    }
-                );
+                // Splash appearance is fixed to the Connect dark-blue brand,
+                // independent of the in-app light/dark theme setting.
+                hideSplashIfReady();
 
                 // Safety fallback: always dismiss the splash shortly after the page loads,
                 // even if evaluateJavascript never returns a result.
@@ -152,7 +140,7 @@ public class MainActivity extends Activity {
 
     private View createSplashView() {
         FrameLayout splash = new FrameLayout(this);
-        boolean darkTheme = getSharedPreferences("connect_theme", MODE_PRIVATE).getBoolean("dark", false);
+        boolean darkTheme = true;
         splashBackground = new SplashTextureDrawable(darkTheme, getResources().getDisplayMetrics().density);
         splash.setBackground(splashBackground);
 
@@ -334,23 +322,12 @@ public class MainActivity extends Activity {
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
     }
 
-    private void updateSplashTheme(boolean darkTheme) {
-        getSharedPreferences("connect_theme", MODE_PRIVATE).edit().putBoolean("dark", darkTheme).apply();
-        if (splashBackground != null) splashBackground.setDarkTheme(darkTheme);
-        if (splashLogo != null) splashLogo.setTextColor(darkTheme ? Color.WHITE : Color.rgb(23, 37, 84));
-    }
-
     private class AndroidThemeBridge {
         @JavascriptInterface
         public String getSavedTheme() {
             android.content.SharedPreferences prefs = getSharedPreferences("connect_theme", MODE_PRIVATE);
             if (!prefs.contains("dark")) return null;
             return prefs.getBoolean("dark", false) ? "dark" : "light";
-        }
-
-        @JavascriptInterface
-        public void setSplashTheme(final boolean darkTheme) {
-            runOnUiThread(() -> updateSplashTheme(darkTheme));
         }
 
         @JavascriptInterface
