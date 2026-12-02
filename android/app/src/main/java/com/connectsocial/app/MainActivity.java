@@ -96,8 +96,17 @@ public class MainActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView view, String url) {
-                pageFinished = true;
-                hideSplashIfReady();
+                // Read the website's saved theme before removing the native splash.
+                // This keeps the first screen in sync even if the native preference is stale.
+                view.evaluateJavascript(
+                    "(function(){return localStorage.getItem('connectDark') === '1';})()",
+                    value -> {
+                        boolean darkTheme = "true".equals(value);
+                        updateSplashTheme(darkTheme);
+                        pageFinished = true;
+                        hideSplashIfReady();
+                    }
+                );
             }
         });
 
