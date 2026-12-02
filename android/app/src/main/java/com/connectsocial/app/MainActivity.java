@@ -19,6 +19,7 @@ import android.view.Gravity;
 import android.view.WindowManager;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -126,7 +127,9 @@ public class MainActivity extends Activity {
         FrameLayout splash = new FrameLayout(this);
         splash.setBackground(new SplashTextureDrawable());
 
-        FrameLayout center = new FrameLayout(this);
+        LinearLayout center = new LinearLayout(this);
+        center.setOrientation(LinearLayout.VERTICAL);
+        center.setGravity(Gravity.CENTER);
         FrameLayout.LayoutParams centerParams = new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
         splash.addView(center, centerParams);
@@ -141,8 +144,8 @@ public class MainActivity extends Activity {
         logo.setTextColor(Color.rgb(23, 37, 84));
         logo.setGravity(Gravity.CENTER);
         logo.setIncludeFontPadding(false);
-        center.addView(logo, new FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        center.addView(logo, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         View accent = new View(this);
         GradientDrawable accentShape = new GradientDrawable(
@@ -150,8 +153,8 @@ public class MainActivity extends Activity {
             new int[] { Color.rgb(147, 197, 253), Color.rgb(37, 99, 235), Color.rgb(147, 197, 253) });
         accentShape.setCornerRadius(dp(4));
         accent.setBackground(accentShape);
-        FrameLayout.LayoutParams accentParams = new FrameLayout.LayoutParams(dp(92), dp(4), Gravity.CENTER_HORIZONTAL);
-        accentParams.topMargin = dp(68);
+        LinearLayout.LayoutParams accentParams = new LinearLayout.LayoutParams(dp(92), dp(4));
+        accentParams.topMargin = dp(18);
         center.addView(accent, accentParams);
 
         return splash;
