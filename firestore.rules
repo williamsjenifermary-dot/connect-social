@@ -39,9 +39,10 @@ service cloud.firestore {
       }
       match /reactions/{uid} {
         allow read: if activeUser();
-        allow create, delete: if activeUser() && isSelf(uid)
-          && request.resource.data.uid == request.auth.uid;
-        allow update: if false;
+        allow create, update: if activeUser() && isSelf(uid)
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.emoji in ['👍','❤️','🤗','😂','😮','😢','😡'];
+        allow delete: if activeUser() && isSelf(uid);
       }
       match /comments/{commentId} {
         allow read: if activeUser();

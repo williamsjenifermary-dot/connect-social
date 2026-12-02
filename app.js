@@ -310,7 +310,7 @@ function watchPosts(){
 
             if(box){
               box.innerHTML=Object.entries(counts).map(([emoji,count])=>
-                '<span>'+emoji+' '+count+'</span>'
+                '<button type="button" data-emoji="'+esc(emoji)+'" aria-label="View '+esc(emoji)+' reactions">'+emoji+' '+count+'</button>'
               ).join("");
             }
           });
@@ -416,6 +416,109 @@ $("#closeStory").onclick=()=>{
   show($("#storyViewer"),false);
   $("#viewStoryImage").removeAttribute("src");
  };
+
+
+/* Full-screen post discussion and reaction directory */
+let socialPostSort="Recent";
+let activeSocialPostId=null;
+function socialTime(value){try{const d=value&&value.toDate?value.toDate():new Date(value);return d.toLocaleString();}catch(_){return "";}}
+function ensureSocialOverlay(){
+  let root=document.getElementById("socialPostOverlay");
+  if(root)return root;
+  root=document.createElement("div");
+  root.id="socialPostOverlay";
+  root.className="social-overlay hidden";
+  root.innerHTML='<section class="social-overlay-panel" role="dialog" aria-modal="true" aria-label="Post and comments"><header class="social-overlay-header"><button type="button" data-social-close aria-label="Back">←</button><strong id="socialOverlayTitle">Post & Comments</strong><button type="button" data-social-menu aria-label="Post options">⋮</button></header><div id="socialOverlayBody" class="social-overlay-body"></div><form id="socialOverlayCommentForm" class="social-overlay-composer"><input name="comment" maxlength="300" placeholder="Write a comment…" required><button class="primary" type="submit">Send</button></form></section>';
+  document.body.appendChild(root);
+  root.addEventListener("click",async e=>{
+    if(e.target===root||e.target.closest("[data-social-close]")){root.classList.add("hidden");activeSocialPostId=null;return;}
+    const sort=e.target.closest("[data-social-sort]");
+    if(sort){socialPostSort=sort.dataset.socialSort;await openSocialPost(activeSocialPostId);return;}
+    const reaction=e.target.closest("[data-social-reaction-filter]");
+    if(reaction){const filter=reaction.dataset.socialReactionFilter;await showSocialReactionList(activeSocialPostId,filter==="All"?"all":filter);return;}
+    if(e.target.closest("[data-social-menu]")){showSocialPostMenu();return;}
+    const action=e.target.closest("[data-social-action]");
+    if(action){await runSocialPostAction(action.dataset.socialAction);return;}
+    if(e.target.closest("[data-social-menu-item]")){const item=e.target.closest("[data-social-menu-item]");await runSocialPostAction(item.dataset.socialMenuItem);return;}
+    if(e.target.closest("[data-social-back-list]")){await openSocialPost(activeSocialPostId);return;}
+  });
+  root.querySelector("#socialOverlayCommentForm").addEventListener("submit",async e=>{
+    e.preventDefault();if(!activeSocialPostId||!me)return;
+    const input=e.currentTarget.elements.comment;const text=input.value.trim();if(!text)return;
+    try{
+      const ref=db.collection("posts").doc(activeSocialPostId);
+      await ref.collection("comments").add({uid:me.uid,displayName:profile.displayName,username:profile.username,photoURL:profile.photoURL||"",text,createdAt:serverTime()});
+      const post=await ref.get(),p=post.data();
+      if(p&&p.uid!==me.uid)await notify(p.uid,"comment",profile.displayName+" commented on your post.",profile.displayName,{text:p.text||"",hasPhoto:!!p.imageData},{postId:activeSocialPostId});
+      input.value="";await openSocialPost(activeSocialPostId);
+    }catch(err){alert("Could not send comment: "+err.message);}
+  });
+  return root;
+}
+async function openSocialPost(postId){
+  if(!postId)return;
+  activeSocialPostId=postId;
+  const root=ensureSocialOverlay(),body=root.querySelector("#socialOverlayBody");
+  root.classList.remove("hidden");body.innerHTML='<p class="muted">Loading post and comments…</p>';
+  try{
+    const ref=db.collection("posts").doc(postId),snap=await ref.get();
+    if(!snap.exists){body.innerHTML='<p class="muted">This post is no longer available.</p>';return;}
+    const p=snap.data();
+    const [comments,reactions]=await Promise.all([ref.collection("comments").get(),ref.collection("reactions").get()]);
+    const docs=comments.docs.slice();
+    const sortTime=d=>{const x=d.data();return (x.updatedAt||x.createdAt)?.toMillis?.()||0;};
+    docs.sort((a,b)=>socialPostSort==="Oldest"?sortTime(a)-sortTime(b):sortTime(b)-sortTime(a));
+    const reactionCounts={};reactions.docs.forEach(d=>{const em=d.data().emoji;reactionCounts[em]=(reactionCounts[em]||0)+1;});
+    const total=reactions.size;
+    const commentsHtml=docs.map(d=>{const c=d.data();return '<article class="social-comment-row">'+avatar(c.photoURL,c.displayName,c.gender)+'<div class="social-comment-bubble"><b>'+verifiedName(c.uid,c.displayName||c.username||"Member",c.verified===true)+'</b><p>'+esc(c.text||"")+'</p><small>'+esc(socialTime(c.createdAt))+'</small></div></article>';}).join("");
+    body.innerHTML='<article class="social-full-post"><div class="post-head">'+avatar(p.photoURL,p.displayName||p.username,p.gender)+'<div><b>'+verifiedName(p.uid,p.displayName||p.username||"Member",p.verified===true)+'</b><small>@'+esc(p.username||"")+' · '+esc(socialTime(p.createdAt))+'</small></div></div>'+(p.text?'<p>'+esc(p.text)+'</p>':'')+(p.imageData?'<img class="social-full-post-image" src="data:image/jpeg;base64,'+esc(p.imageData)+'" alt="Post image">':'')+'<div class="social-post-counts"><button type="button" data-social-reaction-filter="all">'+Object.entries(reactionCounts).map(([e,n])=>e+" "+n).join(" ")+' · '+total+' reactions</button><span>'+docs.length+' comments</span></div></article><div class="social-comments-heading"><h3>All comments</h3><span>'+docs.length+'</span></div><nav class="social-comment-sorts">'+["Recent","Newest","Oldest"].map(s=>'<button type="button" data-social-sort="'+s+'" class="'+(socialPostSort===s?"active":"")+'">'+s+'</button>').join("")+'</nav><div class="social-comments-list">'+(commentsHtml||'<p class="muted">No comments yet. Be the first to comment.</p>')+'</div>';
+    body.querySelectorAll("[data-social-reaction-filter]").forEach(b=>b.addEventListener("click",()=>showSocialReactionList(postId,"all")));
+    const counts=body.querySelector(".social-post-counts button");
+    counts.addEventListener("click",()=>showSocialReactionList(postId,"all"));
+  }catch(err){body.innerHTML='<p class="muted">Could not load this post: '+esc(err.message)+'</p>';}
+}
+async function showSocialReactionList(postId,emoji){
+  const body=ensureSocialOverlay().querySelector("#socialOverlayBody");
+  body.innerHTML='<button type="button" class="social-back-list" data-social-back-list>← Back to comments</button><h3>People who reacted</h3><nav class="social-reaction-filters">'+["All","👍","❤️","🤗","😂","😮","😢","😡"].map(x=>'<button type="button" data-social-reaction-filter="'+x+'" class="'+((emoji===x)||(emoji==="all"&&x==="All")?"active":"")+'">'+x+'</button>').join("")+'</nav><p class="muted">Loading reactions…</p>';
+  try{
+    const snap=await db.collection("posts").doc(postId).collection("reactions").get();
+    const rows=snap.docs.filter(d=>emoji==="all"||d.data().emoji===emoji);
+    const users=await Promise.all(rows.map(async d=>{const x=d.data();let u={};try{const s=await db.collection("users").doc(x.uid).get();if(s.exists)u=s.data();}catch(_){}return {uid:x.uid,emoji:x.emoji,...u};}));
+    const filters=body.querySelector(".social-reaction-filters").outerHTML;
+    body.innerHTML='<button type="button" class="social-back-list" data-social-back-list>← Back to comments</button><h3>'+(emoji==="all"?"All reactions":emoji+" reactions")+' ('+users.length+')</h3>'+filters+'<div class="social-reaction-users">'+(users.map(u=>'<div class="social-reaction-user">'+avatar(u.photoURL,u.displayName||u.username,u.gender)+'<b>'+verifiedName(u.uid,u.displayName||u.username||"Member",u.verified===true)+'</b><span>'+u.emoji+'</span></div>').join("")||'<p class="muted">No reactions in this list yet.</p>')+'</div>';
+  }catch(err){body.innerHTML='<p class="muted">Could not load reactions: '+esc(err.message)+'</p>';}
+}
+function showSocialPostMenu(){
+  const old=document.getElementById("socialPostActionMenu");if(old)old.remove();
+  const menu=document.createElement("div");menu.id="socialPostActionMenu";menu.className="social-action-menu";
+  menu.innerHTML='<button type="button" data-social-menu-item="share">↗ Share post</button><button type="button" data-social-menu-item="download">↓ Download post</button><button type="button" data-social-menu-item="report">⚑ Report post</button>';
+  ensureSocialOverlay().querySelector(".social-overlay-header").appendChild(menu);
+}
+async function runSocialPostAction(action){
+  const ref=db.collection("posts").doc(activeSocialPostId);
+  try{
+    const snap=await ref.get();if(!snap.exists)return;const p=snap.data();
+    if(action==="share"){
+      const url=location.href.split("#")[0]+"#post-"+activeSocialPostId;
+      if(navigator.share)await navigator.share({title:"Connect Social post",text:p.text||"Check out this post",url});
+      else if(navigator.clipboard){await navigator.clipboard.writeText(url);alert("Post link copied.");}
+      else alert("Sharing is not supported on this browser.");
+    }else if(action==="download"){
+      const a=document.createElement("a");if(p.imageData){a.href="data:image/jpeg;base64,"+p.imageData;a.download="connect-social-post-"+activeSocialPostId+".jpg";}else{const blob=new Blob([String(p.text||"Connect Social post")],{type:"text/plain;charset=utf-8"});a.href=URL.createObjectURL(blob);a.download="connect-social-post-"+activeSocialPostId+".txt";}a.click();if(a.href.startsWith("blob:"))setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    }else if(action==="report"){
+      const details=prompt("Why are you reporting this post?");if(!details)return;
+      await db.collection("reports").add({uid:me.uid,postId:activeSocialPostId,details:details.slice(0,1500),status:"open",createdAt:serverTime()});
+      alert("Report submitted for review.");
+    }
+    const menu=document.getElementById("socialPostActionMenu");if(menu)menu.remove();
+  }catch(err){alert("Could not complete this action: "+err.message);}
+}
+document.addEventListener("click",e=>{
+  const comment=e.target.closest('#posts [data-action="comment"]');
+  if(comment){e.preventDefault();openSocialPost(comment.dataset.id);return;}
+  const counts=e.target.closest("#posts .reaction-counts button");
+  if(counts){const post=counts.closest(".post");if(post)showSocialReactionList(post.id.replace("post-",""),counts.dataset.emoji||"all");}
+});
 
 $("#posts").onclick=async e=>{
   const b=e.target.closest("button[data-action]");
