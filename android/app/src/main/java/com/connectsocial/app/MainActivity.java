@@ -36,6 +36,8 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> filePathCallback;
     private FrameLayout rootLayout;
     private View splashView;
+    private SplashTextureDrawable splashBackground;
+    private TextView splashLogo;
     private boolean pageFinished = false;
     private boolean minimumSplashTimePassed = false;
 
@@ -125,7 +127,9 @@ public class MainActivity extends Activity {
 
     private View createSplashView() {
         FrameLayout splash = new FrameLayout(this);
-        splash.setBackground(new SplashTextureDrawable());
+        boolean darkTheme = getSharedPreferences("connect_theme", MODE_PRIVATE).getBoolean("dark", false);
+        splashBackground = new SplashTextureDrawable(darkTheme);
+        splash.setBackground(splashBackground);
 
         LinearLayout center = new LinearLayout(this);
         center.setOrientation(LinearLayout.VERTICAL);
@@ -135,13 +139,14 @@ public class MainActivity extends Activity {
         splash.addView(center, centerParams);
 
         TextView logo = new TextView(this);
+        splashLogo = logo;
         SpannableString wordmark = new SpannableString("Connect•");
         wordmark.setSpan(new ForegroundColorSpan(Color.rgb(37, 99, 235)), 1, 2, 0);
         wordmark.setSpan(new ForegroundColorSpan(Color.rgb(37, 99, 235)), 7, 8, 0);
         logo.setText(wordmark);
         logo.setTextSize(38);
         logo.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        logo.setTextColor(Color.rgb(23, 37, 84));
+        logo.setTextColor(darkTheme ? Color.WHITE : Color.rgb(23, 37, 84));
         logo.setGravity(Gravity.CENTER);
         logo.setIncludeFontPadding(false);
         center.addView(logo, new LinearLayout.LayoutParams(
@@ -174,25 +179,30 @@ public class MainActivity extends Activity {
 
     private static class SplashTextureDrawable extends android.graphics.drawable.Drawable {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private boolean darkTheme;
+
+        SplashTextureDrawable(boolean darkTheme) { this.darkTheme = darkTheme; }
+        void setDarkTheme(boolean darkTheme) { this.darkTheme = darkTheme; invalidateSelf(); }
 
         @Override
         public void draw(Canvas canvas) {
             android.graphics.Rect bounds = getBounds();
+            int start = darkTheme ? Color.rgb(8, 12, 24) : Color.rgb(255, 255, 255);
+            int end = darkTheme ? Color.rgb(17, 27, 48) : Color.rgb(239, 246, 255);
             paint.setShader(new android.graphics.LinearGradient(
-                0, 0, bounds.width(), bounds.height(),
-                Color.rgb(255, 255, 255), Color.rgb(239, 246, 255),
+                0, 0, bounds.width(), bounds.height(), start, end,
                 android.graphics.Shader.TileMode.CLAMP));
             canvas.drawRect(bounds, paint);
             paint.setShader(null);
 
-            paint.setColor(Color.argb(22, 37, 99, 235));
+            paint.setColor(darkTheme ? Color.argb(34, 96, 165, 250) : Color.argb(22, 37, 99, 235));
             paint.setStrokeWidth(1.2f);
             float spacing = 34f;
             for (float x = -bounds.height(); x < bounds.width(); x += spacing) {
                 canvas.drawLine(x, 0, x + bounds.height(), bounds.height(), paint);
             }
 
-            paint.setColor(Color.argb(28, 37, 99, 235));
+            paint.setColor(darkTheme ? Color.argb(38, 96, 165, 250) : Color.argb(28, 37, 99, 235));
             float dotSpacing = 22f;
             for (float x = 18; x < bounds.width(); x += dotSpacing) {
                 for (float y = 18; y < bounds.height(); y += dotSpacing) {
@@ -200,7 +210,7 @@ public class MainActivity extends Activity {
                 }
             }
 
-            paint.setColor(Color.argb(22, 37, 99, 235));
+            paint.setColor(darkTheme ? Color.argb(30, 37, 99, 235) : Color.argb(22, 37, 99, 235));
             canvas.drawCircle(bounds.width() * 0.08f, bounds.height() * 0.12f, 76f, paint);
             canvas.drawCircle(bounds.width() * 0.94f, bounds.height() * 0.88f, 112f, paint);
         }
@@ -242,7 +252,18 @@ public class MainActivity extends Activity {
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
     }
 
+    private void updateSplashTheme(boolean darkTheme) {
+        getSharedPreferences("connect_theme", MODE_PRIVATE).edit().putBoolean("dark", darkTheme).apply();
+        if (splashBackground != null) splashBackground.setDarkTheme(darkTheme);
+        if (splashLogo != null) splashLogo.setTextColor(darkTheme ? Color.WHITE : Color.rgb(23, 37, 84));
+    }
+
     private class AndroidThemeBridge {
+        @JavascriptInterface
+        public void setSplashTheme(final boolean darkTheme) {
+            runOnUiThread(() -> updateSplashTheme(darkTheme));
+        }
+
         @JavascriptInterface
         public void setNavigationBarTheme(final String color, final boolean lightIcons) {
             if (color == null || !color.matches("#[0-9a-fA-F]{6}")) return;
