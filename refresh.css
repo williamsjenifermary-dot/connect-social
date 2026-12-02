@@ -1,0 +1,33 @@
+/* Pull-to-refresh UI */
+#connectRefreshIndicator{
+  position:fixed;top:76px;left:50%;z-index:60;display:flex;align-items:center;gap:10px;
+  padding:10px 16px;border:1px solid var(--line);border-radius:999px;
+  background:var(--surface);color:var(--text);box-shadow:0 8px 24px rgba(15,23,42,.14);
+  opacity:0;pointer-events:none;transform:translate(-50%,-18px) scale(.96);
+  transition:opacity .18s ease,transform .18s ease;
+}
+#connectRefreshIndicator.visible{opacity:1;transform:translate(-50%,0) scale(1)}
+#connectRefreshIndicator .refresh-spinner{
+  width:18px;height:18px;border:2.5px solid var(--line);border-top-color:var(--brand);
+  border-radius:50%;display:inline-block;
+}
+#connectRefreshIndicator.refreshing .refresh-spinner{animation:connectRefreshSpin .75s linear infinite}
+#connectRefreshIndicator .refresh-label{font-size:13px;font-weight:750;white-space:nowrap}
+@keyframes connectRefreshSpin{to{transform:rotate(360deg)}}
+#connectRefreshNotice{
+  display:none;align-items:center;justify-content:space-between;gap:12px;
+  margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);
+  border-radius:12px;background:var(--surface);color:var(--text);font-size:13px;
+}
+#connectRefreshNotice.visible{display:flex}
+#connectRefreshNotice .refresh-notice-copy{min-width:0}
+#connectRefreshNotice strong{display:block;margin-bottom:2px}
+#connectRefreshNotice p{margin:0;color:var(--muted)}
+#connectRefreshRetry{flex:0 0 auto;padding:8px 12px}
+@media(max-width:600px){
+  #connectRefreshIndicator{top:74px}
+  #connectRefreshNotice{align-items:flex-start}
+}
+@media(prefers-reduced-motion:reduce){
+  #connectRefreshIndicator,#connectRefreshIndicator .refresh-spinner{transition:none;animation:none}
+}
