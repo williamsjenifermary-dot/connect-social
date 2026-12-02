@@ -336,6 +336,11 @@ public class MainActivity extends Activity {
 
     private class AndroidThemeBridge {
         @JavascriptInterface
+        public boolean getSavedTheme() {
+            return getSharedPreferences("connect_theme", MODE_PRIVATE).getBoolean("dark", false);
+        }
+
+        @JavascriptInterface
         public void setSplashTheme(final boolean darkTheme) {
             runOnUiThread(() -> updateSplashTheme(darkTheme));
         }
