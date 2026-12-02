@@ -31,7 +31,7 @@ import android.webkit.JavascriptInterface;
 
 public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 4102;
-    private static final long SPLASH_MINIMUM_MS = 900;
+    private static final long SPLASH_MINIMUM_MS = 7000;
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
     private FrameLayout rootLayout;
