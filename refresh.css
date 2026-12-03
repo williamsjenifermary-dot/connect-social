@@ -73,3 +73,34 @@ body.dark .find-friend-card{box-shadow:none}
 /* Keep the existing Connect Social verified seal directly beside the account name. */
 .find-friend-name strong{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%;}
 .find-friend-name strong .verified-badge{display:inline-block;width:16px;height:16px;min-width:16px;flex:0 0 16px;vertical-align:middle;}
+
+
+/* Fix Find Friends header alignment: keep the name block immediately beside the avatar. */
+.find-friend-card .find-friend-card-top{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:10px!important;
+}
+.find-friend-card .find-friend-card-top > .find-friend-avatar{
+  flex:0 0 52px!important;
+  width:52px!important;
+  min-width:52px!important;
+  margin:0!important;
+}
+.find-friend-card .find-friend-card-top > .find-friend-name{
+  display:flex!important;
+  flex:1 1 0%!important;
+  width:auto!important;
+  min-width:0!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:0!important;
+  align-items:flex-start!important;
+  justify-content:center!important;
+  text-align:left!important;
+}
+.find-friend-card .find-friend-card-top > .find-friend-presence{
+  flex:0 0 auto!important;
+  margin-left:auto!important;
+}
