@@ -1085,7 +1085,10 @@ async function startVoiceRecording(){
       preview.classList.remove("hidden");
       preview.querySelector("#voicePreviewDuration").textContent=duration+" sec";
       renderVoiceWave($("#voicePreviewWave"),false);
-      $("#messageForm").classList.add("has-voice-preview");
+      $("#voiceNoteBtn").innerHTML="<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"9\" y=\"2.5\" width=\"6\" height=\"12\" rx=\"3\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/><path d=\"M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg>";
+       $("#voiceNoteBtn").setAttribute("aria-label","Record voice note");
+       $("#voiceNoteBtn").title="Record voice note";
+       $("#messageForm").classList.add("has-voice-preview");
       $("#voiceNoteStatus").textContent="Voice note ready. Tap Send to send it.";
       voiceRecorder=null;voiceChunks=[];
     };
