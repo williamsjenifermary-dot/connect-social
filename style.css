@@ -3792,3 +3792,19 @@ body.dark .app:has(#authView:not(.hidden)) .auth-card{
 .story-viewer-row{display:flex;align-items:center;gap:9px;padding:6px 0;font-size:13px}
 .story-viewer-row .avatar{width:30px;height:30px;min-width:30px;border-radius:50%;object-fit:cover}
 @media(max-width:600px){.story-interaction-panel{padding-left:12px;padding-right:12px}.story-comments-list{max-height:90px}.story-reaction-row button{font-size:21px}.story-viewer img{padding-bottom:215px;box-sizing:border-box}}
+
+
+/* Voice-note recording waveform and send-ready preview */
+#voiceLiveWave{display:none;flex:1 1 auto;min-width:0;height:36px;align-items:center;gap:3px;padding:0 8px;color:#dc2626;overflow:hidden}
+#messageForm.is-recording #messageInput{display:none}
+#messageForm.is-recording #voiceLiveWave{display:flex}
+#voiceLiveWave span{background:currentColor;opacity:.8;animation:voiceLivePulse .65s ease-in-out infinite alternate}
+#voiceLiveWave span:nth-child(3n){animation-delay:.2s}#voiceLiveWave span:nth-child(4n){animation-delay:.35s}
+@keyframes voiceLivePulse{from{transform:scaleY(.35);opacity:.45}to{transform:scaleY(1.1);opacity:1}}
+.voice-recording-preview{display:flex;align-items:center;gap:10px;margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2)}
+.voice-preview-delete{width:30px;height:30px;flex:0 0 30px;border:0;border-radius:50%;background:rgba(220,38,38,.1);color:#dc2626;font-size:22px;line-height:1}
+.voice-preview-main{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.voice-preview-play{display:grid;place-items:center;width:32px;height:32px;flex:0 0 32px;border-radius:50%;background:var(--brand);color:#fff}
+.voice-preview-track{flex:1;min-width:0}.voice-preview-track .voice-wave{height:27px}.voice-preview-track small{font-size:11px;color:var(--muted)}
+.voice-preview-ready{font-size:11px;font-weight:700;color:#16a34a}
+#messageForm.has-voice-preview #messageInput{border-color:rgba(22,163,74,.35)}
