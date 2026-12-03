@@ -3893,3 +3893,55 @@ body.dark .app:has(#authView:not(.hidden)) .auth-card{
 .my-profile-actions button{flex:1;min-width:130px}
 @media(max-width:520px){.my-profile-cover{height:118px}.my-profile-overview-body{padding:0 14px 14px}.my-profile-avatar{width:88px;height:88px;margin-top:-44px;font-size:40px}.my-profile-stats{gap:12px;font-size:12px}}
 body.dark .my-profile-cover{background:linear-gradient(125deg,#1d3557,#245da3,#182235)}
+
+
+/* Friends list: keep each friend's identity left-aligned on one horizontal row. */
+#friendsList .person-row{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:12px!important;
+  width:100%!important;
+}
+#friendsList .person-identity{
+  flex:1 1 auto!important;
+  width:auto!important;
+  min-width:0!important;
+  justify-content:flex-start!important;
+  align-items:center!important;
+}
+#friendsList .person-info{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  align-items:flex-start!important;
+  justify-content:center!important;
+  text-align:left!important;
+}
+#friendsList .person-name-link,
+#friendsList .person-name-link b,
+#friendsList .person-info small{
+  text-align:left!important;
+  align-self:flex-start!important;
+}
+#friendsList .person-actions{
+  flex:0 0 auto!important;
+  width:auto!important;
+  min-width:0!important;
+  align-self:center!important;
+  margin-left:auto!important;
+  flex-wrap:nowrap!important;
+}
+#friendsList .person-actions button,
+#friendsList .person-actions .friend-status{
+  flex:0 0 auto!important;
+  min-width:0!important;
+}
+@media(max-width:480px){
+  #friendsList .person-row{gap:8px!important}
+  #friendsList .person-avatar-link,
+  #friendsList .person-avatar-link .avatar{width:42px!important;height:42px!important;min-width:42px!important;flex-basis:42px!important}
+  #friendsList .person-info b{font-size:12px!important}
+  #friendsList .person-info small{font-size:10px!important}
+  #friendsList .person-actions button{padding:5px 8px!important;font-size:10px!important}
+}
