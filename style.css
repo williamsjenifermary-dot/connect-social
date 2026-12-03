@@ -2462,6 +2462,13 @@ body.dark .message-form input#messageInput{background:var(--surface-2);color:var
 .contact-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
 .contact-copy b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .contact-copy small{font-size:11px}
+
+.chat-contact-row{position:relative}
+.contact-copy{min-width:0;flex:1}
+.chat-last-preview{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:12px;margin-top:3px}
+.chat-list-receipt{display:block;color:var(--muted);font-size:10px;margin-top:2px}
+.chat-list-time{align-self:flex-start;white-space:nowrap;color:var(--muted);font-size:10px;margin:2px 4px 0 auto}
+.chat-unread-count{flex:0 0 auto;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:var(--primary,#1877f2);color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;margin-left:4px}
 .chat-last-preview{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:11px!important;font-weight:400}
 .chat-list-receipt{color:var(--brand);font-weight:700}
 .chat-list-time{margin-left:auto;align-self:flex-start;white-space:nowrap;color:var(--muted);font-size:10px}
