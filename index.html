@@ -111,11 +111,13 @@
         <div class="chat-header-menu-wrap">
           <button type="button" id="chatMenuToggle" class="chat-header-menu-btn" aria-label="Chat options" aria-expanded="false" title="Chat options">⋯</button>
           <div id="chatHeaderMenu" class="chat-header-menu hidden">
+            <button type="button" id="selectChatMessages">Select</button>
             <button type="button" id="deleteChatForMe">Delete for me</button>
             <button type="button" id="deleteChatForEveryone">Delete for everyone</button>
           </div>
         </div>
       </div>
+      <div id="messageSelectionBar" class="message-selection-bar hidden"><span id="selectedMessageCount">0 selected</span><button type="button" id="deleteSelectedMessages" disabled>Delete selected</button><button type="button" id="cancelMessageSelection">Cancel</button></div>
       <div id="messages" class="messages"></div>
       <form id="messageForm" class="message-form">
         <button class="message-attach-btn" id="messageAttachBtn" type="button" aria-label="Attachment options" title="Attachment options">＋</button>
