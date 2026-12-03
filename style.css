@@ -3826,3 +3826,9 @@ body.dark .app:has(#authView:not(.hidden)) .auth-card{
 #messageForm.is-recording #messageInput{display:none!important;flex:0 0 0!important;width:0!important;min-width:0!important;padding:0!important;border:0!important}
 #messageForm.is-recording #voiceLiveWave{display:flex!important;flex:1 1 0!important;width:auto!important;min-width:0!important;visibility:visible!important;opacity:1!important}
 #messageForm.is-recording #voiceLiveWave span{visibility:visible!important;opacity:.9!important}
+
+
+/* Keep voice-note Sent/Seen receipt on one line inside the compact player. */
+.chat-box .voice-note-footer{flex:0 0 auto!important;min-width:max-content!important;white-space:nowrap!important}
+.chat-box .voice-note-footer .voice-message-receipt{display:inline-flex!important;flex-wrap:nowrap!important;white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;min-width:max-content!important}
+.chat-box .voice-note-footer .voice-message-receipt span{display:inline!important;white-space:nowrap!important;flex:0 0 auto!important}
