@@ -1,7 +1,7 @@
 const $ = s => document.querySelector(s);
 const auth=firebase.auth(), db=firebase.firestore(), storage=firebase.storage();
 const serverTime=firebase.firestore.FieldValue.serverTimestamp;
-let mode="login", phoneConfirmation=null, recaptchaVerifier=null, pendingSignupUsername="", emailCodeSent=false, emailCodeVerified=false, dobCompleted=false, phoneSignupVerified=false, pendingPhoneUser=null, pendingBirth=null, emailCodeAddress="", me=null, profile=null, activeFriend=null, selectedPostImage="", stopPosts=null, stopMessages=null, stopTyping=null, stopRequests=null, stopFriends=null, stopNotifications=null, stopSearch=null, stopAccountStatus=null, typingHideTimer=null, typingTimer=null, commentStops=[];
+let selectionMode=false, selectedMessageIds=new Set(), mode="login", phoneConfirmation=null, recaptchaVerifier=null, pendingSignupUsername="", emailCodeSent=false, emailCodeVerified=false, dobCompleted=false, phoneSignupVerified=false, pendingPhoneUser=null, pendingBirth=null, emailCodeAddress="", me=null, profile=null, activeFriend=null, selectedPostImage="", stopPosts=null, stopMessages=null, stopTyping=null, stopRequests=null, stopFriends=null, stopNotifications=null, stopSearch=null, stopAccountStatus=null, typingHideTimer=null, typingTimer=null, commentStops=[];
 const cleanName=s=>s.trim().toLowerCase().replace(/[^a-z0-9._-]/g,"").slice(0,24);
 const emailFor=s=>cleanName(s)+"@connect-app.local";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
@@ -1109,13 +1109,24 @@ $("#messageInput").addEventListener("blur",()=>{if(typingTimer)clearTimeout(typi
       const isVoiceSeen=m.readBy===activeFriend.uid;const receipt=mine?'<small class="message-receipt">'+(isVoiceSeen?'✓✓ Seen':'✓ Sent')+'</small>':'';const voiceReceipt=mine?'<small class="message-receipt voice-message-receipt '+(isVoiceSeen?'is-seen':'is-sent')+'"><span class="receipt-checks">'+(isVoiceSeen?'✓✓':'✓')+'</span><span>'+(isVoiceSeen?'Seen':'Sent')+'</span></small>':'';
       const voice=m.voiceNoteId?'<div class="voice-note-message '+(mine?'voice-note-sent':'voice-note-received')+'"><div class="voice-note-card"><button type="button" class="voice-play-btn" data-voice-play aria-label="Play voice note">▶</button><div class="voice-note-track"><div class="voice-wave"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="voice-note-progress"></div><div class="voice-note-times"><span class="voice-current-time">0:00</span><span class="voice-total-time">'+Number(m.voiceDurationSeconds||0)+' sec</span></div></div><div class="voice-note-footer">'+voiceReceipt+'</div></div><audio class="voice-note-player" preload="none" data-voice-id="'+esc(m.voiceNoteId)+'"></audio></div>':'';
       if(Array.isArray(m.deletedFor)&&m.deletedFor.includes(me.uid))return '';
-      return '<div class="bubble '+(mine?'mine':'')+'" data-message-id="'+esc(d.id)+'">'+(m.text?esc(m.text):'')+voice+(voice?'':receipt)+'</div>';
+      const selected=selectedMessageIds.has(d.id);
+      const selector=selectionMode?'<button type="button" class="message-select-toggle '+(selected?'is-selected':'')+'" data-select-message="' +esc(d.id)+'" aria-label="' +(selected?'Deselect message':'Select message')+'">' +(selected?'✓':'')+'</button>':'';
+      return '<div class="message-row '+(mine?'mine':'')+' '+(selected?'is-selected':'')+'" data-message-id="' +esc(d.id)+'">'+selector+'<div class="bubble '+(mine?'mine':'')+'">'+(m.text?esc(m.text):'')+voice+(voice?'':receipt)+'</div></div>';
     }).join("");
     $("#messages").querySelectorAll("audio[data-voice-id]").forEach(loadVoiceAudio);
+    updateMessageSelectionBar();
     $("#messages").scrollTop=$("#messages").scrollHeight;
   });
 }
 $("#messages").addEventListener("click",async e=>{
+  const selectButton=e.target.closest("[data-select-message]");
+  if(selectButton){
+    const id=selectButton.dataset.selectMessage;
+    if(selectedMessageIds.has(id))selectedMessageIds.delete(id);else selectedMessageIds.add(id);
+    renderMessageSelectionState();
+    return;
+  }
+  if(selectionMode){const row=e.target.closest("[data-message-id]");if(row){const id=row.dataset.messageId;if(selectedMessageIds.has(id))selectedMessageIds.delete(id);else selectedMessageIds.add(id);renderMessageSelectionState();}return;}
   const voicePlay=e.target.closest("[data-voice-play]");
   if(voicePlay){
     const audio=voicePlay.closest(".voice-note-message")?.querySelector("audio.voice-note-player");
@@ -1126,6 +1137,8 @@ $("#messages").addEventListener("click",async e=>{
     return;
   }
 });
+function updateMessageSelectionBar(){const bar=$("#messageSelectionBar");if(!bar)return;bar.classList.toggle("hidden",!selectionMode);$("#selectedMessageCount").textContent=selectedMessageIds.size+" selected";$("#deleteSelectedMessages").disabled=selectedMessageIds.size===0;}
+function renderMessageSelectionState(){const rows=$("#messages")?.querySelectorAll("[data-message-id]")||[];rows.forEach(row=>{const id=row.dataset.messageId,selected=selectedMessageIds.has(id);row.classList.toggle("is-selected",selected);const btn=row.querySelector("[data-select-message]");if(btn){btn.classList.toggle("is-selected",selected);btn.textContent=selected?"✓":"";btn.setAttribute("aria-label",selected?"Deselect message":"Select message");}});if(selectionMode){rows.forEach(row=>{if(!row.querySelector("[data-select-message]")){const id=row.dataset.messageId,selected=selectedMessageIds.has(id),btn=document.createElement("button");btn.type="button";btn.className="message-select-toggle"+(selected?" is-selected":"");btn.dataset.selectMessage=id;btn.textContent=selected?"✓":"";btn.setAttribute("aria-label",selected?"Deselect message":"Select message");row.insertBefore(btn,row.firstChild);}});}else document.querySelectorAll("[data-select-message]").forEach(btn=>btn.remove());updateMessageSelectionBar();}
 async function deleteActiveChat(mode){
   if(!activeFriend)return;
   const id=chatId(me.uid,activeFriend.uid);
@@ -1159,18 +1172,24 @@ async function deleteActiveChat(mode){
 }
 if($("#deleteChatForMe"))$("#deleteChatForMe").onclick=()=>deleteActiveChat("me");
 if($("#deleteChatForEveryone"))$("#deleteChatForEveryone").onclick=()=>deleteActiveChat("everyone");
-$("#chatMenuToggle").onclick=e=>{
-  e.stopPropagation();
-  const menu=$("#chatHeaderMenu");
-  const open=menu.classList.toggle("hidden")===false;
+function closeChatHeaderMenu(){ $("#chatHeaderMenu")?.classList.add("hidden"); $("#chatMenuToggle")?.setAttribute("aria-expanded","false"); }
+$("#chatMenuToggle").addEventListener("click",e=>{
+  e.preventDefault();e.stopPropagation();
+  const menu=$("#chatHeaderMenu");if(!menu)return;
+  const open=menu.classList.contains("hidden");
+  menu.classList.toggle("hidden",!open);
   $("#chatMenuToggle").setAttribute("aria-expanded",String(open));
+});
+$("#selectChatMessages").onclick=()=>{closeChatHeaderMenu();selectionMode=true;selectedMessageIds.clear();renderMessageSelectionState();};
+$("#cancelMessageSelection").onclick=()=>{selectionMode=false;selectedMessageIds.clear();renderMessageSelectionState();};
+$("#deleteSelectedMessages").onclick=async()=>{
+  if(!selectedMessageIds.size||!activeFriend)return;
+  if(!confirm("Delete the selected messages for you? The other person will still see them."))return;
+  const ids=[...selectedMessageIds],ref=db.collection("chats").doc(chatId(me.uid,activeFriend.uid)).collection("messages");
+  try{await Promise.all(ids.map(id=>ref.doc(id).update({deletedFor:firebase.firestore.FieldValue.arrayUnion(me.uid)})));selectionMode=false;selectedMessageIds.clear();renderMessageSelectionState();}
+  catch(err){alert("Could not delete the selected messages: "+err.message);}
 };
-$("#chatHeaderMenu").onclick=e=>{
-  if(e.target.closest("button")){
-    $("#chatHeaderMenu").classList.add("hidden");
-    $("#chatMenuToggle").setAttribute("aria-expanded","false");
-  }
-};
+$("#chatHeaderMenu").addEventListener("click",e=>{e.stopPropagation();if(e.target.closest("button")&&!e.target.closest("#selectChatMessages"))closeChatHeaderMenu();});
 document.addEventListener("click",e=>{
   if(!e.target.closest(".chat-header-menu-wrap")){
     $("#chatHeaderMenu")?.classList.add("hidden");
