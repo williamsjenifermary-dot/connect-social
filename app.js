@@ -826,6 +826,46 @@ function watchRequests(){if(stopRequests)stopRequests();stopRequests=db.collecti
 $("#friendRequests").onclick=async e=>{const b=e.target.closest("button[data-action]");if(!b)return;const ref=db.collection("friendRequests").doc(b.dataset.id),snap=await ref.get(),r=snap.data();if(b.dataset.action==="accept"){const batch=db.batch();batch.set(db.collection("users").doc(me.uid).collection("friends").doc(r.from),{uid:r.from,createdAt:serverTime()});batch.set(db.collection("users").doc(r.from).collection("friends").doc(me.uid),{uid:me.uid,createdAt:serverTime()});batch.update(ref,{status:"accepted"});await batch.commit();await notify(r.from,"friend_accepted",profile.displayName+" accepted your friend request.",profile.displayName);}else await ref.update({status:"declined"});};
 
 let chatPreferences={}, showArchivedChats=false;
+const chatPreviewData={};
+let chatPreviewStops=[];
+function formatChatListTime(value){
+  if(!value||typeof value.toDate!=="function")return "";
+  const date=value.toDate(),now=new Date();
+  const sameDay=date.toDateString()===now.toDateString();
+  return sameDay?date.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}):date.toLocaleDateString([], {day:"numeric",month:"short"});
+}
+function chatListPreview(message,friendUid){
+  if(!message)return {text:"",time:"",receipt:"",unread:0};
+  const mine=message.uid===me.uid;
+  const text=message.deletedForEveryone?"This message was deleted":(message.text|| (message.photoData?"📷 Photo":message.voiceNoteId?"🎤 Voice message":"Message"));
+  return {
+    text:(mine?"You: ":"")+text,
+    time:formatChatListTime(message.createdAt),
+    receipt:mine?(message.readBy===friendUid?"✓✓ Seen":"✓ Sent"):"",
+    unread:0
+  };
+}
+function watchChatPreviews(friendIds){
+  chatPreviewStops.forEach(stop=>stop());
+  chatPreviewStops=[];
+  friendIds.forEach(uid=>{
+    const ref=db.collection("chats").doc(chatId(me.uid,uid)).collection("messages");
+    const stop=ref.orderBy("createdAt","desc").limit(50).onSnapshot(snapshot=>{
+      const docs=snapshot.docs;
+      const latest=docs.find(d=>!(Array.isArray(d.data().deletedFor)&&d.data().deletedFor.includes(me.uid)));
+      const unread=docs.filter(d=>{
+        const m=d.data();
+        return m.uid!==me.uid&&m.readBy!==me.uid&&!(Array.isArray(m.deletedFor)&&m.deletedFor.includes(me.uid));
+      }).length;
+      const preview=latest?chatListPreview(latest.data(),uid):{text:"",time:"",receipt:"",unread:0};
+      preview.unread=unread;
+      chatPreviewData[uid]=preview;
+      const profiles=Object.values(watchChatPreviews.liveProfiles||{});
+      if(profiles.length)renderChatContacts(profiles);
+    },err=>console.warn("Chat preview listener failed for "+uid+":",err));
+    chatPreviewStops.push(stop);
+  });
+}
 let chatHoldTimer=null, chatHeldRow=null, suppressChatContactClick=false;
 function chatPrefsRef(){return db.collection("users").doc(me.uid).collection("private").doc("chatSettings");}
 async function saveChatPreference(uid,patch){
@@ -854,7 +894,12 @@ function renderChatContacts(list){
     return '<div class="chat-contact-row" data-contact-uid="'+esc(p.uid)+'">'+
       '<button type="button" class="contact" data-uid="'+esc(p.uid)+'">'+
       (p.showOnlineStatus===false?avatar(p.photoURL,p.displayName||p.username,p.gender):'<span class="chat-avatar-wrap">'+avatar(p.photoURL,p.displayName||p.username,p.gender)+'<i class="chat-active-dot '+(onlineNow?'is-online':'is-offline')+'" aria-label="'+(onlineNow?'Active':'Inactive')+'"></i></span>')+
-      '<span class="contact-copy"><b>'+verifiedName(p.uid,p.displayName||p.username,p.verified===true)+'</b></span>'+
+      '<span class="contact-copy"><b>'+verifiedName(p.uid,p.displayName||p.username,p.verified===true)+'</b>'+
+      (chatPreviewData[p.uid]&&chatPreviewData[p.uid].text?'<small class="chat-last-preview">'+esc(chatPreviewData[p.uid].text)+'</small>':'')+
+      (chatPreviewData[p.uid]&&chatPreviewData[p.uid].receipt?'<small class="chat-list-receipt">'+esc(chatPreviewData[p.uid].receipt)+'</small>':'')+
+      '</span>'+
+      (chatPreviewData[p.uid]&&chatPreviewData[p.uid].time?'<small class="chat-list-time">'+esc(chatPreviewData[p.uid].time)+'</small>':'')+
+      (chatPreviewData[p.uid]&&chatPreviewData[p.uid].unread?'<span class="chat-unread-count">'+chatPreviewData[p.uid].unread+'</span>':'')+
       (pref.pinned?'<span class="contact-state" title="Pinned">📌</span>':'')+(pref.muted?'<span class="contact-state" title="Muted">🔕</span>':'')+
       '</button><div class="chat-context-menu">'+
       '<div class="chat-context-title">Conversation options</div>'+
@@ -882,6 +927,8 @@ function watchFriends(){
     }catch(err){console.warn("Chat preferences could not load:",err);}
     const liveProfiles={};
     list.forEach(p=>{liveProfiles[p.uid]=p;});
+    watchChatPreviews(friendIds);
+    watchChatPreviews.liveProfiles=liveProfiles;
     const renderLiveContacts=()=>renderChatContacts(friendIds.map(uid=>liveProfiles[uid]).filter(Boolean));
     renderLiveContacts();
     friendIds.forEach(uid=>{
