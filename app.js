@@ -689,7 +689,7 @@ const handlePostAction=async e=>{
     }
     await ref.delete();
   }else if(b.dataset.action==="reaction-picker"){
-  const picker=$("#reaction-picker-"+id);
+  const picker=b.closest(".post")?.querySelector(".reaction-picker");
   if(picker)picker.classList.toggle("hidden");
 
 }else if(b.dataset.action==="react"){
@@ -711,7 +711,7 @@ const handlePostAction=async e=>{
     }
   });
 
-  const picker=$("#reaction-picker-"+id);
+  const picker=b.closest(".post")?.querySelector(".reaction-picker");
   if(picker)picker.classList.add("hidden");
 
 }else if(b.dataset.action==="like"){
@@ -738,7 +738,7 @@ const handlePostAction=async e=>{
       }
     }
   }else{
-    const input=$("#comments-"+id);
+    const input=b.closest(".post")?.querySelector(".comments");
     input.scrollIntoView({behavior:"smooth",block:"center"});
   }
 };
