@@ -651,3 +651,18 @@ body.dark .chat-context-menu button{color:#f4f6fa}body.dark .chat-context-menu b
   background: #e53935 !important;
   color: #ffffff !important;
 }
+
+
+/* While a recorded voice note is awaiting send, keep only Send in the composer. */
+#messageForm.has-voice-preview .message-attach-btn,
+#messageForm.has-voice-preview #messageInput,
+#messageForm.has-voice-preview .message-mic-btn,
+#messageForm.has-voice-preview #voiceLiveWave {
+  display: none !important;
+}
+#messageForm.has-voice-preview .message-send-btn {
+  display: inline-flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  margin-left: auto !important;
+}
