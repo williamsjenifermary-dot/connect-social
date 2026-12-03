@@ -2,7 +2,6 @@ const $ = s => document.querySelector(s);
 const auth=firebase.auth(), db=firebase.firestore(), storage=firebase.storage();
 const serverTime=firebase.firestore.FieldValue.serverTimestamp;
 let selectionMode=false, selectedMessageIds=new Set(), mode="login", phoneConfirmation=null, recaptchaVerifier=null, pendingSignupUsername="", emailCodeSent=false, emailCodeVerified=false, dobCompleted=false, phoneSignupVerified=false, pendingPhoneUser=null, pendingBirth=null, emailCodeAddress="", me=null, profile=null, activeFriend=null, selectedPostImage="", stopPosts=null, stopMessages=null, stopTyping=null, stopRequests=null, stopFriends=null, stopNotifications=null, stopSearch=null, stopAccountStatus=null, typingHideTimer=null, typingTimer=null, commentStops=[];
-let chatPreviews={};
 const cleanName=s=>s.trim().toLowerCase().replace(/[^a-z0-9._-]/g,"").slice(0,24);
 const emailFor=s=>cleanName(s)+"@connect-app.local";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
@@ -834,20 +833,6 @@ async function saveChatPreference(uid,patch){
   chatPreferences[uid]={...current,...patch};
   await chatPrefsRef().set({[uid]:chatPreferences[uid]},{merge:true});
 }
-function formatChatListTime(value){
-  if(!value)return "";
-  const date=typeof value.toDate==="function"?value.toDate():(value instanceof Date?value:new Date(value));
-  if(!Number.isFinite(date.getTime()))return "";
-  const now=new Date();
-  return date.toDateString()===now.toDateString()?date.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):date.toLocaleDateString([],{month:"short",day:"numeric"});
-}
-function chatLastMessagePreview(m){
-  if(!m)return "";
-  if(m.deletedForEveryone)return "This message was deleted";
-  if(m.voiceNoteId)return "🎤 Voice message";
-  if(m.photoData)return m.text?"📷 Photo · "+m.text:"📷 Photo";
-  return m.text||"Message";
-}
 function renderChatContacts(list){
   const query=($("#chatSearch")?.value||"").trim().toLowerCase();
   $("#chatListTitle").textContent=showArchivedChats?"Archived Chats":"Messages";
@@ -869,9 +854,7 @@ function renderChatContacts(list){
     return '<div class="chat-contact-row" data-contact-uid="'+esc(p.uid)+'">'+
       '<button type="button" class="contact" data-uid="'+esc(p.uid)+'">'+
       (p.showOnlineStatus===false?avatar(p.photoURL,p.displayName||p.username,p.gender):'<span class="chat-avatar-wrap">'+avatar(p.photoURL,p.displayName||p.username,p.gender)+'<i class="chat-active-dot '+(onlineNow?'is-online':'is-offline')+'" aria-label="'+(onlineNow?'Active':'Inactive')+'"></i></span>')+
-      '<span class="contact-copy"><b>'+verifiedName(p.uid,p.displayName||p.username,p.verified===true)+'</b><small class="chat-last-preview">'+(chatPreviews[p.uid]?.preview?((chatPreviews[p.uid].mine?'<span class="chat-list-receipt">'+(chatPreviews[p.uid].seen?'✓✓ Seen':'✓ Sent')+'</span> · '):'')+esc(chatPreviews[p.uid].preview):'')+'</small></span>'+
-      (chatPreviews[p.uid]?.time?'<small class="chat-list-time">'+esc(chatPreviews[p.uid].time)+'</small>':'')+
-      (chatPreviews[p.uid]?.unread?'<span class="chat-unread-count">'+chatPreviews[p.uid].unread+'</span>':'')+
+      '<span class="contact-copy"><b>'+verifiedName(p.uid,p.displayName||p.username,p.verified===true)+'</b></span>'+
       (pref.pinned?'<span class="contact-state" title="Pinned">📌</span>':'')+(pref.muted?'<span class="contact-state" title="Muted">🔕</span>':'')+
       '</button><div class="chat-context-menu">'+
       '<div class="chat-context-title">Conversation options</div>'+
@@ -901,20 +884,7 @@ function watchFriends(){
     list.forEach(p=>{liveProfiles[p.uid]=p;});
     const renderLiveContacts=()=>renderChatContacts(friendIds.map(uid=>liveProfiles[uid]).filter(Boolean));
     renderLiveContacts();
-    chatPreviews={};
     friendIds.forEach(uid=>{
-      const messageUnsub=db.collection("chats").doc(chatId(me.uid,uid)).collection("messages").orderBy("createdAt","desc").limit(50).onSnapshot(messageSnap=>{
-        const docs=messageSnap.docs;
-        const latest=docs.find(d=>!(Array.isArray(d.data().deletedFor)&&d.data().deletedFor.includes(me.uid)));
-        const unread=docs.filter(d=>{const m=d.data();return m.uid!==me.uid&&m.readBy!==me.uid&&!(Array.isArray(m.deletedFor)&&m.deletedFor.includes(me.uid));}).length;
-        if(!latest){chatPreviews[uid]={unread};}
-        else{
-          const m=latest.data(),mine=m.uid===me.uid;
-          chatPreviews[uid]={preview:chatLastMessagePreview(m),time:formatChatListTime(m.createdAt),mine,seen:mine&&m.readBy===uid,unread};
-        }
-        renderLiveContacts();
-      },err=>console.warn("Chat preview listener failed:",err));
-      watchFriends.presenceStops.push(messageUnsub);
       const unsub=db.collection("users").doc(uid).onSnapshot(userSnap=>{
         if(userSnap.exists)liveProfiles[uid]={...userSnap.data(),uid};
         else delete liveProfiles[uid];
