@@ -385,7 +385,7 @@
     const q=clean(search.value);
     if(state.searchStop){state.searchStop();state.searchStop=null;}
     if(q.length<2){results.innerHTML="";return;}
-    state.searchStop=db.collection("users").orderBy("usernameLower").startAt(q).endAt(q+"\\uf8ff").limit(15).onSnapshot(async snap=>{
+    state.searchStop=db.collection("users").orderBy("usernameLower").startAt(q).endAt(q+"\uf8ff").limit(15).onSnapshot(async snap=>{
       try{
         const [friends,following,outgoing,incoming]=await Promise.all([
           db.collection("users").doc(me.uid).collection("friends").get(),
