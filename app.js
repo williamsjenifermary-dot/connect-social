@@ -15,6 +15,10 @@ function notify(to,type,text,fromName,postPreview=null,metadata={}){const data={
 async function notifyConnections(type,text,metadata={}){if(!me)return;try{const [friends,followers]=await Promise.all([db.collection("users").doc(me.uid).collection("friends").get(),db.collection("users").doc(me.uid).collection("followers").get()]);const targets=[...new Set([...friends.docs,...followers.docs].map(d=>d.id).filter(uid=>uid&&uid!==me.uid))];for(let i=0;i<targets.length;i+=20){await Promise.allSettled(targets.slice(i,i+20).map(uid=>notify(uid,type,text,profile.displayName,null,metadata)));}}catch(err){console.warn("Connection notifications could not all be delivered:",err);}}
 function chatId(a,b){return [a,b].sort().join("_");}
 function avatar(url,name,gender){return url?'<img class="avatar" src="'+esc(url)+'" alt="">':'<span class="avatar avatar-fallback gender-avatar gender-'+(gender==="male"?"male":gender==="female"?"female":"neutral")+'" role="img" aria-label="Default profile picture">'+(gender==="male"?"👨":gender==="female"?"👩":"👤")+'</span>';}
+function chatPresenceAvatar(p){
+  const onlineNow=isUserOnline(p);
+  return '<span class="chat-avatar-wrap chat-header-avatar-wrap">'+avatar(p.photoURL,p.displayName||p.username,p.gender)+'<i class="chat-active-dot '+(onlineNow?'is-online':'is-offline')+'" aria-label="'+(onlineNow?'Active':'Inactive')+'"></i></span>';
+}
 function personCard(p,action,label,mutualMarkup=""){
   const friendControl=(action==="friends"||action==="sent")?'<span class="friend-status">'+(action==="friends"?"Friends":"Request Sent")+'</span>':'<button class="secondary" data-action="'+action+'" data-uid="'+esc(p.uid)+'">'+label+'</button>';
   return '<div class="person-row">'+
@@ -761,6 +765,11 @@ function watchFriends(){
         if(userSnap.exists)liveProfiles[uid]={...userSnap.data(),uid};
         else delete liveProfiles[uid];
         renderLiveContacts();
+        if(activeFriend&&activeFriend.uid===uid&&userSnap.exists){
+          activeFriend=liveProfiles[uid];
+          $("#chatAvatar").innerHTML=chatPresenceAvatar(activeFriend);
+          $("#chatStatus").textContent="";
+        }
       },err=>console.warn("Friend presence listener failed:",err));
       watchFriends.presenceStops.push(unsub);
     });
@@ -774,9 +783,9 @@ async function openFriendChat(uid){
     await saveChatPreference(uid,{deleted:false,archived:false});
     stopTypingWatch();
     activeFriend={...s.data(),uid};
-    $("#chatAvatar").innerHTML=avatar(activeFriend.photoURL,activeFriend.displayName||activeFriend.username,activeFriend.gender);
+    $("#chatAvatar").innerHTML=chatPresenceAvatar(activeFriend);
     $("#chatName").innerHTML=verifiedName(activeFriend.uid,activeFriend.displayName||activeFriend.username,activeFriend.verified===true);
-    $("#chatStatus").textContent=activeFriend.online?"● Online":"○ Offline";
+    $("#chatStatus").textContent="";
     $("#typingIndicator").classList.add("hidden");
     setPage("chats");
     show($("#chatFriendsView"),false);
@@ -1184,7 +1193,7 @@ $("#notifications").onclick=async e=>{
       if(!s.exists)return;
       activeFriend={...s.data(),uid};
       $("#chatName").textContent=activeFriend.displayName||activeFriend.username;
-      $("#chatStatus").textContent=activeFriend.online?"● Online":"○ Offline";
+      $("#chatStatus").textContent="";
       setPage("chats");
       await db.collection("chats").doc(chatId(me.uid,uid))
         .set({members:[me.uid,uid]},{merge:true});
@@ -1221,7 +1230,7 @@ function isUserOnline(p){
   else lastSeenMs=Date.parse(p.lastSeen);
   return Number.isFinite(lastSeenMs)&&Date.now()-lastSeenMs<120000;
 }
-auth.onAuthStateChanged(async u=>{me=u;const headerActions=$("#headerAccountActions");if(headerActions)headerActions.classList.add("hidden");if(stopAccountStatus){stopAccountStatus();stopAccountStatus=null;}if(!u){show($("#authView"),true);show($("#homeView"),false);[stopPosts,stopMessages,stopRequests,stopFriends,stopNotifications,stopSearch].forEach(f=>f&&f());if(window.connectStopNotifications)window.connectStopNotifications();return;}try{let suspensionHandled=false,suspensionReason="";const handleSuspension=()=>{if(suspensionHandled)return;suspensionHandled=true;alert("This Connect Social account is suspended. Reason: "+(suspensionReason||"Community rules review")+". Contact the app administrator if you believe this is a mistake.");auth.signOut();};stopAccountStatus=db.collection("users").doc(u.uid).onSnapshot(s=>{if(s.exists&&s.data().suspended===true){suspensionReason=s.data().suspensionReason||"";handleSuspension();}});const accountSnap=await db.collection("users").doc(u.uid).get();if(accountSnap.exists&&accountSnap.data().suspended===true){suspensionReason=accountSnap.data().suspensionReason||"";handleSuspension();return;}await loadProfile();show($("#authView"),false);show($("#homeView"),true);if(headerActions)headerActions.classList.remove("hidden");setPage("feed");watchPosts();watchStories();watchRequests();watchFriends();if(window.connectWatchNotifications)window.connectWatchNotifications();else watchNotifications();loadFriendSuggestions();loadOwnFollowStats();await presence(true);
+auth.onAuthStateChanged(async u=>{me=u;const headerActions=$("#headerAccountActions");if(headerActions)headerActions.classList.add("hidden");if(stopAccountStatus){stopAccountStatus();stopAccountStatus=null;}if(!u){show($("#authView"),true);show($("#homeView"),false);[stopPosts,stopMessages,stopRequests,stopFriends,stopNotifications,stopSearch].forEach(f=>f&&f());if(watchFriends.presenceStops)watchFriends.presenceStops.forEach(unsub=>unsub());watchFriends.presenceStops=[];if(window.connectStopNotifications)window.connectStopNotifications();return;}try{let suspensionHandled=false,suspensionReason="";const handleSuspension=()=>{if(suspensionHandled)return;suspensionHandled=true;alert("This Connect Social account is suspended. Reason: "+(suspensionReason||"Community rules review")+". Contact the app administrator if you believe this is a mistake.");auth.signOut();};stopAccountStatus=db.collection("users").doc(u.uid).onSnapshot(s=>{if(s.exists&&s.data().suspended===true){suspensionReason=s.data().suspensionReason||"";handleSuspension();}});const accountSnap=await db.collection("users").doc(u.uid).get();if(accountSnap.exists&&accountSnap.data().suspended===true){suspensionReason=accountSnap.data().suspensionReason||"";handleSuspension();return;}await loadProfile();show($("#authView"),false);show($("#homeView"),true);if(headerActions)headerActions.classList.remove("hidden");setPage("feed");watchPosts();watchStories();watchRequests();watchFriends();if(window.connectWatchNotifications)window.connectWatchNotifications();else watchNotifications();loadFriendSuggestions();loadOwnFollowStats();await presence(true);
 if(window.presenceTimer)clearInterval(window.presenceTimer);
 window.presenceTimer=setInterval(()=>presence(true),30000);
 window.addEventListener("beforeunload",()=>presence(false));
