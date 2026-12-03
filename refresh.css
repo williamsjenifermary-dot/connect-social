@@ -31,3 +31,40 @@
 @media(prefers-reduced-motion:reduce){
   #connectRefreshIndicator,#connectRefreshIndicator .refresh-spinner{transition:none;animation:none}
 }
+
+
+/* Find Friends — Connect Social discovery cards */
+.find-friends-intro{padding:25px;background:linear-gradient(135deg,var(--surface) 0%,var(--brand-soft) 100%)}
+.find-friends-eyebrow{font-size:11px;letter-spacing:1.5px;font-weight:850;color:var(--brand);margin-bottom:7px}
+.find-friends-intro h2{font-size:27px;margin-bottom:5px}
+.find-friends-intro>p{margin-bottom:17px}
+.find-friends-search{display:flex;align-items:center;gap:10px;margin:0;padding:0 13px;border:1px solid var(--line);border-radius:13px;background:var(--surface);color:var(--muted)}
+.find-friends-search>span{font-size:23px;line-height:1}
+.find-friends-search input{border:0!important;box-shadow:none!important;padding:13px 0;background:transparent}
+.find-friends-section-heading h2{margin-bottom:4px}
+.find-friends-section-heading p{margin:0}
+.find-friends-filters{display:flex;gap:8px;overflow-x:auto;padding:16px 0 13px}
+.find-friends-filters button{white-space:nowrap;padding:9px 17px;border-radius:22px;background:var(--surface-2);border:1px solid var(--line);color:var(--muted);font-weight:750}
+.find-friends-filters button.active{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.18)}
+.find-friends-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.find-friend-card{min-width:0;padding:15px;border:1px solid var(--line);border-radius:15px;background:var(--surface);box-shadow:0 5px 18px rgba(20,35,65,.045)}
+.find-friend-card-top{display:flex;align-items:center;gap:10px;min-width:0}
+.find-friend-avatar,.find-friend-name{padding:0;background:transparent;color:var(--text);text-align:left}
+.find-friend-avatar{flex:none;border-radius:50%;line-height:0}
+.find-friend-avatar .avatar{width:52px;height:52px;min-width:52px}
+.find-friend-name{display:flex;flex-direction:column;min-width:0;flex:1;gap:2px}
+.find-friend-name strong{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.find-friend-name span{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.find-friend-presence{font-size:10px;color:var(--muted);white-space:nowrap}
+.find-friend-presence.is-online{color:var(--success)}
+.find-friend-bio{font-size:13px;color:var(--muted);min-height:38px;margin:13px 0 8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.find-friend-mutual{font-size:12px;color:var(--muted);margin-bottom:13px}
+.find-friend-actions{display:grid;grid-template-columns:1fr 1.2fr;gap:8px}
+.find-friend-actions button{min-width:0;padding:9px 7px;font-size:12px;white-space:nowrap}
+.find-follow-btn{border:1px solid var(--brand)!important;color:var(--brand)!important;background:transparent!important}
+.find-friend-actions .primary{background:var(--brand);color:#fff}
+.find-friends-empty{grid-column:1/-1;padding:16px 8px;color:var(--muted)}
+.find-friends-empty p{margin:5px 0 0;font-size:13px}
+body.dark .find-friends-intro{background:linear-gradient(135deg,var(--surface) 0%,#1c3457 100%)}
+body.dark .find-friend-card{box-shadow:none}
+@media(max-width:540px){.find-friends-grid{grid-template-columns:1fr}.find-friends-intro{padding:20px}.find-friends-intro h2{font-size:24px}.find-friend-card{padding:14px}}
