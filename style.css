@@ -3867,3 +3867,12 @@ body.dark .app:has(#authView:not(.hidden)) .auth-card{
 .message-select-toggle{width:23px;height:23px;flex:0 0 23px;border:1.5px solid var(--muted);border-radius:50%;background:var(--surface);color:#fff;font-size:14px;font-weight:800;display:grid;place-items:center;padding:0;}
 .message-select-toggle.is-selected{background:#1877f2;border-color:#1877f2;}
 .message-row.is-selected .bubble{outline:2px solid #1877f2;outline-offset:1px;}
+
+
+/* Friends list: show only Message beside each friend identity. */
+#friendsList .person-row{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;flex-wrap:nowrap!important;}
+#friendsList .person-identity{display:flex!important;align-items:center!important;gap:10px!important;flex:1 1 auto!important;min-width:0!important;width:auto!important;}
+#friendsList .person-avatar-link{flex:0 0 44px!important;width:44px!important;min-width:44px!important;margin:0!important;}
+#friendsList .person-info{flex:1 1 auto!important;min-width:0!important;width:auto!important;}
+#friendsList .person-actions{display:flex!important;align-items:center!important;flex:0 0 auto!important;width:auto!important;min-width:0!important;margin:0 0 0 auto!important;gap:0!important;}
+#friendsList .person-actions button{min-height:36px!important;padding:8px 12px!important;white-space:nowrap!important;}
