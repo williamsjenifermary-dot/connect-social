@@ -3849,3 +3849,21 @@ body.dark .app:has(#authView:not(.hidden)) .auth-card{
 .chat-box .bubble::after{content:"";display:block;clear:both}
 .chat-box .message-more-btn,.chat-box .message-actions{display:none!important}
 @media(max-width:520px){.chat-header-menu-btn{width:36px;height:36px}}
+
+
+/* Chat header menu and message selection mode. */
+.chat-head{position:relative!important;padding-right:46px!important;}
+.chat-head-identity{width:100%;padding-right:4px!important;}
+.chat-header-menu-wrap{position:absolute!important;right:0!important;top:50%!important;transform:translateY(-50%)!important;z-index:120!important;margin:0!important;}
+.chat-header-menu-btn{position:relative!important;z-index:121!important;cursor:pointer!important;pointer-events:auto!important;}
+.chat-header-menu{z-index:122!important;pointer-events:auto!important;}
+.message-selection-bar{display:flex;align-items:center;gap:9px;padding:8px 4px;border-bottom:1px solid var(--line);font-size:12px;}
+.message-selection-bar span{flex:1;font-weight:700;}
+.message-selection-bar button{padding:7px 10px;border-radius:8px;background:var(--surface-2);color:var(--text);font-size:12px;}
+.message-selection-bar button:disabled{opacity:.45;}
+.message-row{display:flex;align-items:center;gap:8px;width:100%;}
+.message-row.mine{justify-content:flex-end;}
+.message-row .bubble{margin-top:8px;margin-bottom:8px;}
+.message-select-toggle{width:23px;height:23px;flex:0 0 23px;border:1.5px solid var(--muted);border-radius:50%;background:var(--surface);color:#fff;font-size:14px;font-weight:800;display:grid;place-items:center;padding:0;}
+.message-select-toggle.is-selected{background:#1877f2;border-color:#1877f2;}
+.message-row.is-selected .bubble{outline:2px solid #1877f2;outline-offset:1px;}
