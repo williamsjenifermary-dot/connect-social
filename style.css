@@ -3820,3 +3820,9 @@ body.dark .app:has(#authView:not(.hidden)) .auth-card{
 .voice-message-receipt .receipt-checks{font-size:13px;font-weight:800;letter-spacing:-2px}
 .voice-message-receipt.is-sent{color:var(--muted)}
 .voice-message-receipt.is-seen{color:#1877f2}
+
+
+/* Fix recording waveform visibility against the composer input's !important display rule. */
+#messageForm.is-recording #messageInput{display:none!important;flex:0 0 0!important;width:0!important;min-width:0!important;padding:0!important;border:0!important}
+#messageForm.is-recording #voiceLiveWave{display:flex!important;flex:1 1 0!important;width:auto!important;min-width:0!important;visibility:visible!important;opacity:1!important}
+#messageForm.is-recording #voiceLiveWave span{visibility:visible!important;opacity:.9!important}
