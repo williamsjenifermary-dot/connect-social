@@ -303,7 +303,7 @@
   function card(p){
     const display=p.displayName||p.username||"Connect member";
     let friendAction=p.isFriend
-      ? '<button type="button" class="secondary" disabled>✓ Friends</button>'
+      ? '<button type="button" class="secondary" disabled>Friends</button>'
       : p.incomingId
         ? '<button type="button" class="primary" data-profile-accept="'+escapeText(p.incomingId)+'">Accept request</button>'
         : p.outgoing
