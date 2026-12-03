@@ -3973,3 +3973,10 @@ body.dark .my-profile-cover{background:linear-gradient(125deg,#1d3557,#245da3,#1
 #myProfilePosts .comment-bubble{min-width:0;overflow-wrap:anywhere}
 #myProfilePosts .comment-form{margin-top:10px}
 @media(max-width:520px){.my-profile-posts-heading{align-items:flex-start;flex-direction:column;gap:3px}#myProfilePosts .post{padding:14px}}
+
+
+/* White Sent/Seen receipts on outgoing text messages only. */
+.chat-box .bubble.mine:not(:has(.voice-note-message)) .message-receipt{
+  color:#fff!important;
+  opacity:1!important;
+}
