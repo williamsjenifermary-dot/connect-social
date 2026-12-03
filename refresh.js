@@ -136,6 +136,19 @@
 /* Public profile relationship actions: follow, add friend, and unfriend. */
 (()=> {
   const $ = selector => document.querySelector(selector);
+
+  const relationshipStyle = document.createElement("style");
+  relationshipStyle.textContent = `
+    .profile-relationship-actions{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;margin:16px 0}
+    .profile-relationship-actions>button{min-width:125px}
+    .profile-more-wrap{position:relative}
+    .profile-more-menu{position:absolute;right:0;top:calc(100% + 7px);z-index:8;min-width:150px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:11px;box-shadow:0 10px 28px rgba(0,0,0,.16)}
+    .profile-more-menu button{width:100%;padding:10px 12px;text-align:left;border-radius:8px;background:transparent;color:#dc2626;font-weight:700}
+    .profile-more-menu button:hover{background:rgba(220,38,38,.09)}
+    .profile-relationship-actions button:disabled{opacity:.75}
+  `;
+  document.head.appendChild(relationshipStyle);
+
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
   const serverTime = () => firebase.firestore.FieldValue.serverTimestamp();
 
