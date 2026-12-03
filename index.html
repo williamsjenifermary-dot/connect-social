@@ -199,6 +199,22 @@
   <p class="test-transactions-footnote">Simulation records only. Genuine, server-verified payments remain in the separate Payments section.</p>
 </div><div class="card"><h2>💳 Payments</h2><p class="muted">Private admin-only transaction records. Secure checkout is not connected yet, so no real payments can appear here.</p><div id="adminPayments"><p class="muted">No payment records available yet.</p></div></div><div class="card"><h2>💎 Premium verification requests</h2><p class="muted">Applications remain on hold until a secure payment provider is connected and payment is verified.</p><div id="adminVerificationRequests"><p class="muted">Loading…</p></div></div><div class="card"><h2>Stories</h2><div id="adminStories"><p class="muted">Loading…</p></div></div></div>
 <div id="profilePage" class="page hidden">
+  <section class="my-profile-overview card" aria-label="Your profile">
+    <div id="myProfileCover" class="my-profile-cover"></div>
+    <div class="my-profile-overview-body">
+      <div id="myProfileAvatar" class="my-profile-avatar">👤</div>
+      <div class="my-profile-identity">
+        <h2 id="myProfileName">Your name</h2>
+        <p id="myProfileUsername" class="muted">@username</p>
+        <p id="myProfileBio">No bio yet.</p>
+      </div>
+      <div id="myOwnProfileStats" class="my-profile-stats">Friends · Followers · Following</div>
+      <div class="my-profile-actions">
+        <button type="button" class="primary" id="myProfileEdit">Edit profile</button>
+        <button type="button" class="secondary" id="myProfileShare">Share profile</button>
+      </div>
+    </div>
+  </section>
   <div class="profile-settings-head"><div><h2>Profile settings</h2><p class="muted">Manage your profile and account preferences.</p></div></div>
   <div class="profile-settings-layout">
     <nav class="profile-settings-nav card" aria-label="Profile settings sections">
