@@ -532,3 +532,18 @@ body.dark .chat-context-menu button{color:#f4f6fa}body.dark .chat-context-menu b
   right: 0 !important;
   z-index: 10001 !important;
 }
+
+
+/* Android portrait: keep the chat options menu above all chat layers. */
+#chatConversationView #chatHeaderMenu:not(.hidden) {
+  position: fixed !important;
+  z-index: 2147483000 !important;
+  max-width: min(240px, calc(100vw - 16px)) !important;
+  max-height: calc(100vh - 90px) !important;
+  overflow-y: auto !important;
+  pointer-events: auto !important;
+}
+#chatConversationView #chatMenuToggle {
+  touch-action: manipulation !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
