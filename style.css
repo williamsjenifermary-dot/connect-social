@@ -3958,3 +3958,18 @@ body.dark .my-profile-cover{background:linear-gradient(125deg,#1d3557,#245da3,#1
 #profileSettingsArea .profile-settings-head{padding-top:18px;}
 #profileSettingsArea .profile-settings-layout{padding-bottom:calc(24px + env(safe-area-inset-bottom));}
 @media(max-width:600px){#profileSettingsArea .profile-settings-layout{display:block;}#profileSettingsArea .profile-settings-nav{display:flex;overflow-x:auto;gap:7px;margin-bottom:12px;padding:8px;}#profileSettingsArea .profile-tab{flex:0 0 auto;white-space:nowrap;}#profileSettingsArea .profile-settings-content{min-width:0;}#profileSettingsArea .profile-panel{border-radius:12px;}}
+
+
+/* Own-profile posts: full feed cards, comments and reaction summaries. */
+.my-profile-posts-section{margin-top:18px}
+.my-profile-posts-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 2px 12px}
+.my-profile-posts-heading h2{margin:0;font-size:20px}
+.my-profile-posts-heading span{font-size:12px;color:var(--muted)}
+#myProfilePosts .post{margin-bottom:14px}
+#myProfilePosts .post-actions{flex-wrap:wrap;align-items:center}
+#myProfilePosts .reaction-counts{display:flex;flex-wrap:wrap;gap:3px}
+#myProfilePosts .comments{display:block!important}
+#myProfilePosts .comment{display:flex;align-items:flex-start;gap:8px;margin:8px 0}
+#myProfilePosts .comment-bubble{min-width:0;overflow-wrap:anywhere}
+#myProfilePosts .comment-form{margin-top:10px}
+@media(max-width:520px){.my-profile-posts-heading{align-items:flex-start;flex-direction:column;gap:3px}#myProfilePosts .post{padding:14px}}
