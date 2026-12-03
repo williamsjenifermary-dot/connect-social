@@ -381,9 +381,12 @@ function watchStories(){
         `;
       }).join("");
     });
-}$("#storiesList").onclick=async e=>{
+}
+let activeStoryItem=null;
+$("#storiesList").onclick=async e=>{
   const item=e.target.closest("[data-story-id]");
   if(!item)return;
+  activeStoryItem=item;
 
   try{
     const ref=db.collection("stories").doc(item.dataset.storyId);
@@ -443,10 +446,21 @@ if(story.uid===me.uid){
   }
 };
 
+$("#previousStory").onclick=()=>{
+  const items=[...$("#storiesList").querySelectorAll("[data-story-id]")];
+  const index=items.indexOf(activeStoryItem);
+  if(index>0)items[index-1].click();
+};
+$("#nextStory").onclick=()=>{
+  const items=[...$("#storiesList").querySelectorAll("[data-story-id]")];
+  const index=items.indexOf(activeStoryItem);
+  if(index>=0&&index<items.length-1)items[index+1].click();
+};
 $("#closeStory").onclick=()=>{
   show($("#storyViewer"),false);
   $("#viewStoryImage").removeAttribute("src");
- };
+  activeStoryItem=null;
+};
 
 
 /* Full-screen post discussion and reaction directory */
