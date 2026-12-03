@@ -935,9 +935,57 @@ function watchTyping(){stopTypingWatch();if(!activeFriend)return;const ref=db.co
 async function setMyTyping(isTyping){if(!activeFriend||!me)return;try{await db.collection("chats").doc(chatId(me.uid,activeFriend.uid)).collection("typing").doc(me.uid).set({uid:me.uid,isTyping,updatedAt:serverTime()},{merge:true});}catch(err){console.warn("Could not update typing status:",err);}}
 const VOICE_NOTES_API="https://polished-haze-40d5.williamsjenifermary.workers.dev";
 let voiceRecorder=null,voiceStream=null,voiceChunks=[],voiceStartedAt=0,voiceAudioUrls=new Map(),voiceTimerInterval=null;
+let pendingVoiceBlob=null,pendingVoiceDuration=0,voiceSending=false;
+function renderVoiceWave(target,animated=false){
+  if(!target)return;
+  target.innerHTML=Array.from({length:32},(_,i)=>'<span style="--wave-height:'+([8,14,21,11,25,16,9,19][i%8])+'px"></span>').join("");
+  target.classList.toggle("voice-wave-live",!!animated);
+}
+function clearVoicePreview(){
+  pendingVoiceBlob=null;pendingVoiceDuration=0;
+  const preview=$("#voiceRecordingPreview");
+  if(preview)preview.classList.add("hidden");
+  const form=$("#messageForm");
+  if(form){form.classList.remove("has-voice-preview");}
+}
+async function sendPendingVoiceNote(){
+  if(!pendingVoiceBlob||voiceSending||!activeFriend)return;
+  voiceSending=true;
+  const btn=$("#messageForm button[type='submit']");
+  const mic=$("#voiceNoteBtn");
+  if(btn)btn.disabled=true;
+  if(mic)mic.disabled=true;
+  $("#voiceNoteStatus").textContent="Sending voice note…";
+  try{
+    const id=chatId(me.uid,activeFriend.uid);
+    const token=await auth.currentUser.getIdToken();
+    const response=await fetch(VOICE_NOTES_API+"/upload",{
+      method:"POST",
+      headers:{"Authorization":"Bearer "+token,"Content-Type":pendingVoiceBlob.type||"audio/webm","X-Chat-Id":id,"X-Duration-Seconds":String(pendingVoiceDuration)},
+      body:pendingVoiceBlob
+    });
+    const result=await response.json();
+    if(!response.ok||!result.success)throw new Error(result.error||"Could not upload voice note.");
+    await db.collection("chats").doc(id).set({members:[me.uid,activeFriend.uid],updatedAt:serverTime()},{merge:true});
+    await db.collection("chats").doc(id).collection("messages").add({
+      uid:me.uid,displayName:profile.displayName,voiceNoteId:result.id,
+      voiceMimeType:pendingVoiceBlob.type||"audio/webm",voiceDurationSeconds:pendingVoiceDuration,createdAt:serverTime()
+    });
+    await notify(activeFriend.uid,"message","New voice note from "+profile.displayName,profile.displayName);
+    clearVoicePreview();
+    $("#voiceNoteStatus").textContent="Voice note sent.";
+  }catch(err){
+    $("#voiceNoteStatus").textContent=err.message||"Could not send voice note.";
+  }finally{
+    voiceSending=false;
+    if(btn)btn.disabled=false;
+    if(mic)mic.disabled=false;
+  }
+}
 async function startVoiceRecording(){
   if(!activeFriend){alert("Choose a friend first.");return;}
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){alert("Voice recording is not supported by this browser.");return;}
+  clearVoicePreview();
   try{
     voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});
     const formats=["audio/webm;codecs=opus","audio/webm","audio/mp4"];
@@ -946,85 +994,51 @@ async function startVoiceRecording(){
     voiceChunks=[];
     voiceStartedAt=Date.now();
     voiceRecorder.ondataavailable=e=>{if(e.data&&e.data.size)voiceChunks.push(e.data);};
-    voiceRecorder.onstop=async()=>{
+    voiceRecorder.onstop=()=>{
       if(voiceTimerInterval){clearInterval(voiceTimerInterval);voiceTimerInterval=null;}
       $("#messageForm").classList.remove("is-recording");
       const duration=Math.max(1,Math.ceil((Date.now()-voiceStartedAt)/1000));
-      voiceStream?.getTracks().forEach(track=>track.stop());
-      voiceStream=null;
-      const btn=$("#voiceNoteBtn");
-      btn.textContent="🎙";
-      btn.setAttribute("aria-label","Record voice note");
-      btn.disabled=true;
-      $("#voiceNoteStatus").textContent="Sending voice note…";
-      try{
-        const blob=new Blob(voiceChunks,{type:voiceRecorder.mimeType||"audio/webm"});
-        if(!blob.size)throw new Error("No audio was recorded.");
-        if(blob.size>1500000)throw new Error("This recording is too large. Please record a shorter voice note.");
-        if(duration>120)throw new Error("Voice notes can be up to 2 minutes long.");
-        const id=chatId(me.uid,activeFriend.uid);
-        const token=await auth.currentUser.getIdToken();
-        const response=await fetch(VOICE_NOTES_API+"/upload",{
-          method:"POST",
-          headers:{
-            "Authorization":"Bearer "+token,
-            "Content-Type":blob.type||"audio/webm",
-            "X-Chat-Id":id,
-            "X-Duration-Seconds":String(duration)
-          },
-          body:blob
-        });
-        const result=await response.json();
-        if(!response.ok||!result.success)throw new Error(result.error||"Could not upload voice note.");
-        await db.collection("chats").doc(id).collection("messages").add({
-          uid:me.uid,
-          displayName:profile.displayName,
-          voiceNoteId:result.id,
-          voiceMimeType:blob.type||"audio/webm",
-          voiceDurationSeconds:duration,
-          createdAt:serverTime()
-        });
-        await notify(activeFriend.uid,"message","New voice note from "+profile.displayName,profile.displayName);
-        $("#voiceNoteStatus").textContent="Voice note sent.";
-      }catch(err){
-        $("#voiceNoteStatus").textContent=err.message||"Could not send voice note.";
-      }finally{
-        btn.disabled=false;
-        voiceRecorder=null;
-        voiceChunks=[];
-      }
+      voiceStream?.getTracks().forEach(track=>track.stop());voiceStream=null;
+      const blob=new Blob(voiceChunks,{type:voiceRecorder.mimeType||"audio/webm"});
+      const mic=$("#voiceNoteBtn");
+      mic.textContent="🎙";mic.setAttribute("aria-label","Record voice note");mic.title="Record voice note";
+      if(!blob.size){$("#voiceNoteStatus").textContent="No audio was recorded. Please try again.";return;}
+      if(blob.size>1500000){$("#voiceNoteStatus").textContent="This recording is too large. Please record a shorter voice note.";return;}
+      if(duration>120){$("#voiceNoteStatus").textContent="Voice notes can be up to 2 minutes long.";return;}
+      pendingVoiceBlob=blob;pendingVoiceDuration=duration;
+      const preview=$("#voiceRecordingPreview");
+      preview.classList.remove("hidden");
+      preview.querySelector("#voicePreviewDuration").textContent=duration+" sec";
+      renderVoiceWave($("#voicePreviewWave"),false);
+      $("#messageForm").classList.add("has-voice-preview");
+      $("#voiceNoteStatus").textContent="Voice note ready. Tap Send to send it.";
+      voiceRecorder=null;voiceChunks=[];
     };
     voiceRecorder.start();
     $("#messageForm").classList.add("is-recording");
     $("#voiceNoteBtn").textContent="■";
-    $("#voiceNoteBtn").setAttribute("aria-label","Stop and send voice note");
+    $("#voiceNoteBtn").setAttribute("aria-label","Stop recording");
+    $("#voiceNoteBtn").title="Stop recording";
     const updateVoiceTimer=()=>{
       const seconds=Math.floor((Date.now()-voiceStartedAt)/1000);
-      const mm=String(Math.floor(seconds/60)).padStart(2,"0");
-      const ss=String(seconds%60).padStart(2,"0");
-      $("#voiceNoteStatus").textContent="● Recording  "+mm+":"+ss+"  ·  Tap ■ to send";
+      const mm=String(Math.floor(seconds/60)).padStart(2,"0"),ss=String(seconds%60).padStart(2,"0");
+      $("#voiceNoteStatus").textContent="● Recording  "+mm+":"+ss+"  ·  Tap ■ to finish";
     };
-    updateVoiceTimer();
-    voiceTimerInterval=setInterval(updateVoiceTimer,250);
+    renderVoiceWave($("#voiceLiveWave"),true);
+    updateVoiceTimer();voiceTimerInterval=setInterval(updateVoiceTimer,250);
   }catch(err){
     if(voiceTimerInterval){clearInterval(voiceTimerInterval);voiceTimerInterval=null;}
     $("#messageForm").classList.remove("is-recording");
-    voiceStream?.getTracks().forEach(track=>track.stop());
-    voiceStream=null;
+    voiceStream?.getTracks().forEach(track=>track.stop());voiceStream=null;
     alert("Could not start recording. Check microphone permission and try again.");
   }
 }
 $("#voiceNoteBtn").onclick=()=>{
-  if(voiceRecorder&&voiceRecorder.state==="recording"){
-    voiceRecorder.stop();
-  }else{
-    startVoiceRecording();
-  }
+  if(voiceRecorder&&voiceRecorder.state==="recording")voiceRecorder.stop();
+  else if(!pendingVoiceBlob)startVoiceRecording();
 };
-$("#messageAttachBtn").onclick=()=>{
-  const notice=$("#chatAttachNotice");
-  notice.classList.toggle("hidden");
-};
+$("#voicePreviewDelete").onclick=()=>{clearVoicePreview();$("#voiceNoteStatus").textContent="Voice note discarded.";};
+$("#messageAttachBtn").onclick=()=>{const notice=$("#chatAttachNotice");notice.classList.toggle("hidden");};
 async function loadVoiceAudio(player){
   const id=player.dataset.voiceId;
   if(!id||player.dataset.loading==="1")return;
@@ -1189,7 +1203,7 @@ async function deleteActiveChat(mode){
 }
 if($("#deleteChatForMe"))$("#deleteChatForMe").onclick=()=>deleteActiveChat("me");
 if($("#deleteChatForEveryone"))$("#deleteChatForEveryone").onclick=()=>deleteActiveChat("everyone");
-$("#messageForm").onsubmit=async e=>{e.preventDefault();if(!activeFriend){alert("Choose a friend first.");return;}const text=$("#messageInput").value.trim();if(!text)return;if(typingTimer)clearTimeout(typingTimer);await setMyTyping(false);const id=chatId(me.uid,activeFriend.uid);try{await db.collection("chats").doc(id).set({members:[me.uid,activeFriend.uid],updatedAt:serverTime()},{merge:true});await db.collection("chats").doc(id).collection("messages").add({uid:me.uid,displayName:profile.displayName,text,createdAt:serverTime()});await notify(activeFriend.uid,"message","New message from "+profile.displayName,profile.displayName);$("#messageForm").reset();}catch(err){alert("Message failed: "+err.message);}};
+$("#messageForm").onsubmit=async e=>{e.preventDefault();if(!activeFriend){alert("Choose a friend first.");return;}if(pendingVoiceBlob){await sendPendingVoiceNote();return;}const text=$("#messageInput").value.trim();if(!text)return;if(typingTimer)clearTimeout(typingTimer);await setMyTyping(false);const id=chatId(me.uid,activeFriend.uid);try{await db.collection("chats").doc(id).set({members:[me.uid,activeFriend.uid],updatedAt:serverTime()},{merge:true});await db.collection("chats").doc(id).collection("messages").add({uid:me.uid,displayName:profile.displayName,text,createdAt:serverTime()});await notify(activeFriend.uid,"message","New message from "+profile.displayName,profile.displayName);$("#messageForm").reset();}catch(err){alert("Message failed: "+err.message);}};
 function watchNotifications(){
   if(stopNotifications)stopNotifications();
 
