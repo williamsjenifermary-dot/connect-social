@@ -1334,7 +1334,7 @@ $("#messages").addEventListener("click",async e=>{
     if(kind==="everyone"){
       if(message.uid!==me.uid){alert("You can only delete your own message for everyone.");return;}
       if(!confirm("Delete this message for everyone?"))return;
-      try{await messageRef.update({deletedForEveryone:true,text:""});}
+      try{await messageRef.update({deletedForEveryone:true,text:"",photoData:firebase.firestore.FieldValue.delete()});}
       catch(err){alert("Could not delete this message for everyone: "+err.message);}
       return;
     }
