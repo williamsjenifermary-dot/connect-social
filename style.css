@@ -3876,3 +3876,20 @@ body.dark .app:has(#authView:not(.hidden)) .auth-card{
 #friendsList .person-info{flex:1 1 auto!important;min-width:0!important;width:auto!important;}
 #friendsList .person-actions{display:flex!important;align-items:center!important;flex:0 0 auto!important;width:auto!important;min-width:0!important;margin:0 0 0 auto!important;gap:0!important;}
 #friendsList .person-actions button{min-height:36px!important;padding:8px 12px!important;white-space:nowrap!important;}
+
+
+/* My account profile overview */
+.my-profile-overview{overflow:hidden;padding:0;margin-bottom:18px}
+.my-profile-cover{height:150px;background:linear-gradient(125deg,#dbeafe,#93c5fd,#e7f3ff);overflow:hidden}
+.my-profile-cover img{display:block;width:100%;height:100%;object-fit:cover}
+.my-profile-overview-body{padding:0 18px 18px}
+.my-profile-avatar{box-sizing:border-box;width:104px;height:104px;margin-top:-52px;position:relative;border:4px solid var(--surface);border-radius:50%;background:var(--surface-2);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:48px}
+.my-profile-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.my-profile-identity h2{margin:10px 0 2px}
+.my-profile-identity p{margin:4px 0;overflow-wrap:anywhere}
+.my-profile-stats{display:flex;flex-wrap:wrap;gap:18px;margin:14px 0;color:var(--muted);font-size:13px}
+.my-profile-stats b{color:var(--text)}
+.my-profile-actions{display:flex;gap:10px;flex-wrap:wrap}
+.my-profile-actions button{flex:1;min-width:130px}
+@media(max-width:520px){.my-profile-cover{height:118px}.my-profile-overview-body{padding:0 14px 14px}.my-profile-avatar{width:88px;height:88px;margin-top:-44px;font-size:40px}.my-profile-stats{gap:12px;font-size:12px}}
+body.dark .my-profile-cover{background:linear-gradient(125deg,#1d3557,#245da3,#182235)}
