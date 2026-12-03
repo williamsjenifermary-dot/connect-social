@@ -1186,14 +1186,75 @@ $("#messageInput").addEventListener("blur",()=>{if(typingTimer)clearTimeout(typi
       if(Array.isArray(m.deletedFor)&&m.deletedFor.includes(me.uid))return '';
       const selected=selectedMessageIds.has(d.id);
       const selector=selectionMode?'<button type="button" class="message-select-toggle '+(selected?'is-selected':'')+'" data-select-message="' +esc(d.id)+'" aria-label="' +(selected?'Deselect message':'Select message')+'">' +(selected?'✓':'')+'</button>':'';
-      return '<div class="message-row '+(mine?'mine':'')+' '+(selected?'is-selected':'')+'" data-message-id="' +esc(d.id)+'">'+selector+'<div class="bubble '+(mine?'mine':'')+'">'+(m.text?esc(m.text):'')+voice+(voice?'':receipt)+'</div></div>';
+      const deleted=m.deletedForEveryone===true;
+      const actions=(!selectionMode&&m.text&&!deleted)?'<div class="message-actions" role="group" aria-label="Message actions"><button type="button" data-message-action="copy">Copy</button><button type="button" data-message-action="select">Select</button><button type="button" data-message-action="me">Delete for me</button>'+(mine?'<button type="button" data-message-action="everyone">Delete for everyone</button>':'')+'</div>':'';
+      const messageText=deleted?'<span class="deleted-message-label">This message was deleted</span>':(m.text?esc(m.text):'');
+      return '<div class="message-row '+(mine?'mine':'')+' '+(selected?'is-selected':'')+'" data-message-id="' +esc(d.id)+'"><div class="bubble '+(mine?'mine':'')+'">'+messageText+voice+(voice?'':receipt)+actions+'</div></div>';
     }).join("");
     $("#messages").querySelectorAll("audio[data-voice-id]").forEach(loadVoiceAudio);
     updateMessageSelectionBar();
     $("#messages").scrollTop=$("#messages").scrollHeight;
   });
 }
+let messageHoldTimer=null,messageHoldRow=null;
+function openMessageActions(row){
+  if(!row||selectionMode)return;
+  document.querySelectorAll("#messages .bubble.message-actions-open").forEach(b=>b.classList.remove("message-actions-open"));
+  const bubble=row.querySelector(".bubble");
+  if(!bubble||!bubble.querySelector("[data-message-action]"))return;
+  bubble.classList.add("message-actions-open");
+}
+$("#messages").addEventListener("pointerdown",e=>{
+  const target=e.target instanceof Element?e.target:null;
+  const row=target?.closest("[data-message-id]");
+  if(!row||target.closest("button,a,audio")||selectionMode)return;
+  if(messageHoldTimer)clearTimeout(messageHoldTimer);
+  messageHoldRow=row;
+  messageHoldTimer=setTimeout(()=>{openMessageActions(messageHoldRow);messageHoldTimer=null;},550);
+});
+["pointerup","pointercancel","pointerleave"].forEach(type=>$("#messages").addEventListener(type,()=>{
+  if(messageHoldTimer)clearTimeout(messageHoldTimer);
+  messageHoldTimer=null;messageHoldRow=null;
+}));
+$("#messages").addEventListener("contextmenu",e=>{
+  const target=e.target instanceof Element?e.target:null;
+  const row=target?.closest("[data-message-id]");
+  if(!row||!row.querySelector(".bubble [data-message-action]"))return;
+  e.preventDefault();e.stopPropagation();openMessageActions(row);
+});
 $("#messages").addEventListener("click",async e=>{
+  const action=e.target.closest("[data-message-action]");
+  if(action){
+    e.preventDefault();e.stopPropagation();
+    const row=action.closest("[data-message-id]"),id=row?.dataset.messageId;
+    if(!id||!activeFriend)return;
+    const messageRef=db.collection("chats").doc(chatId(me.uid,activeFriend.uid)).collection("messages").doc(id);
+    const snap=await messageRef.get();
+    if(!snap.exists)return;
+    const message=snap.data(),kind=action.dataset.messageAction;
+    row.querySelector(".bubble")?.classList.remove("message-actions-open");
+    if(kind==="copy"){
+      const value=String(message.text||"");
+      try{
+        if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(value);
+        else{const field=document.createElement("textarea");field.value=value;field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();document.execCommand("copy");field.remove();}
+      }catch(err){alert("Could not copy this message. Please try again.");}
+      return;
+    }
+    if(kind==="select"){selectionMode=true;selectedMessageIds.add(id);renderMessageSelectionState();return;}
+    if(kind==="me"){
+      try{await messageRef.update({deletedFor:firebase.firestore.FieldValue.arrayUnion(me.uid)});}
+      catch(err){alert("Could not delete this message: "+err.message);}
+      return;
+    }
+    if(kind==="everyone"){
+      if(message.uid!==me.uid){alert("You can only delete your own message for everyone.");return;}
+      if(!confirm("Delete this message for everyone?"))return;
+      try{await messageRef.update({deletedForEveryone:true,text:""});}
+      catch(err){alert("Could not delete this message for everyone: "+err.message);}
+      return;
+    }
+  }
   const selectButton=e.target.closest("[data-select-message]");
   if(selectButton){
     const id=selectButton.dataset.selectMessage;
