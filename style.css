@@ -3660,3 +3660,40 @@ body.dark .app:has(#authView:not(.hidden)) .auth-card{
     min-width:38px!important;
   }
 }
+
+
+/* Facebook-style active status on profile photos in the Messages list only. */
+#chatFriendsView .chat-avatar-wrap{
+  position:relative!important;
+  display:inline-flex!important;
+  flex:0 0 52px!important;
+  width:52px!important;
+  height:52px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  overflow:visible!important;
+}
+#chatFriendsView .chat-avatar-wrap>.avatar{
+  display:block!important;
+  width:52px!important;
+  height:52px!important;
+  min-width:52px!important;
+  flex:0 0 52px!important;
+  border-radius:50%!important;
+}
+#chatFriendsView .chat-active-dot{
+  position:absolute!important;
+  right:-1px!important;
+  bottom:5px!important;
+  z-index:3!important;
+  display:block!important;
+  width:14px!important;
+  height:14px!important;
+  min-width:14px!important;
+  border:2px solid var(--surface)!important;
+  border-radius:50%!important;
+  box-sizing:border-box!important;
+  pointer-events:none!important;
+}
+#chatFriendsView .chat-active-dot.is-online{background:#31a24c!important}
+#chatFriendsView .chat-active-dot.is-offline{background:#b8ddc5!important}
