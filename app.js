@@ -1010,13 +1010,17 @@ function watchTyping(){stopTypingWatch();if(!activeFriend)return;const ref=db.co
 async function setMyTyping(isTyping){if(!activeFriend||!me)return;try{await db.collection("chats").doc(chatId(me.uid,activeFriend.uid)).collection("typing").doc(me.uid).set({uid:me.uid,isTyping,updatedAt:serverTime()},{merge:true});}catch(err){console.warn("Could not update typing status:",err);}}
 const VOICE_NOTES_API="https://polished-haze-40d5.williamsjenifermary.workers.dev";
 let voiceRecorder=null,voiceStream=null,voiceChunks=[],voiceStartedAt=0,voiceAudioUrls=new Map(),voiceTimerInterval=null;
-let pendingVoiceBlob=null,pendingVoiceDuration=0,voiceSending=false;
+let pendingVoiceBlob=null,pendingVoiceDuration=0,pendingVoiceUrl="",voiceSending=false;
 function renderVoiceWave(target,animated=false){
   if(!target)return;
   target.innerHTML=Array.from({length:32},(_,i)=>'<span style="--wave-height:'+([8,14,21,11,25,16,9,19][i%8])+'px"></span>').join("");
   target.classList.toggle("voice-wave-live",!!animated);
 }
 function clearVoicePreview(){
+  const player=$("#voicePreviewAudio");
+  if(player){player.pause();player.removeAttribute("src");player.load();}
+  if(pendingVoiceUrl){URL.revokeObjectURL(pendingVoiceUrl);pendingVoiceUrl="";}
+  const play=$("#voicePreviewPlay");if(play){play.textContent="▶";play.setAttribute("aria-label","Play voice note");}
   pendingVoiceBlob=null;pendingVoiceDuration=0;
   const preview=$("#voiceRecordingPreview");
   if(preview)preview.classList.add("hidden");
@@ -1081,6 +1085,11 @@ async function startVoiceRecording(){
       if(blob.size>1500000){$("#voiceNoteStatus").textContent="This recording is too large. Please record a shorter voice note.";return;}
       if(duration>120){$("#voiceNoteStatus").textContent="Voice notes can be up to 2 minutes long.";return;}
       pendingVoiceBlob=blob;pendingVoiceDuration=duration;
+      if(pendingVoiceUrl)URL.revokeObjectURL(pendingVoiceUrl);
+      pendingVoiceUrl=URL.createObjectURL(blob);
+      const player=$("#voicePreviewAudio");
+      player.pause();player.src=pendingVoiceUrl;player.load();
+      const play=$("#voicePreviewPlay");play.textContent="▶";play.setAttribute("aria-label","Play voice note");
       const preview=$("#voiceRecordingPreview");
       preview.classList.remove("hidden");
       preview.querySelector("#voicePreviewDuration").textContent=duration+" sec";
@@ -1116,6 +1125,35 @@ $("#voiceNoteBtn").onclick=()=>{
   else if(!pendingVoiceBlob)startVoiceRecording();
 };
 $("#voicePreviewDelete").onclick=()=>{clearVoicePreview();$("#voiceNoteStatus").textContent="Voice note discarded.";};
+$("#voicePreviewPlay").onclick=async()=>{
+  const player=$("#voicePreviewAudio");
+  if(!pendingVoiceBlob||!player)return;
+  try{
+    if(player.paused){
+      await player.play();
+      $("#voicePreviewPlay").textContent="Ⅱ";
+      $("#voicePreviewPlay").setAttribute("aria-label","Pause voice note");
+    }else{
+      player.pause();
+      $("#voicePreviewPlay").textContent="▶";
+      $("#voicePreviewPlay").setAttribute("aria-label","Play voice note");
+    }
+  }catch(err){
+    $("#voiceNoteStatus").textContent="Could not play this recording. Please try recording again.";
+    console.warn("Voice preview playback failed:",err);
+  }
+};
+$("#voicePreviewAudio").onended=()=>{
+  $("#voicePreviewPlay").textContent="▶";
+  $("#voicePreviewPlay").setAttribute("aria-label","Play voice note");
+};
+$("#voicePreviewAudio").onpause=()=>{
+  const player=$("#voicePreviewAudio");
+  if(player&&player.currentTime<player.duration){
+    $("#voicePreviewPlay").textContent="▶";
+    $("#voicePreviewPlay").setAttribute("aria-label","Play voice note");
+  }
+};
 let pendingChatPhotoData="",pendingChatPhotoUrl="";
 function clearChatPhotoPreview(){
   pendingChatPhotoData="";
