@@ -358,7 +358,6 @@
         // Omit mutual counts instead of reading another member's private friend list.
         const theirFollowers=await db.collection("users").doc(d.id).collection("followers").get();
         return {...p,isFriend:friendIds.has(d.id),isFollowing:followingIds.has(d.id),outgoing:outgoingIds.has(d.id),incomingId:incomingById.get(d.id)||"",mutualCount:null,followerCount:theirFollowers.size};
-        return {...p,isFriend:friendIds.has(d.id),isFollowing:followingIds.has(d.id),outgoing:outgoingIds.has(d.id),incomingId:incomingById.get(d.id)||"",mutualCount,followerCount:theirFollowers.size};
       }));
       renderSuggestions();
     }catch(error){
