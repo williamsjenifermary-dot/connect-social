@@ -215,7 +215,11 @@
       </div>
     </div>
   </section>
-  <div id="profileSettingsArea" class="hidden">
+  <div id="profileSettingsArea" class="hidden" role="dialog" aria-modal="true" aria-label="Profile settings">
+  <header class="profile-settings-fullscreen-header">
+    <button type="button" id="closeProfileSettings" class="secondary" aria-label="Back to profile">←</button>
+    <div><h2>Edit profile</h2><p>Manage your profile and account preferences.</p></div>
+  </header>
   <div class="profile-settings-head"><div><h2>Profile settings</h2><p class="muted">Manage your profile and account preferences.</p></div></div>
   <div class="profile-settings-layout">
     <nav class="profile-settings-nav card" aria-label="Profile settings sections">
