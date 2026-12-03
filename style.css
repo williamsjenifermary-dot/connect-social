@@ -3808,3 +3808,15 @@ body.dark .app:has(#authView:not(.hidden)) .auth-card{
 .voice-preview-track{flex:1;min-width:0}.voice-preview-track .voice-wave{height:27px}.voice-preview-track small{font-size:11px;color:var(--muted)}
 .voice-preview-ready{font-size:11px;font-weight:700;color:#16a34a}
 #messageForm.has-voice-preview #messageInput{border-color:rgba(22,163,74,.35)}
+
+
+/* Targeted voice-note fixes: show the live recording bars and clarify sent/seen receipts. */
+#voiceLiveWave{display:none!important;flex:1 1 auto;min-width:0;height:36px;align-items:center;justify-content:space-between;gap:3px;padding:0 8px;overflow:hidden;color:#16a34a}
+#messageForm.is-recording #voiceLiveWave{display:flex!important}
+#voiceLiveWave span{display:block;flex:1 1 2px;min-width:2px;max-width:4px;height:var(--wave-height,12px);border-radius:4px;background:currentColor;opacity:.9;transform-origin:center;animation:voiceLivePulse .65s ease-in-out infinite alternate}
+#voiceLiveWave span:nth-child(3n){animation-delay:.2s}
+#voiceLiveWave span:nth-child(4n){animation-delay:.35s}
+.voice-note-footer .voice-message-receipt{display:inline-flex;align-items:center;justify-content:flex-end;gap:4px;margin:0;padding:2px 0;font-size:11px;font-weight:700;line-height:1.2;letter-spacing:.1px;opacity:1}
+.voice-message-receipt .receipt-checks{font-size:13px;font-weight:800;letter-spacing:-2px}
+.voice-message-receipt.is-sent{color:var(--muted)}
+.voice-message-receipt.is-seen{color:#1877f2}
