@@ -1173,10 +1173,28 @@ async function deleteActiveChat(mode){
 if($("#deleteChatForMe"))$("#deleteChatForMe").onclick=()=>deleteActiveChat("me");
 if($("#deleteChatForEveryone"))$("#deleteChatForEveryone").onclick=()=>deleteActiveChat("everyone");
 function closeChatHeaderMenu(){ $("#chatHeaderMenu")?.classList.add("hidden"); $("#chatMenuToggle")?.setAttribute("aria-expanded","false"); }
+function toggleChatHeaderMenu(){
+  const toggle=$("#chatMenuToggle"),menu=$("#chatHeaderMenu");
+  if(!toggle||!menu)return;
+  const open=menu.classList.contains("hidden");
+  menu.classList.toggle("hidden",!open);
+  toggle.setAttribute("aria-expanded",String(open));
+}
+const chatMenuButton=$("#chatMenuToggle");
+if(chatMenuButton){
+  /* Android/Phoenix touch: handle a real finger tap directly, not only a synthesized click. */
+  chatMenuButton.addEventListener("touchend",e=>{
+    e.preventDefault();
+    e.stopPropagation();
+    toggleChatHeaderMenu();
+  },{passive:false});
+}
 document.addEventListener("click",e=>{
-  const toggle=e.target.closest("#chatMenuToggle");
-  if(toggle){e.preventDefault();e.stopPropagation();const menu=$("#chatHeaderMenu");if(!menu)return;const open=menu.classList.contains("hidden");menu.classList.toggle("hidden",!open);toggle.setAttribute("aria-expanded",String(open));return;}
-  if(!e.target.closest(".chat-header-menu-wrap"))closeChatHeaderMenu();
+  const target=e.target instanceof Element?e.target:null;
+  if(!target)return;
+  const toggle=target.closest("#chatMenuToggle");
+  if(toggle){e.preventDefault();e.stopPropagation();toggleChatHeaderMenu();return;}
+  if(!target.closest(".chat-header-menu-wrap"))closeChatHeaderMenu();
 },true);
 $("#selectChatMessages").onclick=()=>{closeChatHeaderMenu();selectionMode=true;selectedMessageIds.clear();renderMessageSelectionState();};
 $("#cancelMessageSelection").onclick=()=>{selectionMode=false;selectedMessageIds.clear();renderMessageSelectionState();};
