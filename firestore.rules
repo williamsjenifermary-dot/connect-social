@@ -61,7 +61,11 @@ match /stories/{storyId} {
   allow delete: if activeUser()
     && (resource.data.uid == request.auth.uid || isAdmin());
 
-  allow update: if false;
+  allow update: if activeUser()
+    && request.auth.uid != resource.data.uid
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewCount'])
+    && request.resource.data.viewCount == resource.data.get('viewCount', 0) + 1
+    && existsAfter(/databases/$(database)/documents/stories/$(storyId)/views/$(request.auth.uid));
   match /views/{viewerUid} {
     allow read: if activeUser()
       && (request.auth.uid == viewerUid
@@ -75,7 +79,29 @@ match /stories/{storyId} {
       && request.resource.data.createdAt is timestamp;
 
     allow update, delete: if false;
-
+  }
+  match /comments/{commentId} {
+    allow read: if activeUser();
+    allow create: if activeUser()
+      && request.resource.data.uid == request.auth.uid
+      && request.resource.data.text is string
+      && request.resource.data.text.size() > 0
+      && request.resource.data.text.size() <= 300
+      && request.resource.data.displayName is string
+      && request.resource.data.createdAt is timestamp;
+    allow delete: if activeUser()
+      && (resource.data.uid == request.auth.uid
+          || get(/databases/$(database)/documents/stories/$(storyId)).data.uid == request.auth.uid);
+    allow update: if false;
+  }
+  match /reactions/{reactorUid} {
+    allow read: if activeUser();
+    allow create, update: if activeUser()
+      && request.auth.uid == reactorUid
+      && request.resource.data.uid == request.auth.uid
+      && request.resource.data.emoji in ['❤️','😂','😍','😮','😢','🔥']
+      && request.resource.data.createdAt is timestamp;
+    allow delete: if activeUser() && request.auth.uid == reactorUid;
   }
 }
     match /friendRequests/{requestId} {
