@@ -18,16 +18,18 @@ function avatar(url,name,gender){return url?'<img class="avatar" src="'+esc(url)
 function personCard(p,action,label,mutualMarkup=""){
   const friendControl=(action==="friends"||action==="sent")?'<span class="friend-status">'+(action==="friends"?"Friends":"Request Sent")+'</span>':'<button class="secondary" data-action="'+action+'" data-uid="'+esc(p.uid)+'">'+label+'</button>';
   return '<div class="person-row">'+
-    '<button type="button" class="profile-open" data-profile-uid="'+esc(p.uid)+'">'+
-      avatar(p.photoURL,p.displayName||p.username,p.gender)+
-    '</button>'+
-    '<div class="person-info">'+
-      '<button type="button" class="profile-open" data-profile-uid="'+esc(p.uid)+'">'+
-        '<b>'+verifiedName(p.uid,p.displayName||p.username,p.verified===true)+'</b>'+
+    '<div class="person-identity">'+
+      '<button type="button" class="profile-open person-avatar-link" data-profile-uid="'+esc(p.uid)+'">'+
+        avatar(p.photoURL,p.displayName||p.username,p.gender)+
       '</button>'+
-      '<small>@'+esc(p.username||"")+'</small>'+
-      '<small class="'+(isUserOnline(p)?'online':'offline')+'">'+(isUserOnline(p)?'● Online':'○ Offline')+'</small>'+
-      mutualMarkup+
+      '<div class="person-info">'+
+        '<button type="button" class="profile-open person-name-link" data-profile-uid="'+esc(p.uid)+'">'+
+          '<b>'+verifiedName(p.uid,p.displayName||p.username,p.verified===true)+'</b>'+
+        '</button>'+
+        '<small>@'+esc(p.username||"")+'</small>'+
+        '<small class="'+(isUserOnline(p)?'online':'offline')+'">'+(isUserOnline(p)?'● Online':'○ Offline')+'</small>'+
+        mutualMarkup+
+      '</div>'+
     '</div>'+
     '<div class="person-actions">'+friendControl+'<button class="secondary" data-follow-uid="'+esc(p.uid)+'">Follow</button></div>'+
   '</div>';
