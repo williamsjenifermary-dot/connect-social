@@ -3728,3 +3728,14 @@ body.dark .app:has(#authView:not(.hidden)) .auth-card{
 #chatAvatar .chat-active-dot.is-online{background:#31a24c!important}
 #chatAvatar .chat-active-dot.is-offline{background:#b8ddc5!important}
 #chatStatus:empty{display:none!important}
+
+
+/* Active-status indicators on friend cards and public profiles. */
+.person-avatar-presence,
+.public-avatar-presence{position:relative!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;overflow:visible!important}
+.person-avatar-presence .chat-active-dot,
+.public-avatar-presence .chat-active-dot{position:absolute!important;right:-1px!important;bottom:4px!important;z-index:4!important;width:14px!important;height:14px!important;min-width:14px!important;border:2px solid var(--surface)!important;border-radius:50%!important;outline:1px solid rgba(100,116,139,.65)!important;box-sizing:border-box!important;pointer-events:none!important}
+#chatFriendsView .chat-active-dot.is-offline,
+#chatAvatar .chat-active-dot.is-offline,
+.person-avatar-presence .chat-active-dot.is-offline,
+.public-avatar-presence .chat-active-dot.is-offline{background:#FFFFFF!important}
