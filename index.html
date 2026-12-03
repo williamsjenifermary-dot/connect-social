@@ -58,13 +58,20 @@
       <input id="storyImage" type="file" accept="image/*" hidden>
     </label>
     <div id="storiesList" class="stories-list"></div>
-    <div id="storyViewer" class="story-viewer hidden">
-  <button id="closeStory" type="button">✕</button>
-  <img id="viewStoryImage" alt="Story photo">
-  <h3 id="viewStoryName"></h3>
+    <div id="storyViewer" class="story-viewer hidden" role="dialog" aria-modal="true" aria-label="Story viewer">
+      <div class="story-viewer-top">
+        <div class="story-viewer-progress"><span></span></div>
+        <div class="story-viewer-header">
+          <div class="story-viewer-user"><span class="story-viewer-avatar">●</span><h3 id="viewStoryName"></h3></div>
+          <button id="closeStory" type="button" aria-label="Close story">✕</button>
+        </div>
+      </div>
+      <button id="previousStory" class="story-nav story-nav-prev" type="button" aria-label="Previous story">‹</button>
+      <img id="viewStoryImage" alt="Story photo">
+      <button id="nextStory" class="story-nav story-nav-next" type="button" aria-label="Next story">›</button>
       <div id="storyViews" class="story-views hidden">
-  <h4>👁 Story viewers</h4>
-  <div id="storyViewersList"></div>
+        <h4>👁 Story viewers</h4>
+        <div id="storyViewersList"></div>
       </div>
     </div>
   </div>
