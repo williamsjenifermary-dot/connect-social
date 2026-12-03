@@ -3341,3 +3341,117 @@ body.dark .app:has(#authView:not(.hidden)) .auth-card{
   }
   #searchResults .person-identity,#friendSuggestions .person-identity{gap:9px!important}
 }
+
+
+/* Only fix profile-name alignment in Find Friends and Friends lists. */
+#searchResults .person-row,
+#friendSuggestions .person-row,
+#friendsList .person-row{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  gap:9px!important;
+  width:100%!important;
+}
+#searchResults .person-identity,
+#friendSuggestions .person-identity,
+#friendsList .person-identity{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:10px!important;
+  width:100%!important;
+  min-width:0!important;
+}
+#searchResults .person-avatar-link,
+#friendSuggestions .person-avatar-link,
+#friendsList .person-avatar-link{
+  display:block!important;
+  flex:0 0 48px!important;
+  width:48px!important;
+  height:48px!important;
+  min-width:48px!important;
+  margin:0!important;
+  padding:0!important;
+}
+#searchResults .person-avatar-link .avatar,
+#friendSuggestions .person-avatar-link .avatar,
+#friendsList .person-avatar-link .avatar{
+  display:block!important;
+  width:48px!important;
+  height:48px!important;
+  min-width:48px!important;
+}
+#searchResults .person-info,
+#friendSuggestions .person-info,
+#friendsList .person-info{
+  display:flex!important;
+  flex:1 1 auto!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  justify-content:center!important;
+  width:auto!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:0!important;
+  text-align:left!important;
+}
+#searchResults .person-name-link,
+#friendSuggestions .person-name-link,
+#friendsList .person-name-link{
+  display:block!important;
+  width:auto!important;
+  max-width:100%!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:0!important;
+  text-align:left!important;
+  white-space:normal!important;
+}
+#searchResults .person-name-link b,
+#friendSuggestions .person-name-link b,
+#friendsList .person-name-link b{
+  display:inline!important;
+  white-space:normal!important;
+  overflow-wrap:normal!important;
+  word-break:normal!important;
+}
+#searchResults .person-name-link .verified-badge,
+#friendSuggestions .person-name-link .verified-badge,
+#friendsList .person-name-link .verified-badge{
+  display:inline-block!important;
+  width:15px!important;
+  height:15px!important;
+  vertical-align:-2px!important;
+  flex:none!important;
+}
+#searchResults .person-actions,
+#friendSuggestions .person-actions,
+#friendsList .person-actions{
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:wrap!important;
+  align-self:stretch!important;
+  width:100%!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:0!important;
+  gap:8px!important;
+}
+@media(max-width:480px){
+  #searchResults .person-avatar-link,
+  #friendSuggestions .person-avatar-link,
+  #friendsList .person-avatar-link,
+  #searchResults .person-avatar-link .avatar,
+  #friendSuggestions .person-avatar-link .avatar,
+  #friendsList .person-avatar-link .avatar{
+    width:42px!important;
+    height:42px!important;
+    min-width:42px!important;
+    flex-basis:42px!important;
+  }
+  #searchResults .person-identity,
+  #friendSuggestions .person-identity,
+  #friendsList .person-identity{gap:9px!important}
+}
