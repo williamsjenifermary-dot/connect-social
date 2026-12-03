@@ -855,7 +855,7 @@ function watchChatPreviews(friendIds){
       const latest=docs.find(d=>!(Array.isArray(d.data().deletedFor)&&d.data().deletedFor.includes(me.uid)));
       const unread=docs.filter(d=>{
         const m=d.data();
-        return m.uid!==me.uid&&m.readBy!==me.uid&&!(Array.isArray(m.deletedFor)&&m.deletedFor.includes(me.uid));
+        return m.uid!==me.uid&&m.readBy!==me.uid&&m.deletedForEveryone!==true&&!(Array.isArray(m.deletedFor)&&m.deletedFor.includes(me.uid));
       }).length;
       const preview=latest?chatListPreview(latest.data(),uid):{text:"",time:"",receipt:"",unread:0};
       preview.unread=unread;
@@ -949,6 +949,11 @@ function watchFriends(){
 }
 async function openFriendChat(uid){
   try{
+    if(chatPreviewData[uid]){
+      chatPreviewData[uid].unread=0;
+      const friends=Object.values(watchChatPreviews.liveProfiles||{});
+      if(friends.length)renderChatContacts(friends);
+    }
     const s=await db.collection("users").doc(uid).get();
     if(!s.exists){alert("Friend profile not found.");return;}
     await saveChatPreference(uid,{deleted:false,archived:false});
