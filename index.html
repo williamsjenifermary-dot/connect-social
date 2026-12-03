@@ -69,10 +69,19 @@
       <button id="previousStory" class="story-nav story-nav-prev" type="button" aria-label="Previous story">‹</button>
       <img id="viewStoryImage" alt="Story photo">
       <button id="nextStory" class="story-nav story-nav-next" type="button" aria-label="Next story">›</button>
-      <div id="storyViews" class="story-views hidden">
-        <h4>👁 Story viewers</h4>
-        <div id="storyViewersList"></div>
+      <div class="story-interaction-panel">
+        <button id="storyViewCount" class="story-view-count" type="button" disabled><span aria-hidden="true">👁</span> <strong id="storyViewCountNumber">0</strong> <span>Views</span></button>
+        <div class="story-reaction-row" aria-label="React to this story">
+          <button type="button" data-story-reaction="❤️" aria-label="Love">❤️</button><button type="button" data-story-reaction="😂" aria-label="Laugh">😂</button><button type="button" data-story-reaction="😍" aria-label="Love eyes">😍</button><button type="button" data-story-reaction="😮" aria-label="Wow">😮</button><button type="button" data-story-reaction="😢" aria-label="Sad">😢</button><button type="button" data-story-reaction="🔥" aria-label="Fire">🔥</button>
+        </div>
+        <div id="storyReactionStatus" class="story-reaction-status" aria-live="polite"></div>
+        <div id="storyCommentsList" class="story-comments-list"></div>
+        <form id="storyCommentForm" class="story-comment-form">
+          <input id="storyCommentInput" maxlength="300" placeholder="Write a comment..." autocomplete="off" required>
+          <button id="storyCommentSend" type="submit" aria-label="Send comment">➤</button>
+        </form>
       </div>
+      <div id="storyViews" class="story-views hidden"><h4>👁 People who viewed this story</h4><div id="storyViewersList"></div></div>
     </div>
   </div>
 </div><div class="card composer"><h2>What's happening?</h2><form id="postForm"><textarea id="postText" maxlength="500" placeholder="Share something with your friends..."></textarea><div class="post-tools"><label class="photo-picker" for="postImage">🖼️ Gallery</label><input id="postImage" type="file" accept="image/*" hidden><label class="photo-picker" for="postCamera">📸 Camera</label><input id="postCamera" type="file" accept="image/*" capture="environment" hidden><button class="primary" type="submit">Post</button></div><div id="postImagePreview" class="image-preview hidden"><img id="postPreviewImg" alt="Selected photo preview"><button type="button" id="removePostImage" class="secondary">Remove photo</button></div></form></div><div id="posts"></div></div>
