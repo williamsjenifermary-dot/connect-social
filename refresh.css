@@ -68,3 +68,8 @@
 body.dark .find-friends-intro{background:linear-gradient(135deg,var(--surface) 0%,#1c3457 100%)}
 body.dark .find-friend-card{box-shadow:none}
 @media(max-width:540px){.find-friends-grid{grid-template-columns:1fr}.find-friends-intro{padding:20px}.find-friends-intro h2{font-size:24px}.find-friend-card{padding:14px}}
+
+
+/* Keep the existing Connect Social verified seal directly beside the account name. */
+.find-friend-name strong{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%;}
+.find-friend-name strong .verified-badge{display:inline-block;width:16px;height:16px;min-width:16px;flex:0 0 16px;vertical-align:middle;}
