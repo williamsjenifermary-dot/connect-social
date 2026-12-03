@@ -413,3 +413,69 @@ body.dark .chat-context-menu button{color:#f4f6fa}body.dark .chat-context-menu b
     z-index: 2002 !important;
   }
 }
+
+
+/* Final mobile portrait fix: keep the chat options control visible without a button bar. */
+@media screen and (orientation: portrait) and (max-width: 900px) {
+  #chatConversationView .chat-head {
+    position: relative !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    min-height: 58px !important;
+    padding-right: 54px !important;
+    overflow: visible !important;
+  }
+  #chatConversationView .chat-head > .chat-head-identity {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: calc(100% - 46px) !important;
+    overflow: visible !important;
+  }
+  #chatConversationView .chat-header-menu-wrap {
+    position: absolute !important;
+    display: block !important;
+    flex: 0 0 40px !important;
+    width: 40px !important;
+    min-width: 40px !important;
+    height: 40px !important;
+    right: 5px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    z-index: 9999 !important;
+  }
+  #chatConversationView #chatMenuToggle {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 40px !important;
+    min-width: 40px !important;
+    height: 40px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #f5f7fb !important;
+    font-size: 30px !important;
+    line-height: 1 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    position: relative !important;
+    z-index: 10000 !important;
+  }
+  #chatConversationView #chatHeaderMenu {
+    position: absolute !important;
+    top: calc(100% + 5px) !important;
+    right: 0 !important;
+    z-index: 10001 !important;
+  }
+}
