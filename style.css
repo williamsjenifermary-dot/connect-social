@@ -3229,3 +3229,67 @@ body.dark .app:has(#authView:not(.hidden)) .auth-card{
     repeating-radial-gradient(ellipse at 90% 82%,transparent 0 27px,rgba(59,130,246,.18) 28px 29px,transparent 30px 51px)!important;
   background-size:auto,22px 22px,100% 100%,100% 100%!important;
 }
+
+
+/* Find Friends: mutual-friend previews, expandable names, and consistent action layout */
+#searchResults .person-row,#friendSuggestions .person-row{
+  display:grid!important;grid-template-columns:48px minmax(0,1fr)!important;
+  align-items:start!important;gap:10px!important;padding:13px 0!important;
+}
+#searchResults .person-row>.profile-open:first-child,#friendSuggestions .person-row>.profile-open:first-child{
+  width:48px!important;height:48px!important;min-width:48px!important;
+}
+#searchResults .person-info,#friendSuggestions .person-info{
+  min-width:0!important;width:100%!important;display:flex!important;flex-direction:column!important;
+  align-items:flex-start!important;text-align:left!important;
+}
+#searchResults .person-info .profile-open,#friendSuggestions .person-info .profile-open{
+  display:block!important;width:auto!important;max-width:100%!important;text-align:left!important;
+}
+#searchResults .person-info b,#friendSuggestions .person-info b{display:inline!important;overflow-wrap:anywhere}
+#searchResults .person-actions,#friendSuggestions .person-actions{
+  grid-column:2;display:flex!important;flex-wrap:wrap!important;width:100%!important;
+  min-width:0!important;gap:8px!important;margin:7px 0 0!important;
+}
+#searchResults .person-actions button,#friendSuggestions .person-actions button{
+  flex:1 1 110px;min-width:0!important;min-height:34px;padding:7px 9px!important;
+  white-space:nowrap!important;border-radius:9px!important;font-size:12px!important;
+}
+.mutual-friends{width:100%;margin-top:5px;min-width:0}
+.mutual-friends-toggle{
+  display:inline-flex!important;align-items:center;gap:7px;width:auto!important;
+  padding:2px 0!important;border:0!important;background:transparent!important;
+  color:var(--muted)!important;font-size:11px!important;font-weight:650;
+  white-space:normal!important;text-align:left;cursor:pointer;
+}
+.mutual-avatar-stack{display:inline-flex;align-items:center;padding-left:2px}
+.mutual-avatar-stack .avatar{
+  width:20px!important;height:20px!important;min-width:20px!important;
+  margin-left:-4px;border:2px solid var(--surface);box-sizing:content-box;
+}
+.mutual-avatar-stack .avatar:first-child{margin-left:0}
+.mutual-friends-list{
+  display:flex;flex-wrap:wrap;gap:7px;margin-top:8px;padding:9px;
+  border:1px solid var(--line);border-radius:10px;background:var(--surface-2);
+}
+.mutual-friend-person{
+  display:inline-flex!important;align-items:center;gap:6px;width:auto!important;
+  padding:4px 7px!important;border:1px solid var(--line)!important;
+  border-radius:999px!important;background:var(--surface)!important;
+  color:var(--text)!important;font-size:11px!important;white-space:nowrap;
+}
+.mutual-friend-person .avatar{width:22px!important;height:22px!important;min-width:22px!important}
+.no-mutual-friends{display:block;margin-top:5px;color:var(--muted);font-size:11px}
+.friend-status{
+  display:inline-flex;align-items:center;justify-content:center;flex:1 1 110px;
+  min-height:34px;padding:7px 9px;border:1px solid var(--line);border-radius:9px;
+  background:var(--surface-2);color:var(--text);font-size:12px;font-weight:750;text-align:center;
+}
+@media(max-width:480px){
+  #searchResults .person-row,#friendSuggestions .person-row{grid-template-columns:40px minmax(0,1fr)!important;gap:8px!important}
+  #searchResults .person-row>.profile-open:first-child,#friendSuggestions .person-row>.profile-open:first-child,
+  #searchResults .person-row>.profile-open:first-child .avatar,#friendSuggestions .person-row>.profile-open:first-child .avatar{
+    width:40px!important;height:40px!important;min-width:40px!important;
+  }
+  #searchResults .person-actions,#friendSuggestions .person-actions{gap:6px!important}
+}
