@@ -1180,12 +1180,14 @@ function toggleChatHeaderMenu(){
   menu.classList.toggle("hidden",!open);
   toggle.setAttribute("aria-expanded",String(open));
 }
+let chatMenuLastTouchAt=0;
 const chatMenuButton=$("#chatMenuToggle");
 if(chatMenuButton){
-  /* Android/Phoenix touch: handle a real finger tap directly, not only a synthesized click. */
+  /* Handle Android touch directly and ignore the synthetic click that follows it. */
   chatMenuButton.addEventListener("touchend",e=>{
     e.preventDefault();
     e.stopPropagation();
+    chatMenuLastTouchAt=Date.now();
     toggleChatHeaderMenu();
   },{passive:false});
 }
@@ -1193,7 +1195,13 @@ document.addEventListener("click",e=>{
   const target=e.target instanceof Element?e.target:null;
   if(!target)return;
   const toggle=target.closest("#chatMenuToggle");
-  if(toggle){e.preventDefault();e.stopPropagation();toggleChatHeaderMenu();return;}
+  if(toggle){
+    e.preventDefault();
+    e.stopPropagation();
+    if(Date.now()-chatMenuLastTouchAt<800)return;
+    toggleChatHeaderMenu();
+    return;
+  }
   if(!target.closest(".chat-header-menu-wrap"))closeChatHeaderMenu();
 },true);
 $("#selectChatMessages").onclick=()=>{closeChatHeaderMenu();selectionMode=true;selectedMessageIds.clear();renderMessageSelectionState();};
