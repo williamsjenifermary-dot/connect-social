@@ -286,3 +286,131 @@
     }
   });
 })();
+
+
+/* Find Friends redesign: profile cards, filters, mutual friends and relationship states. */
+(()=>{
+  const suggestions=document.getElementById("friendSuggestions");
+  const results=document.getElementById("searchResults");
+  const search=document.getElementById("userSearch");
+  if(!suggestions||!results||!search)return;
+
+  const state={people:[],filter:"suggested",searchStop:null};
+  const clean=value=>String(value||"").trim().toLowerCase();
+  const locationOf=p=>clean(p.city||p.location||p.hometown||p.country);
+  const escapeText=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
+
+  function card(p){
+    const display=p.displayName||p.username||"Connect member";
+    let friendAction=p.isFriend
+      ? '<button type="button" class="secondary" disabled>✓ Friends</button>'
+      : p.incomingId
+        ? '<button type="button" class="primary" data-profile-accept="'+escapeText(p.incomingId)+'">Accept request</button>'
+        : p.outgoing
+          ? '<button type="button" class="secondary" disabled>Request Sent</button>'
+          : '<button type="button" class="primary" data-action="request" data-uid="'+escapeText(p.uid)+'">+ Add Friend</button>';
+    return '<article class="find-friend-card">'+
+      '<div class="find-friend-card-top">'+
+        '<button type="button" class="find-friend-avatar profile-open" data-profile-uid="'+escapeText(p.uid)+'">'+avatar(p.photoURL,display,p.gender)+'</button>'+
+        '<button type="button" class="find-friend-name profile-open" data-profile-uid="'+escapeText(p.uid)+'"><strong>'+verifiedName(p.uid,display,p.verified===true)+'</strong><span>@'+escapeText(p.username||"member")+'</span></button>'+
+        '<span class="find-friend-presence '+(p.online?'is-online':'')+'">'+(p.online?'● Online':'○ Offline')+'</span>'+
+      '</div>'+
+      '<p class="find-friend-bio">'+escapeText(p.bio||"New to Connect Social")+'</p>'+
+      '<div class="find-friend-mutual"><span aria-hidden="true">♧</span> '+p.mutualCount+' mutual '+(p.mutualCount===1?'friend':'friends')+'</div>'+
+      '<div class="find-friend-actions">'+
+        '<button type="button" class="secondary find-follow-btn" data-follow-uid="'+escapeText(p.uid)+'">'+(p.isFollowing?'Following':'Follow')+'</button>'+
+        friendAction+
+      '</div></article>';
+  }
+
+  function renderSuggestions(){
+    let list=state.people.filter(p=>!p.isFriend);
+    if(state.filter==="nearby"){
+      const myLocation=locationOf(profile||{});
+      if(!myLocation){
+        suggestions.innerHTML='<div class="find-friends-empty"><strong>Nearby suggestions</strong><p>Add your city or location to your profile to see people nearby. Your exact device location is not used.</p></div>';
+        return;
+      }
+      list=list.filter(p=>locationOf(p)===myLocation);
+    }
+    if(state.filter==="popular")list.sort((a,b)=>(b.followerCount||0)-(a.followerCount||0));
+    suggestions.innerHTML=list.slice(0,12).map(card).join("")||'<p class="muted find-friends-empty">No suggestions in this category yet.</p>';
+  }
+
+  async function loadPeople(){
+    suggestions.innerHTML='<p class="muted">Finding people to connect with…</p>';
+    try{
+      const [usersSnap,myFriends,myFollowing,outgoingSnap,incomingSnap]=await Promise.all([
+        db.collection("users").orderBy("usernameLower").limit(40).get(),
+        db.collection("users").doc(me.uid).collection("friends").get(),
+        db.collection("users").doc(me.uid).collection("following").get(),
+        db.collection("friendRequests").where("from","==",me.uid).get(),
+        db.collection("friendRequests").where("to","==",me.uid).get()
+      ]);
+      const friendIds=new Set(myFriends.docs.map(d=>d.id));
+      const followingIds=new Set(myFollowing.docs.map(d=>d.id));
+      const outgoingIds=new Set(outgoingSnap.docs.filter(d=>d.data().status==="pending").map(d=>d.data().to));
+      const incomingById=new Map(incomingSnap.docs.filter(d=>d.data().status==="pending").map(d=>[d.data().from,d.id]));
+      const candidates=usersSnap.docs.filter(d=>d.id!==me.uid).slice(0,12);
+      state.people=await Promise.all(candidates.map(async d=>{
+        const p={...d.data(),uid:d.id};
+        const [theirFriends,theirFollowers]=await Promise.all([
+          db.collection("users").doc(d.id).collection("friends").get(),
+          db.collection("users").doc(d.id).collection("followers").get()
+        ]);
+        const theirFriendIds=new Set(theirFriends.docs.map(x=>x.id));
+        let mutualCount=0;friendIds.forEach(id=>{if(theirFriendIds.has(id))mutualCount++;});
+        return {...p,isFriend:friendIds.has(d.id),isFollowing:followingIds.has(d.id),outgoing:outgoingIds.has(d.id),incomingId:incomingById.get(d.id)||"",mutualCount,followerCount:theirFollowers.size};
+      }));
+      renderSuggestions();
+    }catch(error){
+      suggestions.innerHTML='<p class="muted">Could not load suggestions: '+escapeText(error.message)+'</p>';
+    }
+  }
+
+  // Replace the existing loader so login and pull-to-refresh use the redesigned cards.
+  loadFriendSuggestions=loadPeople;
+
+  document.querySelectorAll("[data-friend-filter]").forEach(button=>{
+    button.addEventListener("click",()=>{
+      state.filter=button.dataset.friendFilter;
+      document.querySelectorAll("[data-friend-filter]").forEach(item=>{
+        const active=item===button;item.classList.toggle("active",active);item.setAttribute("aria-selected",String(active));
+      });
+      renderSuggestions();
+    });
+  });
+
+  search.oninput=()=>{
+    const q=clean(search.value);
+    if(state.searchStop){state.searchStop();state.searchStop=null;}
+    if(q.length<2){results.innerHTML="";return;}
+    state.searchStop=db.collection("users").orderBy("usernameLower").startAt(q).endAt(q+"\\uf8ff").limit(15).onSnapshot(async snap=>{
+      try{
+        const [friends,following,outgoing,incoming]=await Promise.all([
+          db.collection("users").doc(me.uid).collection("friends").get(),
+          db.collection("users").doc(me.uid).collection("following").get(),
+          db.collection("friendRequests").where("from","==",me.uid).get(),
+          db.collection("friendRequests").where("to","==",me.uid).get()
+        ]);
+        const friendIds=new Set(friends.docs.map(d=>d.id)),followingIds=new Set(following.docs.map(d=>d.id));
+        const outgoingIds=new Set(outgoing.docs.filter(d=>d.data().status==="pending").map(d=>d.data().to));
+        const incomingIds=new Map(incoming.docs.filter(d=>d.data().status==="pending").map(d=>[d.data().from,d.id]));
+        const people=snap.docs.filter(d=>d.id!==me.uid).map(d=>({...d.data(),uid:d.id,isFriend:friendIds.has(d.id),isFollowing:followingIds.has(d.id),outgoing:outgoingIds.has(d.id),incomingId:incomingIds.get(d.id)||"",mutualCount:0}));
+        results.innerHTML=people.map(card).join("")||'<p class="muted find-friends-empty">No matching people found.</p>';
+        await refreshFollowButtons(results);
+      }catch(error){results.innerHTML='<p class="muted">Search could not be completed: '+escapeText(error.message)+'</p>';}
+    },error=>{results.innerHTML='<p class="muted">Search is unavailable: '+escapeText(error.message)+'</p>';});
+  };
+
+  // Keep follow state consistent after the existing follow handler changes it.
+  document.addEventListener("click",event=>{
+    const follow=event.target.closest("[data-follow-uid]");
+    if(!follow)return;
+    window.setTimeout(()=>{
+      const uid=follow.dataset.followUid;
+      const isFollowing=follow.textContent.trim().toLowerCase()==="following";
+      state.people=state.people.map(p=>p.uid===uid?{...p,isFollowing}:p);
+    },0);
+  });
+})();
