@@ -99,14 +99,23 @@
 
     <div id="chatConversationView" class="chat-box hidden">
       <div class="chat-head">
-  <button type="button" id="backToChatFriends" class="chat-back-button" aria-label="Back to conversations">‹</button>
-  <span id="chatAvatar"></span>
-  <div>
-    <b id="chatName">Choose a friend</b>
-    <span id="chatStatus"></span>
-    <span id="typingIndicator" class="typing-indicator hidden" aria-live="polite">Typing…</span>
-  </div>
+        <div class="chat-head-identity">
+          <button type="button" id="backToChatFriends" class="chat-back-button" aria-label="Back to conversations">‹</button>
+          <span id="chatAvatar"></span>
+          <div class="chat-head-name">
+            <b id="chatName">Choose a friend</b>
+            <span id="chatStatus"></span>
+            <span id="typingIndicator" class="typing-indicator hidden" aria-live="polite">Typing…</span>
+          </div>
         </div>
+        <div class="chat-header-menu-wrap">
+          <button type="button" id="chatMenuToggle" class="chat-header-menu-btn" aria-label="Chat options" aria-expanded="false" title="Chat options">⋯</button>
+          <div id="chatHeaderMenu" class="chat-header-menu hidden">
+            <button type="button" id="deleteChatForMe">Delete for me</button>
+            <button type="button" id="deleteChatForEveryone">Delete for everyone</button>
+          </div>
+        </div>
+      </div>
       <div id="messages" class="messages"></div>
       <form id="messageForm" class="message-form">
         <button class="message-attach-btn" id="messageAttachBtn" type="button" aria-label="Attachment options" title="Attachment options">＋</button>
