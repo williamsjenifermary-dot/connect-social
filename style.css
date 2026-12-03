@@ -3492,3 +3492,73 @@ body.dark .app:has(#authView:not(.hidden)) .auth-card{
   align-self:flex-start!important;
   text-align:left!important;
 }
+
+
+/* Final Find Friends fix: the identity wrapper is one grid column.
+   Keep avatar, display name and username together on the left. */
+#friendSuggestions .person-row{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) 148px!important;
+  align-items:center!important;
+  justify-content:initial!important;
+  gap:10px!important;
+}
+#friendSuggestions .person-identity{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  justify-self:start!important;
+  gap:9px!important;
+  width:auto!important;
+  min-width:0!important;
+  margin:0!important;
+}
+#friendSuggestions .person-identity>.person-avatar-link{
+  display:block!important;
+  flex:0 0 42px!important;
+  width:42px!important;
+  height:42px!important;
+  margin:0!important;
+}
+#friendSuggestions .person-identity>.person-info{
+  display:flex!important;
+  flex:1 1 auto!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  justify-content:center!important;
+  width:auto!important;
+  max-width:100%!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:0!important;
+  text-align:left!important;
+}
+#friendSuggestions .person-info .person-name-link,
+#friendSuggestions .person-info small{
+  align-self:flex-start!important;
+  margin:0!important;
+  text-align:left!important;
+}
+#friendSuggestions .person-actions{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  justify-self:end!important;
+  width:148px!important;
+  min-width:0!important;
+  margin:0!important;
+}
+@media(max-width:480px){
+  #friendSuggestions .person-row{
+    grid-template-columns:minmax(0,1fr) 126px!important;
+    gap:7px!important;
+  }
+  #friendSuggestions .person-identity>.person-avatar-link{
+    flex-basis:36px!important;
+    width:36px!important;
+    height:36px!important;
+  }
+  #friendSuggestions .person-actions{
+    width:126px!important;
+  }
+}
