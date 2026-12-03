@@ -354,6 +354,77 @@ function watchPosts(){
     });
 }
 
+let stopMyProfilePosts=null, myProfilePostStops=[];
+function watchMyProfilePosts(){
+  if(stopMyProfilePosts)stopMyProfilePosts();
+  myProfilePostStops.forEach(stop=>stop());
+  myProfilePostStops=[];
+  const root=$("#myProfilePosts");
+  if(!root||!me)return;
+  root.innerHTML='<p class="muted">Loading your posts…</p>';
+  stopMyProfilePosts=db.collection("posts").where("uid","==",me.uid).onSnapshot(snapshot=>{
+    const docs=snapshot.docs.slice().sort((a,b)=>{
+      const at=a.data().createdAt?.toMillis?.()||0;
+      const bt=b.data().createdAt?.toMillis?.()||0;
+      return bt-at;
+    });
+    root.innerHTML=docs.map(d=>{
+      const p=d.data();
+      const date=p.createdAt?.toDate?.();
+      const dateLabel=date?date.toLocaleString():"";
+      return `<article id="post-${d.id}" class="post card">
+        <div class="post-head">
+          <button type="button" class="profile-open" data-profile-uid="${esc(me.uid)}" aria-label="View your profile">${avatar(profile.photoURL,profile.displayName||profile.username,profile.gender)}</button>
+          <div><button type="button" class="profile-open" data-profile-uid="${esc(me.uid)}"><b>${verifiedName(me.uid,profile.displayName||profile.username,profile.verified===true)}</b></button><small>@${esc(profile.username||"")}${dateLabel?" · "+esc(dateLabel):""}</small></div>
+        </div>
+        <p>${esc(p.text||"")}</p>
+        ${p.imageData?'<img class="post-image" src="data:image/jpeg;base64,'+esc(p.imageData)+'" alt="Post photo" loading="lazy">':''}
+        <div class="post-actions">
+          <button type="button" data-action="reaction-picker" data-id="${d.id}">😊 React</button>
+          <div class="reaction-picker hidden" id="reaction-picker-${d.id}">
+            <button type="button" data-action="react" data-reaction="👍" data-id="${d.id}">👍</button>
+            <button type="button" data-action="react" data-reaction="❤️" data-id="${d.id}">❤️</button>
+            <button type="button" data-action="react" data-reaction="🤗" data-id="${d.id}">🤗</button>
+            <button type="button" data-action="react" data-reaction="😂" data-id="${d.id}">😂</button>
+            <button type="button" data-action="react" data-reaction="😮" data-id="${d.id}">😮</button>
+            <button type="button" data-action="react" data-reaction="😢" data-id="${d.id}">😢</button>
+            <button type="button" data-action="react" data-reaction="😡" data-id="${d.id}">😡</button>
+          </div>
+          <div class="reaction-counts" id="reaction-counts-${d.id}"></div>
+          <button type="button" data-action="comment" data-id="${d.id}">💬 Comment</button>
+          <button type="button" data-action="delete" data-id="${d.id}">🗑 Delete</button>
+        </div>
+        <div id="comments-${d.id}" class="comments"><p class="muted">Loading comments…</p></div>
+        <form class="comment-form" data-post="${d.id}">
+          <input name="comment" maxlength="300" placeholder="Write a comment…" required>
+          <button class="secondary" type="submit">Send</button>
+        </form>
+      </article>`;
+    }).join("")||'<p class="muted">You have not shared any posts yet.</p>';
+    myProfilePostStops.forEach(stop=>stop());
+    myProfilePostStops=[];
+    docs.forEach(d=>{
+      const commentsStop=d.ref.collection("comments").orderBy("createdAt","asc").onSnapshot(cs=>{
+        const box=$("#myProfilePosts #comments-"+d.id);
+        if(!box)return;
+        box.innerHTML=cs.docs.map(commentDoc=>{
+          const x=commentDoc.data();
+          return '<div class="comment">'+
+            '<button type="button" class="profile-open" data-profile-uid="'+esc(x.uid)+'" aria-label="View commenter profile">'+avatar(x.photoURL,x.displayName,x.gender)+'</button>'+
+            '<div class="comment-bubble"><button type="button" class="profile-open" data-profile-uid="'+esc(x.uid)+'"><b>'+verifiedName(x.uid,x.displayName||x.username||"Member",x.verified===true)+'</b></button><div>'+esc(x.text||"")+'</div></div></div>';
+        }).join("")||'<p class="muted">No comments yet.</p>';
+      },err=>{const box=$("#myProfilePosts #comments-"+d.id);if(box)box.innerHTML='<p class="muted">Could not load comments: '+esc(err.message)+'</p>';});
+      myProfilePostStops.push(commentsStop);
+      const reactionsStop=d.ref.collection("reactions").onSnapshot(rs=>{
+        const counts={};rs.docs.forEach(r=>{const emoji=r.data().emoji;if(emoji)counts[emoji]=(counts[emoji]||0)+1;});
+        const box=$("#myProfilePosts #reaction-counts-"+d.id);
+        if(box)box.innerHTML=Object.entries(counts).map(([emoji,count])=>'<button type="button" data-emoji="'+esc(emoji)+'" aria-label="View '+esc(emoji)+' reactions">'+emoji+' '+count+'</button>').join("");
+      },err=>console.warn("Profile post reactions unavailable:",err));
+      myProfilePostStops.push(reactionsStop);
+    });
+  },err=>{root.innerHTML='<p class="muted">Could not load your posts: '+esc(err.message)+'</p>';});
+}
+
 let stopStories=null
 
 function watchStories(){
@@ -597,13 +668,13 @@ async function runSocialPostAction(action){
   }catch(err){alert("Could not complete this action: "+err.message);}
 }
 document.addEventListener("click",e=>{
-  const comment=e.target.closest('#posts [data-action="comment"]');
+  const comment=e.target.closest('#posts [data-action="comment"], #myProfilePosts [data-action="comment"]');
   if(comment){e.preventDefault();openSocialPost(comment.dataset.id);return;}
-  const counts=e.target.closest("#posts .reaction-counts button");
+  const counts=e.target.closest("#posts .reaction-counts button, #myProfilePosts .reaction-counts button");
   if(counts){const post=counts.closest(".post");if(post)showSocialReactionList(post.id.replace("post-",""),counts.dataset.emoji||"all");}
 });
 
-$("#posts").onclick=async e=>{
+const handlePostAction=async e=>{
   const b=e.target.closest("button[data-action]");
   if(!b)return;
   const id=b.dataset.id;
@@ -671,8 +742,9 @@ $("#posts").onclick=async e=>{
     input.scrollIntoView({behavior:"smooth",block:"center"});
   }
 };
-
-$("#posts").onsubmit=async e=>{if(!e.target.matches(".comment-form"))return;e.preventDefault();const id=e.target.dataset.post,text=e.target.comment.value.trim();if(!text)return;const postRef=db.collection("posts").doc(id);await postRef.collection("comments").add({
+$("#posts").onclick=handlePostAction;
+$("#myProfilePosts").onclick=handlePostAction;
+const handlePostComment=async e=>{if(!e.target.matches(".comment-form"))return;e.preventDefault();const id=e.target.dataset.post,text=e.target.comment.value.trim();if(!text)return;const postRef=db.collection("posts").doc(id);await postRef.collection("comments").add({
   uid:me.uid,
   displayName:profile.displayName,
   username:profile.username,
@@ -681,6 +753,8 @@ $("#posts").onsubmit=async e=>{if(!e.target.matches(".comment-form"))return;e.pr
   createdAt:serverTime()
 });
 const postSnap=await postRef.get(),postData=postSnap.data();if(postData&&postData.uid!==me.uid)await notify(postData.uid,"comment",profile.displayName+" commented on your post.",profile.displayName,{text:postData.text||"",hasPhoto:!!postData.imageData},{postId:id});e.target.reset();};
+$("#posts").onsubmit=handlePostComment;
+$("#myProfilePosts").onsubmit=handlePostComment;
  async function loadComments(){/* Comments are loaded lazily when a post is opened; comment submissions are stored in Firestore. */}
 async function refreshFollowButtons(root=document){await Promise.all([...root.querySelectorAll("[data-follow-uid]")].map(async b=>{if(b.dataset.followUid===me.uid){b.remove();return;}try{const s=await db.collection("users").doc(me.uid).collection("following").doc(b.dataset.followUid).get();b.textContent=s.exists?"Following":"Follow";b.classList.toggle("primary",s.exists);}catch(e){console.warn("Follow status unavailable:",e);}}));}
 async function loadOwnFollowStats(){try{const [friends,followers,following]=await Promise.all([db.collection("users").doc(me.uid).collection("friends").get(),db.collection("users").doc(me.uid).collection("followers").get(),db.collection("users").doc(me.uid).collection("following").get()]);const el=$("#myFollowStats");if(el)el.innerHTML="<b>"+followers.size+"</b> Followers <span>·</span> <b>"+following.size+"</b> Following";const own=$("#myOwnProfileStats");if(own)own.innerHTML="<span><b>"+friends.size+"</b> Friends</span><span><b>"+followers.size+"</b> Followers</span><span><b>"+following.size+"</b> Following</span>";}catch(e){console.warn("Could not load follow counts:",e);}}
@@ -1319,7 +1393,7 @@ function isUserOnline(p){
   else lastSeenMs=Date.parse(p.lastSeen);
   return Number.isFinite(lastSeenMs)&&Date.now()-lastSeenMs<120000;
 }
-auth.onAuthStateChanged(async u=>{me=u;const headerActions=$("#headerAccountActions");if(headerActions)headerActions.classList.add("hidden");if(stopAccountStatus){stopAccountStatus();stopAccountStatus=null;}if(!u){show($("#authView"),true);show($("#homeView"),false);[stopPosts,stopMessages,stopRequests,stopFriends,stopNotifications,stopSearch].forEach(f=>f&&f());if(watchFriends.presenceStops)watchFriends.presenceStops.forEach(unsub=>unsub());watchFriends.presenceStops=[];if(window.connectStopNotifications)window.connectStopNotifications();return;}try{let suspensionHandled=false,suspensionReason="";const handleSuspension=()=>{if(suspensionHandled)return;suspensionHandled=true;alert("This Connect Social account is suspended. Reason: "+(suspensionReason||"Community rules review")+". Contact the app administrator if you believe this is a mistake.");auth.signOut();};stopAccountStatus=db.collection("users").doc(u.uid).onSnapshot(s=>{if(s.exists&&s.data().suspended===true){suspensionReason=s.data().suspensionReason||"";handleSuspension();}});const accountSnap=await db.collection("users").doc(u.uid).get();if(accountSnap.exists&&accountSnap.data().suspended===true){suspensionReason=accountSnap.data().suspensionReason||"";handleSuspension();return;}await loadProfile();show($("#authView"),false);show($("#homeView"),true);if(headerActions)headerActions.classList.remove("hidden");setPage("feed");watchPosts();watchStories();watchRequests();watchFriends();if(window.connectWatchNotifications)window.connectWatchNotifications();else watchNotifications();loadFriendSuggestions();loadOwnFollowStats();await presence(true);
+auth.onAuthStateChanged(async u=>{me=u;const headerActions=$("#headerAccountActions");if(headerActions)headerActions.classList.add("hidden");if(stopAccountStatus){stopAccountStatus();stopAccountStatus=null;}if(!u){show($("#authView"),true);show($("#homeView"),false);[stopPosts,stopMessages,stopRequests,stopFriends,stopNotifications,stopSearch].forEach(f=>f&&f());if(watchFriends.presenceStops)watchFriends.presenceStops.forEach(unsub=>unsub());watchFriends.presenceStops=[];if(window.connectStopNotifications)window.connectStopNotifications();return;}try{let suspensionHandled=false,suspensionReason="";const handleSuspension=()=>{if(suspensionHandled)return;suspensionHandled=true;alert("This Connect Social account is suspended. Reason: "+(suspensionReason||"Community rules review")+". Contact the app administrator if you believe this is a mistake.");auth.signOut();};stopAccountStatus=db.collection("users").doc(u.uid).onSnapshot(s=>{if(s.exists&&s.data().suspended===true){suspensionReason=s.data().suspensionReason||"";handleSuspension();}});const accountSnap=await db.collection("users").doc(u.uid).get();if(accountSnap.exists&&accountSnap.data().suspended===true){suspensionReason=accountSnap.data().suspensionReason||"";handleSuspension();return;}await loadProfile();show($("#authView"),false);show($("#homeView"),true);if(headerActions)headerActions.classList.remove("hidden");setPage("feed");watchPosts();watchMyProfilePosts();watchStories();watchRequests();watchFriends();if(window.connectWatchNotifications)window.connectWatchNotifications();else watchNotifications();loadFriendSuggestions();loadOwnFollowStats();await presence(true);
 if(window.presenceTimer)clearInterval(window.presenceTimer);
 window.presenceTimer=setInterval(()=>presence(true),30000);
 window.addEventListener("beforeunload",()=>presence(false));
