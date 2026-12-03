@@ -582,3 +582,31 @@ body.dark .chat-context-menu button{color:#f4f6fa}body.dark .chat-context-menu b
 .chat-box .bubble .message-actions button[data-message-action="everyone"]{color:#dc3545!important}
 .chat-box .deleted-message-label{font-style:italic;opacity:.75}
 .chat-box #messages .message-row{ -webkit-user-select:none; user-select:none; }
+
+
+/* Chat photo sharing and full-screen photo viewer */
+.chat-box .chat-photo-thumb{
+  display:block;width:min(100%,420px);max-width:100%;max-height:420px;object-fit:cover;
+  border-radius:11px;margin:0 0 7px;cursor:zoom-in;background:var(--chat-bg);
+}
+.chat-box .bubble:has(.chat-photo-thumb){width:min(88%,440px);max-width:88%;padding:8px}
+.chat-box .chat-photo-thumb:active{opacity:.92}
+.chat-photo-preview{display:flex;align-items:center;gap:12px;padding:9px 12px;margin:0 0 8px;border:1px solid var(--chat-line);border-radius:13px;background:var(--chat-panel)}
+.chat-photo-preview img{width:76px;height:76px;object-fit:cover;border-radius:9px}
+.chat-photo-preview-info{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:1;color:var(--chat-text);font-size:12px}
+.chat-photo-preview-info button{width:34px!important;height:34px!important;border-radius:50%;background:var(--chat-bg)!important;color:var(--chat-text)!important;font-size:22px!important}
+.chat-photo-viewer{position:fixed;inset:0;z-index:30000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.97);padding:64px 12px 24px}
+.chat-photo-viewer.hidden{display:none!important}
+.chat-photo-viewer-toolbar{position:absolute;top:0;left:0;right:0;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;color:#fff}
+.chat-photo-viewer-toolbar button,.chat-photo-viewer-nav{width:42px;height:42px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:27px;display:grid;place-items:center}
+.chat-photo-viewer-toolbar span{font-size:13px;color:#fff}
+#chatPhotoViewerImage{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;touch-action:pan-y pinch-zoom}
+.chat-photo-viewer-nav{position:absolute;top:50%;transform:translateY(-50%);font-size:34px}
+.chat-photo-viewer-nav:disabled{opacity:.25}
+.chat-photo-viewer-nav.prev{left:12px}.chat-photo-viewer-nav.next{right:12px}
+@media(max-width:600px){
+  .chat-box .chat-photo-thumb{width:100%;max-height:360px;object-fit:cover}
+  .chat-box .bubble:has(.chat-photo-thumb){width:min(92%,440px);max-width:92%}
+  .chat-photo-viewer{padding:58px 4px 16px}
+  .chat-photo-viewer-nav{width:34px;height:42px;background:rgba(255,255,255,.08)}
+}
