@@ -3697,3 +3697,34 @@ body.dark .app:has(#authView:not(.hidden)) .auth-card{
 }
 #chatFriendsView .chat-active-dot.is-online{background:#31a24c!important}
 #chatFriendsView .chat-active-dot.is-offline{background:#b8ddc5!important}
+
+
+/* Keep the same Facebook-style active dot beside the avatar in an open chat. */
+#chatAvatar .chat-header-avatar-wrap{
+  width:44px!important;
+  height:44px!important;
+  flex-basis:44px!important;
+}
+#chatAvatar .chat-header-avatar-wrap>.avatar{
+  width:44px!important;
+  height:44px!important;
+  min-width:44px!important;
+  flex-basis:44px!important;
+}
+#chatAvatar .chat-active-dot{
+  position:absolute!important;
+  right:-1px!important;
+  bottom:4px!important;
+  z-index:3!important;
+  display:block!important;
+  width:13px!important;
+  height:13px!important;
+  min-width:13px!important;
+  border:2px solid var(--surface)!important;
+  border-radius:50%!important;
+  box-sizing:border-box!important;
+  pointer-events:none!important;
+}
+#chatAvatar .chat-active-dot.is-online{background:#31a24c!important}
+#chatAvatar .chat-active-dot.is-offline{background:#b8ddc5!important}
+#chatStatus:empty{display:none!important}
