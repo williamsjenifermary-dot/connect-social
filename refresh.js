@@ -165,13 +165,13 @@
         db.collection("users").doc(uid).collection("following").get(),
         isMe ? Promise.resolve({exists:false}) : db.collection("users").doc(me.uid).collection("following").doc(uid).get(),
         isMe ? Promise.resolve({exists:false}) : db.collection("users").doc(me.uid).collection("friends").doc(uid).get(),
-        isMe ? Promise.resolve({empty:true}) : db.collection("friendRequests").where("from","==",me.uid).where("to","==",uid).where("status","==","pending").limit(1).get(),
-        isMe ? Promise.resolve({empty:true}) : db.collection("friendRequests").where("from","==",uid).where("to","==",me.uid).where("status","==","pending").limit(1).get()
+        isMe ? Promise.resolve({empty:true}) : db.collection("friendRequests").where("from","==",me.uid).where("to","==",uid).get(),
+        isMe ? Promise.resolve({empty:true}) : db.collection("friendRequests").where("from","==",uid).where("to","==",me.uid).get()
       ]);
       const isFriend = !!myFriendSnap.exists;
       const isFollowing = !!myFollowSnap.exists;
-      const outgoing = !outgoingSnap.empty;
-      const incoming = !incomingSnap.empty;
+      const outgoing = outgoingSnap.docs.some(doc => doc.data().status === "pending");
+      const incoming = incomingSnap.docs.find(doc => doc.data().status === "pending");
       let relationshipButtons = "";
       if (!isMe) {
         relationshipButtons = `
@@ -180,7 +180,7 @@
             ${isFriend
               ? '<button type="button" class="secondary" disabled aria-label="You are friends">✓ Friends</button><div class="profile-more-wrap"><button type="button" class="secondary" data-profile-more aria-expanded="false">••• More</button><div class="profile-more-menu hidden"><button type="button" class="profile-unfriend-action" data-profile-unfriend="${esc(uid)}">Unfriend</button></div></div>'
               : incoming
-                ? '<button type="button" class="primary" data-profile-accept="${esc(incomingSnap.docs[0].id)}">Accept request</button>'
+                ? '<button type="button" class="primary" data-profile-accept="${esc(incoming.id)}">Accept request</button>'
                 : '<button type="button" class="secondary" data-profile-add-friend="${esc(uid)}" ${outgoing ? "disabled" : ""}>${outgoing ? "Request Sent" : "+ Add Friend"}</button>'}
           </div>`;
       }
@@ -250,8 +250,8 @@
       add.disabled = true;
       try {
         const existing = await firebase.firestore().collection("friendRequests")
-          .where("from","==",me.uid).where("to","==",uid).where("status","==","pending").limit(1).get();
-        if (!existing.empty) { add.textContent = "Request Sent"; return; }
+          .where("from","==",me.uid).where("to","==",uid).get();
+        if (existing.docs.some(doc => doc.data().status === "pending")) { add.textContent = "Request Sent"; return; }
         await firebase.firestore().collection("friendRequests").add({
           from: me.uid, to: uid, fromName: profile.displayName,
           createdAt: serverTime(), status: "pending"
