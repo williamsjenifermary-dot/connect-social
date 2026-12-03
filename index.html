@@ -389,6 +389,12 @@
   </div>
 </section></div><nav class="mobile-bottom-nav" aria-label="Main navigation"><button class="active" data-page="feed"><span>🏡</span><small>Home</small></button><button data-page="search"><span>🔍</span><small>Find</small></button><button data-page="friends"><span>👥</span><small>Friends</small></button><button data-page="chats"><span>💬</span><small>Message</small></button><button type="button" id="mobileMoreBtn" aria-expanded="false"><span>•••</span><small>More</small></button></nav><div id="mobileMoreMenu" class="mobile-more-menu hidden"><button data-page="notifications">🔔 Notifications</button><button data-page="reports">⚑ Report Center</button><button data-page="support">? Live Support</button><button id="mobileAdminNav" class="hidden" data-page="admin">🛡️ Admin</button><button data-page="profile">👤 My Profile</button><button data-page="premium">💎 Premium Verification</button><button id="mobileLogoutBtn" type="button">↪ Log out</button></div></section>
 </main></div>
+<div id="chatPhotoViewer" class="chat-photo-viewer hidden" role="dialog" aria-modal="true" aria-label="Photo viewer">
+  <div class="chat-photo-viewer-toolbar"><button type="button" id="chatPhotoViewerClose" aria-label="Close photo">×</button><span id="chatPhotoViewerCount"></span><button type="button" id="chatPhotoViewerDownload" aria-label="Download photo">↓</button></div>
+  <button type="button" id="chatPhotoViewerPrev" class="chat-photo-viewer-nav prev" aria-label="Previous photo">‹</button>
+  <img id="chatPhotoViewerImage" alt="Full-size shared photo">
+  <button type="button" id="chatPhotoViewerNext" class="chat-photo-viewer-nav next" aria-label="Next photo">›</button>
+</div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -399,10 +405,5 @@ firebase.initializeApp(firebaseConfig);
 </script><script src="app.js?v=chat-photo-sharing-viewer-20261204"></script><script src="notification-center.js?v=notification-selection-navigation-20261201"></script>
 <script src="profile-settings.js?v=android-compact-layout-20261129"></script>
 <script src="premium.js?v=premium-email-verification-gate-20261130"></script><script src="premium-subscription.js?v=automatic-premium-expiry-20261201"></script><script src="admin.js?v=manual-verification-audit-20261201"></script><script src="premium-admin.js?v=test-transaction-dashboard-20261201"></script><script src="premium-subscription-admin.js?v=premium-admin-panel-20261201"></script><script src="support-center.js?v=android-compact-layout-20261129"></script><script src="refresh.js?v=find-friends-design-20261203b"></script>
-<div id="chatPhotoViewer" class="chat-photo-viewer hidden" role="dialog" aria-modal="true" aria-label="Photo viewer">
-  <div class="chat-photo-viewer-toolbar"><button type="button" id="chatPhotoViewerClose" aria-label="Close photo">×</button><span id="chatPhotoViewerCount"></span><button type="button" id="chatPhotoViewerDownload" aria-label="Download photo">↓</button></div>
-  <button type="button" id="chatPhotoViewerPrev" class="chat-photo-viewer-nav prev" aria-label="Previous photo">‹</button>
-  <img id="chatPhotoViewerImage" alt="Full-size shared photo">
-  <button type="button" id="chatPhotoViewerNext" class="chat-photo-viewer-nav next" aria-label="Next photo">›</button>
-</div>
+
 </body></html>
