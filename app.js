@@ -1109,40 +1109,12 @@ $("#messageInput").addEventListener("blur",()=>{if(typingTimer)clearTimeout(typi
       const isVoiceSeen=m.readBy===activeFriend.uid;const receipt=mine?'<small class="message-receipt">'+(isVoiceSeen?'✓✓ Seen':'✓ Sent')+'</small>':'';const voiceReceipt=mine?'<small class="message-receipt voice-message-receipt '+(isVoiceSeen?'is-seen':'is-sent')+'"><span class="receipt-checks">'+(isVoiceSeen?'✓✓':'✓')+'</span><span>'+(isVoiceSeen?'Seen':'Sent')+'</span></small>':'';
       const voice=m.voiceNoteId?'<div class="voice-note-message '+(mine?'voice-note-sent':'voice-note-received')+'"><div class="voice-note-card"><button type="button" class="voice-play-btn" data-voice-play aria-label="Play voice note">▶</button><div class="voice-note-track"><div class="voice-wave"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="voice-note-progress"></div><div class="voice-note-times"><span class="voice-current-time">0:00</span><span class="voice-total-time">'+Number(m.voiceDurationSeconds||0)+' sec</span></div></div><div class="voice-note-footer">'+voiceReceipt+'</div></div><audio class="voice-note-player" preload="none" data-voice-id="'+esc(m.voiceNoteId)+'"></audio></div>':'';
       if(Array.isArray(m.deletedFor)&&m.deletedFor.includes(me.uid))return '';
-      return '<div class="bubble '+(mine?'mine':'')+'" data-message-id="'+esc(d.id)+'">'+(m.text?esc(m.text):'')+voice+(voice?'':receipt)+'<button type="button" class="message-more-btn" data-message-menu="'+esc(d.id)+'" aria-label="Message options" title="Message options">⋯</button><div class="message-actions"><button type="button" data-message-action="me" data-message-id="'+esc(d.id)+'">Delete for me</button>'+(mine?'<button type="button" data-message-action="everyone" data-message-id="'+esc(d.id)+'">Delete for everyone</button>':'')+'</div></div>';
+      return '<div class="bubble '+(mine?'mine':'')+'" data-message-id="'+esc(d.id)+'">'+(m.text?esc(m.text):'')+voice+(voice?'':receipt)+'</div>';
     }).join("");
     $("#messages").querySelectorAll("audio[data-voice-id]").forEach(loadVoiceAudio);
     $("#messages").scrollTop=$("#messages").scrollHeight;
   });
 }
-let messageHoldTimer=null;
-let heldMessageBubble=null;
-$("#messages").addEventListener("pointerdown",e=>{
-  const bubble=e.target.closest(".bubble[data-message-id]");
-  if(!bubble||e.target.closest("button"))return;
-  heldMessageBubble=bubble;
-  if(messageHoldTimer)clearTimeout(messageHoldTimer);
-  messageHoldTimer=setTimeout(()=>{
-    if(!heldMessageBubble)return;
-    $("#messages").querySelectorAll(".message-actions-open").forEach(node=>node.classList.remove("message-actions-open"));
-    heldMessageBubble.classList.add("message-actions-open");
-    if(navigator.vibrate)navigator.vibrate(25);
-  },550);
-});
-function cancelMessageHold(){
-  if(messageHoldTimer){clearTimeout(messageHoldTimer);messageHoldTimer=null;}
-  heldMessageBubble=null;
-}
-$("#messages").addEventListener("pointerup",cancelMessageHold);
-$("#messages").addEventListener("pointercancel",cancelMessageHold);
-$("#messages").addEventListener("pointerleave",cancelMessageHold);
-$("#messages").addEventListener("contextmenu",e=>{
-  const bubble=e.target.closest(".bubble[data-message-id]");
-  if(!bubble)return;
-  e.preventDefault();
-  $("#messages").querySelectorAll(".message-actions-open").forEach(node=>node.classList.remove("message-actions-open"));
-  bubble.classList.add("message-actions-open");
-});
 $("#messages").addEventListener("click",async e=>{
   const voicePlay=e.target.closest("[data-voice-play]");
   if(voicePlay){
@@ -1152,22 +1124,6 @@ $("#messages").addEventListener("click",async e=>{
     if(audio.paused){try{await audio.play();}catch(err){console.warn("Voice playback failed:",err);}}
     else audio.pause();
     return;
-  }
-  const menuButton=e.target.closest("[data-message-menu]");
-  if(menuButton){const bubble=menuButton.closest(".bubble");$("#messages").querySelectorAll(".message-actions-open").forEach(node=>node.classList.remove("message-actions-open"));bubble?.classList.add("message-actions-open");return;}
-  const action=e.target.closest("[data-message-action]");
-  if(!action||!activeFriend)return;
-  const messageId=action.dataset.messageId;
-  const mode=action.dataset.messageAction;
-  const ref=db.collection("chats").doc(chatId(me.uid,activeFriend.uid)).collection("messages").doc(messageId);
-  if(mode==="me"){
-    if(!confirm("Hide this message just for you?"))return;
-    try{await ref.update({deletedFor:firebase.firestore.FieldValue.arrayUnion(me.uid)});}
-    catch(err){alert("Could not hide message: "+err.message);}
-  }else{
-    if(!confirm("Delete this message for both people? This cannot be undone."))return;
-    try{await ref.delete();}
-    catch(err){alert("Could not delete message: "+err.message);}
   }
 });
 async function deleteActiveChat(mode){
@@ -1203,6 +1159,24 @@ async function deleteActiveChat(mode){
 }
 if($("#deleteChatForMe"))$("#deleteChatForMe").onclick=()=>deleteActiveChat("me");
 if($("#deleteChatForEveryone"))$("#deleteChatForEveryone").onclick=()=>deleteActiveChat("everyone");
+$("#chatMenuToggle").onclick=e=>{
+  e.stopPropagation();
+  const menu=$("#chatHeaderMenu");
+  const open=menu.classList.toggle("hidden")===false;
+  $("#chatMenuToggle").setAttribute("aria-expanded",String(open));
+};
+$("#chatHeaderMenu").onclick=e=>{
+  if(e.target.closest("button")){
+    $("#chatHeaderMenu").classList.add("hidden");
+    $("#chatMenuToggle").setAttribute("aria-expanded","false");
+  }
+};
+document.addEventListener("click",e=>{
+  if(!e.target.closest(".chat-header-menu-wrap")){
+    $("#chatHeaderMenu")?.classList.add("hidden");
+    $("#chatMenuToggle")?.setAttribute("aria-expanded","false");
+  }
+});
 $("#messageForm").onsubmit=async e=>{e.preventDefault();if(!activeFriend){alert("Choose a friend first.");return;}if(pendingVoiceBlob){await sendPendingVoiceNote();return;}const text=$("#messageInput").value.trim();if(!text)return;if(typingTimer)clearTimeout(typingTimer);await setMyTyping(false);const id=chatId(me.uid,activeFriend.uid);try{await db.collection("chats").doc(id).set({members:[me.uid,activeFriend.uid],updatedAt:serverTime()},{merge:true});await db.collection("chats").doc(id).collection("messages").add({uid:me.uid,displayName:profile.displayName,text,createdAt:serverTime()});await notify(activeFriend.uid,"message","New message from "+profile.displayName,profile.displayName);$("#messageForm").reset();}catch(err){alert("Message failed: "+err.message);}};
 function watchNotifications(){
   if(stopNotifications)stopNotifications();
