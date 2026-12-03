@@ -547,3 +547,38 @@ body.dark .chat-context-menu button{color:#f4f6fa}body.dark .chat-context-menu b
   touch-action: manipulation !important;
   -webkit-tap-highlight-color: transparent !important;
 }
+
+
+/* Long-press message action menu: reliable, finger-friendly portrait layout */
+.chat-box .bubble .message-actions{
+  display:none!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  gap:4px!important;
+  width:min(220px,72vw)!important;
+  margin-top:10px!important;
+  padding:6px!important;
+  border:1px solid var(--chat-line)!important;
+  border-radius:12px!important;
+  background:var(--chat-panel)!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.18)!important;
+}
+.chat-box .bubble.message-actions-open .message-actions{display:flex!important}
+.chat-box .bubble .message-actions button{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  width:100%!important;
+  min-height:38px!important;
+  padding:9px 11px!important;
+  border:0!important;
+  border-radius:8px!important;
+  background:transparent!important;
+  color:var(--chat-text)!important;
+  text-align:left!important;
+  font-size:13px!important;
+}
+.chat-box .bubble .message-actions button:active{background:var(--chat-bg)!important}
+.chat-box .bubble .message-actions button[data-message-action="everyone"]{color:#dc3545!important}
+.chat-box .deleted-message-label{font-style:italic;opacity:.75}
+.chat-box #messages .message-row{ -webkit-user-select:none; user-select:none; }
