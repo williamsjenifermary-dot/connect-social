@@ -479,3 +479,56 @@ body.dark .chat-context-menu button{color:#f4f6fa}body.dark .chat-context-menu b
     z-index: 10001 !important;
   }
 }
+
+
+/* Chat menu visibility must not depend on device orientation or viewport width. */
+#chatConversationView .chat-head {
+  position: relative !important;
+  overflow: visible !important;
+}
+#chatConversationView .chat-head > .chat-head-identity {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+#chatConversationView .chat-header-menu-wrap {
+  position: absolute !important;
+  top: 50% !important;
+  right: 5px !important;
+  transform: translateY(-50%) !important;
+  display: block !important;
+  width: 40px !important;
+  min-width: 40px !important;
+  height: 40px !important;
+  margin: 0 !important;
+  overflow: visible !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  z-index: 9999 !important;
+}
+#chatConversationView #chatMenuToggle {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 40px !important;
+  min-width: 40px !important;
+  height: 40px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #f5f7fb !important;
+  font-size: 30px !important;
+  line-height: 1 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  z-index: 10000 !important;
+}
+#chatConversationView #chatHeaderMenu {
+  position: absolute !important;
+  top: calc(100% + 5px) !important;
+  right: 0 !important;
+  z-index: 10001 !important;
+}
