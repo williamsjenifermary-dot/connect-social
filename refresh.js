@@ -316,7 +316,7 @@
         '<span class="find-friend-presence '+(p.online?'is-online':'')+'">'+(p.online?'● Online':'○ Offline')+'</span>'+
       '</div>'+
       '<p class="find-friend-bio">'+escapeText(p.bio||"New to Connect Social")+'</p>'+
-      '<div class="find-friend-mutual"><span aria-hidden="true">♧</span> '+p.mutualCount+' mutual '+(p.mutualCount===1?'friend':'friends')+'</div>'+
+      (p.mutualCount===null?'':'<div class="find-friend-mutual"><span aria-hidden="true">♧</span> '+p.mutualCount+' mutual '+(p.mutualCount===1?'friend':'friends')+'</div>')+
       '<div class="find-friend-actions">'+
         '<button type="button" class="secondary find-follow-btn" data-follow-uid="'+escapeText(p.uid)+'">'+(p.isFollowing?'Following':'Follow')+'</button>'+
         friendAction+
@@ -354,12 +354,10 @@
       const candidates=usersSnap.docs.filter(d=>d.id!==me.uid).slice(0,12);
       state.people=await Promise.all(candidates.map(async d=>{
         const p={...d.data(),uid:d.id};
-        const [theirFriends,theirFollowers]=await Promise.all([
-          db.collection("users").doc(d.id).collection("friends").get(),
-          db.collection("users").doc(d.id).collection("followers").get()
-        ]);
-        const theirFriendIds=new Set(theirFriends.docs.map(x=>x.id));
-        let mutualCount=0;friendIds.forEach(id=>{if(theirFriendIds.has(id))mutualCount++;});
+        // Other members' friends lists are private in Firestore rules.
+        // Omit mutual counts instead of reading another member's private friend list.
+        const theirFollowers=await db.collection("users").doc(d.id).collection("followers").get();
+        return {...p,isFriend:friendIds.has(d.id),isFollowing:followingIds.has(d.id),outgoing:outgoingIds.has(d.id),incomingId:incomingById.get(d.id)||"",mutualCount:null,followerCount:theirFollowers.size};
         return {...p,isFriend:friendIds.has(d.id),isFollowing:followingIds.has(d.id),outgoing:outgoingIds.has(d.id),incomingId:incomingById.get(d.id)||"",mutualCount,followerCount:theirFollowers.size};
       }));
       renderSuggestions();
