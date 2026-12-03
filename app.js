@@ -56,7 +56,7 @@ document.addEventListener("click",e=>{
   const list=[...document.querySelectorAll("[data-mutual-list]")].find(el=>el.dataset.mutualList===uid);
   if(list)list.classList.toggle("hidden");
 });
-let previousProfilePage=null;let previousProfilePage=null;
+let previousProfilePage=null;
 async function openPublicProfile(uid){
   try{
     const snap=await db.collection("users").doc(uid).get();
