@@ -16,23 +16,23 @@ async function notifyConnections(type,text,metadata={}){if(!me)return;try{const 
 function chatId(a,b){return [a,b].sort().join("_");}
 function avatar(url,name,gender){return url?'<img class="avatar" src="'+esc(url)+'" alt="">':'<span class="avatar avatar-fallback gender-avatar gender-'+(gender==="male"?"male":gender==="female"?"female":"neutral")+'" role="img" aria-label="Default profile picture">'+(gender==="male"?"👨":gender==="female"?"👩":"👤")+'</span>';}
 function chatPresenceAvatar(p){
+  const photo=avatar(p.photoURL,p.displayName||p.username,p.gender);
+  if(!p||p.showOnlineStatus===false)return photo;
   const onlineNow=isUserOnline(p);
-  return '<span class="chat-avatar-wrap chat-header-avatar-wrap">'+avatar(p.photoURL,p.displayName||p.username,p.gender)+'<i class="chat-active-dot '+(onlineNow?'is-online':'is-offline')+'" aria-label="'+(onlineNow?'Active':'Inactive')+'"></i></span>';
+  return '<span class="chat-avatar-wrap chat-header-avatar-wrap">'+photo+'<i class="chat-active-dot '+(onlineNow?'is-online':'is-offline')+'" aria-label="'+(onlineNow?'Active':'Inactive')+'"></i></span>';
 }
 function personCard(p,action,label,mutualMarkup=""){
   const friendControl=(action==="friends"||action==="sent")?'<span class="friend-status">'+(action==="friends"?"Friends":"Request Sent")+'</span>':'<button class="secondary" data-action="'+action+'" data-uid="'+esc(p.uid)+'">'+label+'</button>';
+  const photo=avatar(p.photoURL,p.displayName||p.username,p.gender);
+  const photoWithPresence=p.showOnlineStatus===false?photo:'<span class="person-avatar-presence">'+photo+'<i class="chat-active-dot '+(isUserOnline(p)?'is-online':'is-offline')+'" aria-label="'+(isUserOnline(p)?'Active':'Inactive')+'"></i></span>';
   return '<div class="person-row">'+
     '<div class="person-identity">'+
-      '<button type="button" class="profile-open person-avatar-link" data-profile-uid="'+esc(p.uid)+'">'+
-        avatar(p.photoURL,p.displayName||p.username,p.gender)+
-      '</button>'+
+      '<button type="button" class="profile-open person-avatar-link" data-profile-uid="'+esc(p.uid)+'">'+photoWithPresence+'</button>'+
       '<div class="person-info">'+
         '<button type="button" class="profile-open person-name-link" data-profile-uid="'+esc(p.uid)+'">'+
           '<b>'+verifiedName(p.uid,p.displayName||p.username,p.verified===true)+'</b>'+
         '</button>'+
-        '<small>@'+esc(p.username||"")+'</small>'+
-        '<small class="'+(isUserOnline(p)?'online':'offline')+'">'+(isUserOnline(p)?'● Online':'○ Offline')+'</small>'+
-        mutualMarkup+
+        '<small>@'+esc(p.username||"")+'</small>'+mutualMarkup+
       '</div>'+
     '</div>'+
     '<div class="person-actions">'+friendControl+'<button class="secondary" data-follow-uid="'+esc(p.uid)+'">Follow</button></div>'+
@@ -79,12 +79,11 @@ async function openPublicProfile(uid){
     $("#publicProfileContent").innerHTML=`
       <div class="profile-preview-card">
         <div class="public-cover-photo">${p.coverPhotoURL?'<img src="'+esc(p.coverPhotoURL)+'" alt="Cover photo">':'<div class="public-cover-placeholder"></div>'}</div>
-        ${avatar(p.photoURL,p.displayName||p.username,p.gender)}
+        ${p.showOnlineStatus===false?avatar(p.photoURL,p.displayName||p.username,p.gender):'<span class="public-avatar-presence">'+avatar(p.photoURL,p.displayName||p.username,p.gender)+'<i class="chat-active-dot '+(isUserOnline({...p,uid})?'is-online':'is-offline')+'"></i></span>'}
         <h2>${verifiedName(uid,p.displayName||p.username||"User",p.verified===true)}</h2>
         <p>@${esc(p.username||"")}</p>
         <p>${esc(p.bio||"No bio yet.")}</p>
-        ${p.showAgePublicly&&Number.isInteger(p.age)?`<p>Age: ${p.age}</p>`:""}
-        <p>${p.online?"● Online":"○ Offline"}</p>
+        ${p.showAgePublicly&&Number.isInteger(p.age)?'<p>Age: '+p.age+'</p>':""}
         <div class="follow-stats"><span><b id="publicFollowersCount">${followersSnap.size}</b> Followers</span><span><b>${followingSnap.size}</b> Following</span></div>
         ${uid!==me.uid?'<button type="button" class="primary" data-follow-uid="'+esc(uid)+'">'+(myFollowSnap.exists?'Following':'Follow')+'</button>':''}
       </div>
@@ -728,7 +727,7 @@ function renderChatContacts(list){
     const onlineNow=isUserOnline(p);
     return '<div class="chat-contact-row" data-contact-uid="'+esc(p.uid)+'">'+
       '<button type="button" class="contact" data-uid="'+esc(p.uid)+'">'+
-      '<span class="chat-avatar-wrap">'+avatar(p.photoURL,p.displayName||p.username,p.gender)+'<i class="chat-active-dot '+(onlineNow?'is-online':'is-offline')+'" aria-label="'+(onlineNow?'Active':'Inactive')+'"></i></span>'+
+      (p.showOnlineStatus===false?avatar(p.photoURL,p.displayName||p.username,p.gender):'<span class="chat-avatar-wrap">'+avatar(p.photoURL,p.displayName||p.username,p.gender)+'<i class="chat-active-dot '+(onlineNow?'is-online':'is-offline')+'" aria-label="'+(onlineNow?'Active':'Inactive')+'"></i></span>')+
       '<span class="contact-copy"><b>'+verifiedName(p.uid,p.displayName||p.username,p.verified===true)+'</b></span>'+
       (pref.pinned?'<span class="contact-state" title="Pinned">📌</span>':'')+(pref.muted?'<span class="contact-state" title="Muted">🔕</span>':'')+
       '</button><div class="chat-context-menu">'+
@@ -1222,7 +1221,7 @@ async function presence(online){
   }
 }
 function isUserOnline(p){
-  if(!p||p.online!==true||!p.lastSeen)return false;
+  if(!p||p.showOnlineStatus===false||p.online!==true||!p.lastSeen)return false;
   let lastSeenMs=NaN;
   if(typeof p.lastSeen.toMillis==="function")lastSeenMs=p.lastSeen.toMillis();
   else if(typeof p.lastSeen.toDate==="function")lastSeenMs=p.lastSeen.toDate().getTime();
