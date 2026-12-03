@@ -441,14 +441,18 @@ async function openStoryItem(item){
     await refreshStoryViewCount(ref,story);
     if(story.uid!==me.uid){
       const viewRef=ref.collection("views").doc(me.uid);
-      await db.runTransaction(async tx=>{
+      const isFirstView=await db.runTransaction(async tx=>{
+        const storyNow=await tx.get(ref);
         const viewSnap=await tx.get(viewRef);
         if(!viewSnap.exists){
+          const current=storyNow.exists?storyNow.data():story;
           tx.set(viewRef,{uid:me.uid,createdAt:serverTime()});
-          tx.update(ref,{viewCount:(Number(story.viewCount)||0)+1});
+          tx.update(ref,{viewCount:(Number(current.viewCount)||0)+1});
+          return true;
         }
+        return false;
       });
-      await notify(story.uid,"story_view",profile.displayName+" viewed your story.",profile.displayName,null,{storyId:item.dataset.storyId});
+      if(isFirstView)await notify(story.uid,"story_view",profile.displayName+" viewed your story.",profile.displayName,null,{storyId:item.dataset.storyId});
       const updated=await ref.get();activeStoryData=updated.data()||story;
       $("#storyViewCountNumber").textContent=String(Number(activeStoryData.viewCount)||0);
     }
