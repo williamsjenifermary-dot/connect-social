@@ -363,3 +363,53 @@ body.dark .chat-context-menu button{color:#f4f6fa}body.dark .chat-context-menu b
  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #chatAvatar .chat-header-avatar-wrap{position:relative!important;display:inline-flex!important;flex:0 0 44px!important;width:44px!important;height:44px!important;overflow:visible!important;}
  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #chatAvatar .chat-active-dot{position:absolute!important;right:-1px!important;bottom:3px!important;z-index:5!important;}
 }
+
+
+/* Portrait chat header: standalone three-dot control with no bar or button fill. */
+@media (max-width: 900px) {
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .chat-head {
+    overflow: visible !important;
+  }
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .chat-header-menu-wrap {
+    position: absolute !important;
+    right: 8px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    height: 38px !important;
+    overflow: visible !important;
+    z-index: 2000 !important;
+  }
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #chatMenuToggle,
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .chat-header-menu-btn {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    height: 38px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: var(--chat-text, #f5f7fb) !important;
+    box-shadow: none !important;
+    font-size: 29px !important;
+    line-height: 1 !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    cursor: pointer !important;
+    pointer-events: auto !important;
+    z-index: 2001 !important;
+  }
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #chatMenuToggle:active {
+    background: transparent !important;
+  }
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #chatHeaderMenu {
+    position: absolute !important;
+    top: calc(100% + 5px) !important;
+    right: 0 !important;
+    z-index: 2002 !important;
+  }
+}
