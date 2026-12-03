@@ -1181,7 +1181,7 @@ function toggleChatHeaderMenu(){
   toggle.setAttribute("aria-expanded",String(open));
 }
 let chatMenuLastPointerAt=0;
-document.addEventListener("pointerdown",e=>{
+document.addEventListener("touchstart",e=>{
   const target=e.target instanceof Element?e.target:null;
   if(!target)return;
   const toggle=target.closest("#chatMenuToggle");
@@ -1203,7 +1203,7 @@ document.addEventListener("pointerdown",e=>{
     return;
   }
   if(!target.closest(".chat-header-menu-wrap"))closeChatHeaderMenu();
-},true);
+},{capture:true,passive:false});
 document.addEventListener("click",e=>{
   const target=e.target instanceof Element?e.target:null;
   if(!target)return;
