@@ -3739,3 +3739,6 @@ body.dark .app:has(#authView:not(.hidden)) .auth-card{
 #chatAvatar .chat-active-dot.is-offline,
 .person-avatar-presence .chat-active-dot.is-offline,
 .public-avatar-presence .chat-active-dot.is-offline{background:#FFFFFF!important}
+
+/* Keep white offline dots visible against light and dark avatar photos. */
+#chatFriendsView .chat-active-dot.is-offline,#chatAvatar .chat-active-dot.is-offline{outline:1px solid rgba(100,116,139,.65)!important}
