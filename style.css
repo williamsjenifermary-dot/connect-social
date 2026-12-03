@@ -2462,6 +2462,11 @@ body.dark .message-form input#messageInput{background:var(--surface-2);color:var
 .contact-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
 .contact-copy b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .contact-copy small{font-size:11px}
+.chat-last-preview{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:11px!important;font-weight:400}
+.chat-list-receipt{color:var(--brand);font-weight:700}
+.chat-list-time{margin-left:auto;align-self:flex-start;white-space:nowrap;color:var(--muted);font-size:10px}
+.chat-unread-count{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:var(--brand);color:#fff;font-size:10px;font-weight:700}
+
 .contact-state{font-size:13px}
 .chat-context-menu{display:none;margin:0 8px 8px 68px;padding:6px;border:1px solid var(--line);border-radius:13px;background:var(--surface);box-shadow:0 8px 24px rgba(0,0,0,.12)}
 .chat-contact-row.context-menu-open .chat-context-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
