@@ -35,7 +35,7 @@ function personCard(p,action,label,mutualMarkup=""){
         '<small>@'+esc(p.username||"")+'</small>'+mutualMarkup+
       '</div>'+
     '</div>'+
-    '<div class="person-actions">'+friendControl+'<button class="secondary" data-follow-uid="'+esc(p.uid)+'">Follow</button></div>'+
+    '<div class="person-actions">'+friendControl+(action==="chat"?"":'<button class="secondary" data-follow-uid="'+esc(p.uid)+'">Follow</button>')+'</div>'+
   '</div>';
 }
 async function personCardWithMutual(p,myFriendIds){
@@ -800,7 +800,6 @@ function watchFriends(){
     const users=await Promise.all(friendIds.map(uid=>db.collection("users").doc(uid).get()));
     const list=users.filter(x=>x.exists).map(x=>({...x.data(),uid:x.id}));
     $("#friendsList").innerHTML=list.map(p=>personCard(p,"chat","Message")).join("")||'<p class="muted">No friends yet. Find people to connect.</p>';
-    await refreshFollowButtons($("#friendsList"));
     try{
       const prefs=await chatPrefsRef().get();
       chatPreferences=prefs.exists?prefs.data():{};
