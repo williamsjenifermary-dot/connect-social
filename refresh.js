@@ -313,7 +313,6 @@
       '<div class="find-friend-card-top">'+
         '<button type="button" class="find-friend-avatar profile-open" data-profile-uid="'+escapeText(p.uid)+'">'+avatar(p.photoURL,display,p.gender)+'</button>'+
         '<button type="button" class="find-friend-name profile-open" data-profile-uid="'+escapeText(p.uid)+'"><strong>'+verifiedName(p.uid,display,p.verified===true)+'</strong><span>@'+escapeText(p.username||"member")+'</span></button>'+
-        '<span class="find-friend-presence '+(p.online?'is-online':'is-offline')+'" aria-label="'+(p.online?'Online':'Offline')+'" title="'+(p.online?'Online':'Offline')+'">●</span>'+
       '</div>'+
       '<p class="find-friend-bio">'+escapeText(p.bio||"New to Connect Social")+'</p>'+
       (p.mutualCount===null?'':'<div class="find-friend-mutual"><span aria-hidden="true">♧</span> '+p.mutualCount+' mutual '+(p.mutualCount===1?'friend':'friends')+'</div>')+
