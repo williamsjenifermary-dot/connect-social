@@ -110,10 +110,11 @@
       <div id="messages" class="messages"></div>
       <form id="messageForm" class="message-form">
         <button class="message-attach-btn" id="messageAttachBtn" type="button" aria-label="Attachment options" title="Attachment options">＋</button>
-        <input id="messageInput" maxlength="1000" placeholder="Type a message..." autocomplete="off" required>
+        <input id="messageInput" maxlength="1000" placeholder="Type a message..." autocomplete="off"><div id="voiceLiveWave" class="voice-wave voice-live-wave hidden" aria-label="Recording waveform"></div>
         <button class="message-mic-btn" id="voiceNoteBtn" type="button" aria-label="Record voice note" title="Record voice note">🎙</button>
         <button class="message-send-btn" type="submit" aria-label="Send message" title="Send message">➤</button>
       </form>
+      <div id="voiceRecordingPreview" class="voice-recording-preview hidden"><button type="button" id="voicePreviewDelete" class="voice-preview-delete" aria-label="Discard voice note">×</button><div class="voice-preview-main"><span class="voice-preview-play" aria-hidden="true">▶</span><div class="voice-preview-track"><div id="voicePreviewWave" class="voice-wave"></div><small id="voicePreviewDuration">0 sec</small></div><span class="voice-preview-ready">Ready</span></div></div>
       <p id="chatAttachNotice" class="chat-attach-notice hidden" role="status">Photo and file sharing in chat is not available yet.</p>
       <p id="voiceNoteStatus" class="voice-note-status" role="status" aria-live="polite"></p>
     </div>
