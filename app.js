@@ -1192,6 +1192,7 @@ $("#notifications").onclick=async e=>{
       const s=await db.collection("users").doc(uid).get();
       if(!s.exists)return;
       activeFriend={...s.data(),uid};
+      $("#chatAvatar").innerHTML=chatPresenceAvatar(activeFriend);
       $("#chatName").textContent=activeFriend.displayName||activeFriend.username;
       $("#chatStatus").textContent="";
       setPage("chats");
