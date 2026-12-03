@@ -632,3 +632,22 @@ body.dark .chat-context-menu button{color:#f4f6fa}body.dark .chat-context-menu b
   box-shadow: 0 2px 7px rgba(40,120,229,.25) !important;
 }
 .chat-box #messageForm .message-attach-btn:active { transform: scale(.94); }
+
+
+/* Connect Social voice-note control: blue microphone button */
+#messageForm .message-mic-btn {
+  background: #2878e5 !important;
+  color: #ffffff !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+  box-shadow: none !important;
+}
+#messageForm .message-mic-btn svg { display: block; width: 20px; height: 20px; }
+#messageForm.is-recording .message-mic-btn {
+  background: #e53935 !important;
+  color: #ffffff !important;
+}
