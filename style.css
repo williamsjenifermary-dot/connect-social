@@ -3832,3 +3832,20 @@ body.dark .app:has(#authView:not(.hidden)) .auth-card{
 .chat-box .voice-note-footer{flex:0 0 auto!important;min-width:max-content!important;white-space:nowrap!important}
 .chat-box .voice-note-footer .voice-message-receipt{display:inline-flex!important;flex-wrap:nowrap!important;white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;min-width:max-content!important}
 .chat-box .voice-note-footer .voice-message-receipt span{display:inline!important;white-space:nowrap!important;flex:0 0 auto!important}
+
+
+/* Chat header options menu; message-level delete controls are removed. */
+.chat-head{align-items:center!important;gap:10px!important}
+.chat-head-identity{display:flex;align-items:center;gap:9px;min-width:0;flex:1 1 auto}
+.chat-head-name{display:flex;flex-direction:column;min-width:0}
+.chat-head-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-header-menu-wrap{position:relative;flex:0 0 auto;margin-left:auto}
+.chat-header-menu-btn{width:38px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#252a34;color:#f5f7fb;font-size:25px;line-height:1}
+.chat-header-menu-btn:active{background:#3a414e}
+.chat-header-menu{position:absolute;right:0;top:calc(100% + 7px);z-index:30;min-width:190px;padding:6px;background:#202631;border:1px solid #3a414e;border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.3)}
+.chat-header-menu button{display:block;width:100%;padding:11px 12px;text-align:left;border-radius:8px;background:transparent;color:#f5f7fb;font-size:13px}
+.chat-header-menu button:hover{background:#303846}
+.chat-box .bubble .message-receipt{display:inline-flex!important;float:right;align-items:center;justify-content:flex-end;white-space:nowrap;margin:3px 0 0 9px!important;font-size:10px;line-height:1.2;vertical-align:baseline;opacity:.9}
+.chat-box .bubble::after{content:"";display:block;clear:both}
+.chat-box .message-more-btn,.chat-box .message-actions{display:none!important}
+@media(max-width:520px){.chat-header-menu-btn{width:36px;height:36px}}
