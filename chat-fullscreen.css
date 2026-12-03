@@ -610,3 +610,25 @@ body.dark .chat-context-menu button{color:#f4f6fa}body.dark .chat-context-menu b
   .chat-photo-viewer{padding:58px 4px 16px}
   .chat-photo-viewer-nav{width:34px;height:42px;background:rgba(255,255,255,.08)}
 }
+
+
+/* Blue circular plus button for attaching chat photos */
+.chat-box #messageForm .message-attach-btn {
+  display: inline-flex !important;
+  flex: 0 0 34px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 34px !important;
+  min-width: 34px !important;
+  height: 34px !important;
+  padding: 0 0 2px !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: #2878e5 !important;
+  color: #fff !important;
+  font-size: 27px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  box-shadow: 0 2px 7px rgba(40,120,229,.25) !important;
+}
+.chat-box #messageForm .message-attach-btn:active { transform: scale(.94); }
