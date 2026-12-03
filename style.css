@@ -3945,3 +3945,16 @@ body.dark .my-profile-cover{background:linear-gradient(125deg,#1d3557,#245da3,#1
   #friendsList .person-info small{font-size:10px!important}
   #friendsList .person-actions button{padding:5px 8px!important;font-size:10px!important}
 }
+
+
+/* Dedicated edge-to-edge profile settings screen. */
+#profileSettingsArea{position:fixed!important;inset:0!important;z-index:100000!important;width:100%!important;height:100vh!important;height:100dvh!important;max-width:none!important;margin:0!important;padding:0!important;overflow-y:auto!important;overflow-x:hidden!important;background:var(--bg)!important;border:0!important;border-radius:0!important;box-sizing:border-box!important;overscroll-behavior:contain!important;}
+#profileSettingsArea.hidden{display:none!important;}
+.profile-settings-fullscreen-header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.06);}
+.profile-settings-fullscreen-header>button{flex:0 0 42px;width:42px;height:42px;padding:0;font-size:22px;}
+.profile-settings-fullscreen-header h2{margin:0;font-size:18px;color:var(--text);}
+.profile-settings-fullscreen-header p{margin:3px 0 0;color:var(--muted);font-size:12px;}
+#profileSettingsArea .profile-settings-head,#profileSettingsArea .profile-settings-layout{width:min(100%,1000px);margin-left:auto;margin-right:auto;padding-left:16px;padding-right:16px;box-sizing:border-box;}
+#profileSettingsArea .profile-settings-head{padding-top:18px;}
+#profileSettingsArea .profile-settings-layout{padding-bottom:calc(24px + env(safe-area-inset-bottom));}
+@media(max-width:600px){#profileSettingsArea .profile-settings-layout{display:block;}#profileSettingsArea .profile-settings-nav{display:flex;overflow-x:auto;gap:7px;margin-bottom:12px;padding:8px;}#profileSettingsArea .profile-tab{flex:0 0 auto;white-space:nowrap;}#profileSettingsArea .profile-settings-content{min-width:0;}#profileSettingsArea .profile-panel{border-radius:12px;}}
