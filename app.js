@@ -246,6 +246,7 @@ function compressPostImage(file){return new Promise((resolve,reject)=>{if(!file.
       displayName:profile.displayName,
       photoURL:profile.photoURL||"",
       imageData,
+      viewCount:0,
       createdAt:serverTime()
     });
     await notifyConnections("new_story",profile.displayName+" shared a new story.",{storyId:storyRef.id});
@@ -382,86 +383,117 @@ function watchStories(){
       }).join("");
     });
 }
-let activeStoryItem=null;
-$("#storiesList").onclick=async e=>{
-  const item=e.target.closest("[data-story-id]");
+let activeStoryItem=null,activeStoryRef=null,activeStoryData=null,storyProgressTimer=null,stopStoryComments=null;
+const STORY_DURATION_MS=15000;
+function stopStoryPlayback(){
+  if(storyProgressTimer){clearTimeout(storyProgressTimer);storyProgressTimer=null;}
+  if(stopStoryComments){stopStoryComments();stopStoryComments=null;}
+  const bar=document.querySelector(".story-viewer-progress span");
+  if(bar){bar.style.animation="none";bar.style.width="0%";}
+}
+function renderStoryComments(snapshot){
+  const list=$("#storyCommentsList");
+  list.innerHTML=snapshot.docs.map(doc=>{
+    const c=doc.data();
+    return '<div class="story-comment"><b>'+esc(c.displayName||"Member")+'</b><span>'+esc(c.text||"")+'</span></div>';
+  }).join("")||'<p class="story-comments-empty">No comments yet. Be the first to comment.</p>';
+  list.scrollTop=list.scrollHeight;
+}
+async function refreshStoryViewCount(ref,story){
+  const count=$("#storyViewCountNumber");
+  if(story.uid===me.uid){
+    const views=await ref.collection("views").get();
+    count.textContent=String(views.size);
+    $("#storyViewCount").disabled=false;
+    const rows=await Promise.all(views.docs.map(async d=>{
+      const user=await db.collection("users").doc(d.id).get();
+      const p=user.exists?user.data():{};
+      return '<div class="story-viewer-row">'+avatar(p.photoURL,p.displayName||p.username,p.gender)+'<span>'+esc(p.displayName||p.username||"User")+'</span></div>';
+    }));
+    $("#storyViewersList").innerHTML=rows.join("")||"No views yet.";
+  }else{
+    count.textContent=String(Number(story.viewCount)||0);
+    $("#storyViewCount").disabled=true;
+    $("#storyViewersList").innerHTML="";
+  }
+  $("#storyViews").classList.add("hidden");
+}
+function startStoryProgress(){
+  const bar=document.querySelector(".story-viewer-progress span");
+  bar.style.animation="none";bar.style.width="0%";void bar.offsetWidth;
+  bar.style.animation="storyProgressFill 15s linear forwards";
+  storyProgressTimer=setTimeout(()=>$("#nextStory").click(),STORY_DURATION_MS);
+}
+async function openStoryItem(item){
   if(!item)return;
-  activeStoryItem=item;
-
+  activeStoryItem=item;stopStoryPlayback();
   try{
     const ref=db.collection("stories").doc(item.dataset.storyId);
     const snap=await ref.get();
-
-    if(!snap.exists){
-      alert("This story is no longer available.");
-      return;
-    }
-
+    if(!snap.exists){alert("This story is no longer available.");return;}
     const story=snap.data();
-if(story.uid===me.uid){
-  const viewsSnap=await ref.collection("views").orderBy("createdAt","desc").get();
-
-  const viewers=await Promise.all(viewsSnap.docs.map(async d=>{
-    const viewer=await db.collection("users").doc(d.id).get();
-    const data=viewer.exists?viewer.data():{};
-
-    return `<div class="story-viewer-row">
-      <span>${esc(data.displayName||data.username||"User")}</span>
-    </div>`;
-  }));
-
-  $("#storyViews").classList.remove("hidden");
-  $("#storyViewersList").innerHTML=viewers.length
-    ?viewers.join("")
-    :"No views yet.";
-}else{
-  $("#storyViews").classList.add("hidden");
-  $("#storyViewersList").innerHTML="";
-}
-    if(!story.createdAt ||
-       story.createdAt.toMillis() <= Date.now()-24*60*60*1000){
-      alert("This story has expired.");
-      return;
-    }
-
-    if(story.uid!==me.uid){
-      const viewRef=ref.collection("views").doc(me.uid);
-      const viewSnap=await viewRef.get();
-
-      if(!viewSnap.exists){
-        await viewRef.set({
-          uid:me.uid,
-          createdAt:serverTime()
-        });
-        if(story.uid!==me.uid)await notify(story.uid,"story_view",profile.displayName+" viewed your story.",profile.displayName,null,{storyId:item.dataset.storyId});
-      }
-    }
-
+    if(!story.createdAt||story.createdAt.toMillis()<=Date.now()-24*60*60*1000){alert("This story has expired.");return;}
+    activeStoryRef=ref;activeStoryData=story;
     $("#viewStoryImage").src="data:image/jpeg;base64,"+story.imageData;
     $("#viewStoryName").textContent=story.displayName||story.username||"Story";
+    $("#storyCommentInput").value="";$("#storyReactionStatus").textContent="";
     show($("#storyViewer"),true);
-
-  }catch(err){
-    alert("Could not open story: "+err.message);
-  }
+    await refreshStoryViewCount(ref,story);
+    if(story.uid!==me.uid){
+      const viewRef=ref.collection("views").doc(me.uid);
+      await db.runTransaction(async tx=>{
+        const viewSnap=await tx.get(viewRef);
+        if(!viewSnap.exists){
+          tx.set(viewRef,{uid:me.uid,createdAt:serverTime()});
+          tx.update(ref,{viewCount:(Number(story.viewCount)||0)+1});
+        }
+      });
+      await notify(story.uid,"story_view",profile.displayName+" viewed your story.",profile.displayName,null,{storyId:item.dataset.storyId});
+      const updated=await ref.get();activeStoryData=updated.data()||story;
+      $("#storyViewCountNumber").textContent=String(Number(activeStoryData.viewCount)||0);
+    }
+    stopStoryComments=ref.collection("comments").orderBy("createdAt","asc").onSnapshot(renderStoryComments,error=>{
+      $("#storyCommentsList").innerHTML='<p class="story-comments-empty">Comments could not be loaded: '+esc(error.message)+'</p>';
+    });
+    const myReaction=await ref.collection("reactions").doc(me.uid).get();
+    document.querySelectorAll("[data-story-reaction]").forEach(b=>b.classList.toggle("selected",myReaction.exists&&myReaction.data().emoji===b.dataset.storyReaction));
+    startStoryProgress();
+  }catch(err){alert("Could not open story: "+err.message);}
+}
+$("#storiesList").onclick=e=>{const item=e.target.closest("[data-story-id]");if(item)openStoryItem(item);};
+$("#storyViewCount").onclick=()=>{if(activeStoryData&&activeStoryData.uid===me.uid)$("#storyViews").classList.toggle("hidden");};
+document.querySelectorAll("[data-story-reaction]").forEach(button=>{
+  button.onclick=async()=>{
+    if(!activeStoryRef||!me)return;
+    try{
+      await activeStoryRef.collection("reactions").doc(me.uid).set({uid:me.uid,emoji:button.dataset.storyReaction,createdAt:serverTime()});
+      document.querySelectorAll("[data-story-reaction]").forEach(b=>b.classList.toggle("selected",b===button));
+      $("#storyReactionStatus").textContent="Reaction sent";
+    }catch(err){$("#storyReactionStatus").textContent="Could not send reaction: "+err.message;}
+  };
+});
+$("#storyCommentForm").onsubmit=async e=>{
+  e.preventDefault();if(!activeStoryRef||!me)return;
+  const input=$("#storyCommentInput"),text=input.value.trim();if(!text)return;
+  const button=$("#storyCommentSend");button.disabled=true;
+  try{
+    await activeStoryRef.collection("comments").add({uid:me.uid,displayName:profile.displayName||profile.username||"Member",text:text.slice(0,300),createdAt:serverTime()});
+    input.value="";
+  }catch(err){$("#storyReactionStatus").textContent="Could not post comment: "+err.message;}
+  finally{button.disabled=false;}
 };
-
 $("#previousStory").onclick=()=>{
-  const items=[...$("#storiesList").querySelectorAll("[data-story-id]")];
-  const index=items.indexOf(activeStoryItem);
-  if(index>0)items[index-1].click();
+  const items=[...$("#storiesList").querySelectorAll("[data-story-id]")],index=items.indexOf(activeStoryItem);
+  if(index>0)openStoryItem(items[index-1]);
 };
 $("#nextStory").onclick=()=>{
-  const items=[...$("#storiesList").querySelectorAll("[data-story-id]")];
-  const index=items.indexOf(activeStoryItem);
-  if(index>=0&&index<items.length-1)items[index+1].click();
+  const items=[...$("#storiesList").querySelectorAll("[data-story-id]")],index=items.indexOf(activeStoryItem);
+  if(index>=0&&index<items.length-1)openStoryItem(items[index+1]);else $("#closeStory").click();
 };
 $("#closeStory").onclick=()=>{
-  show($("#storyViewer"),false);
-  $("#viewStoryImage").removeAttribute("src");
-  activeStoryItem=null;
+  stopStoryPlayback();show($("#storyViewer"),false);$("#viewStoryImage").removeAttribute("src");
+  $("#storyViews").classList.add("hidden");activeStoryItem=null;activeStoryRef=null;activeStoryData=null;
 };
-
 
 /* Full-screen post discussion and reaction directory */
 let socialPostSort="Recent";
