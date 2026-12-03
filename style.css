@@ -3455,3 +3455,40 @@ body.dark .app:has(#authView:not(.hidden)) .auth-card{
   #friendSuggestions .person-identity,
   #friendsList .person-identity{gap:9px!important}
 }
+
+
+/* Find Friends only: keep the name and username directly beside the avatar. */
+#searchResults .person-identity,
+#friendSuggestions .person-identity{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:10px!important;
+}
+#searchResults .person-info,
+#friendSuggestions .person-info{
+  flex:0 1 auto!important;
+  width:max-content!important;
+  max-width:calc(100% - 58px)!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:0!important;
+  align-items:flex-start!important;
+  justify-content:center!important;
+  text-align:left!important;
+}
+#searchResults .person-name-link,
+#friendSuggestions .person-name-link{
+  align-self:flex-start!important;
+  flex:0 1 auto!important;
+  width:auto!important;
+  margin:0!important;
+  padding:0!important;
+  text-align:left!important;
+}
+#searchResults .person-info small,
+#friendSuggestions .person-info small{
+  align-self:flex-start!important;
+  text-align:left!important;
+}
