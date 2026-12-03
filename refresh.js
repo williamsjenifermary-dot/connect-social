@@ -178,10 +178,10 @@
           <div class="profile-relationship-actions">
             <button type="button" class="${isFollowing ? "secondary" : "primary"}" data-follow-uid="${esc(uid)}">${isFollowing ? "Following" : "+ Follow"}</button>
             ${isFriend
-              ? '<button type="button" class="secondary" disabled aria-label="You are friends">✓ Friends</button><div class="profile-more-wrap"><button type="button" class="secondary" data-profile-more aria-expanded="false">••• More</button><div class="profile-more-menu hidden"><button type="button" class="profile-unfriend-action" data-profile-unfriend="${esc(uid)}">Unfriend</button></div></div>'
+              ? `<button type="button" class="secondary" disabled aria-label="You are friends">✓ Friends</button><div class="profile-more-wrap"><button type="button" class="secondary" data-profile-more aria-expanded="false">••• More</button><div class="profile-more-menu hidden"><button type="button" class="profile-unfriend-action" data-profile-unfriend="${esc(uid)}">Unfriend</button></div></div>`
               : incoming
-                ? '<button type="button" class="primary" data-profile-accept="${esc(incoming.id)}">Accept request</button>'
-                : '<button type="button" class="secondary" data-profile-add-friend="${esc(uid)}" ${outgoing ? "disabled" : ""}>${outgoing ? "Request Sent" : "+ Add Friend"}</button>'}
+                ? `<button type="button" class="primary" data-profile-accept="${esc(incoming.id)}">Accept request</button>`
+                : `<button type="button" class="secondary" data-profile-add-friend="${esc(uid)}" ${outgoing ? "disabled" : ""}>${outgoing ? "Request Sent" : "+ Add Friend"}</button>`}
           </div>`;
       }
       $("#publicProfileContent").innerHTML = `
