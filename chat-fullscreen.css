@@ -350,3 +350,16 @@ body.dark .chat-list-tools button{background:#252d3a;color:#f4f6fa}
 @media(max-width:760px){.chat-list-tools button{width:42px;height:42px}.chat-context-menu{margin-left:8px}.chat-context-menu button{min-height:42px;font-size:14px}.chat-box .message-more-btn{width:25px;height:25px}}
 body.dark .chat-context-menu{background:#171c26;border-color:#303746}
 body.dark .chat-context-menu button{color:#f4f6fa}body.dark .chat-context-menu button.danger{color:#ff7474}
+
+
+/* Chat header: keep the identity and menu in separate, correctly sized areas. */
+@media(max-width:900px){
+ body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .chat-head{position:relative!important;display:flex!important;align-items:center!important;flex-wrap:nowrap!important;padding:8px 54px 8px 10px!important;overflow:visible!important;}
+ body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .chat-head > .chat-head-identity{display:flex!important;flex:1 1 auto!important;width:auto!important;min-width:0!important;max-width:100%!important;overflow:visible!important;gap:9px!important;}
+ body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .chat-head > .chat-header-menu-wrap{position:absolute!important;right:8px!important;top:50%!important;transform:translateY(-50%)!important;display:block!important;flex:0 0 38px!important;width:38px!important;min-width:38px!important;height:38px!important;overflow:visible!important;margin:0!important;z-index:500!important;}
+ body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #chatMenuToggle{position:relative!important;display:grid!important;place-items:center!important;width:38px!important;height:38px!important;z-index:501!important;pointer-events:auto!important;}
+ body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #chatHeaderMenu{position:absolute!important;right:0!important;top:calc(100% + 6px)!important;z-index:502!important;min-width:190px!important;overflow:visible!important;}
+ body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #chatAvatar{position:relative!important;display:inline-flex!important;flex:0 0 44px!important;width:44px!important;height:44px!important;align-items:center!important;justify-content:center!important;overflow:visible!important;}
+ body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #chatAvatar .chat-header-avatar-wrap{position:relative!important;display:inline-flex!important;flex:0 0 44px!important;width:44px!important;height:44px!important;overflow:visible!important;}
+ body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #chatAvatar .chat-active-dot{position:absolute!important;right:-1px!important;bottom:3px!important;z-index:5!important;}
+}
