@@ -1180,25 +1180,37 @@ function toggleChatHeaderMenu(){
   menu.classList.toggle("hidden",!open);
   toggle.setAttribute("aria-expanded",String(open));
 }
-let chatMenuLastTouchAt=0;
-const chatMenuButton=$("#chatMenuToggle");
-if(chatMenuButton){
-  /* Handle Android touch directly and ignore the synthetic click that follows it. */
-  chatMenuButton.addEventListener("touchend",e=>{
-    e.preventDefault();
-    e.stopPropagation();
-    chatMenuLastTouchAt=Date.now();
-    toggleChatHeaderMenu();
-  },{passive:false});
-}
-document.addEventListener("click",e=>{
+let chatMenuLastPointerAt=0;
+document.addEventListener("pointerdown",e=>{
   const target=e.target instanceof Element?e.target:null;
   if(!target)return;
   const toggle=target.closest("#chatMenuToggle");
   if(toggle){
     e.preventDefault();
     e.stopPropagation();
-    if(Date.now()-chatMenuLastTouchAt<800)return;
+    chatMenuLastPointerAt=Date.now();
+    const menu=$("#chatHeaderMenu");
+    const opening=!!menu?.classList.contains("hidden");
+    toggleChatHeaderMenu();
+    if(opening&&menu){
+      const rect=toggle.getBoundingClientRect();
+      menu.style.position="fixed";
+      menu.style.top=Math.round(rect.bottom+6)+"px";
+      menu.style.right=Math.max(8,Math.round(window.innerWidth-rect.right))+"px";
+      menu.style.left="auto";
+      menu.style.zIndex="2147483000";
+    }
+    return;
+  }
+  if(!target.closest(".chat-header-menu-wrap"))closeChatHeaderMenu();
+},true);
+document.addEventListener("click",e=>{
+  const target=e.target instanceof Element?e.target:null;
+  if(!target)return;
+  if(target.closest("#chatMenuToggle")){
+    e.preventDefault();
+    e.stopPropagation();
+    if(Date.now()-chatMenuLastPointerAt<1000)return;
     toggleChatHeaderMenu();
     return;
   }
