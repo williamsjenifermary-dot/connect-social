@@ -3562,3 +3562,101 @@ body.dark .app:has(#authView:not(.hidden)) .auth-card{
     width:126px!important;
   }
 }
+
+
+/* Definitive Find Friends row layout.
+   personCard() renders .person-identity as the wrapper around avatar + details,
+   so position that wrapper as one left-side unit instead of styling nested
+   elements as if they were direct children of .person-row. */
+#searchResults .person-row,
+#friendSuggestions .person-row{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto!important;
+  align-items:center!important;
+  justify-content:initial!important;
+  column-gap:12px!important;
+  row-gap:8px!important;
+  width:100%!important;
+}
+#searchResults .person-row>.person-identity,
+#friendSuggestions .person-row>.person-identity{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  justify-self:start!important;
+  align-self:center!important;
+  flex:0 1 auto!important;
+  width:max-content!important;
+  max-width:100%!important;
+  min-width:0!important;
+  gap:9px!important;
+  margin:0!important;
+  padding:0!important;
+}
+#searchResults .person-row>.person-identity>.person-avatar-link,
+#friendSuggestions .person-row>.person-identity>.person-avatar-link{
+  display:block!important;
+  position:static!important;
+  flex:0 0 42px!important;
+  width:42px!important;
+  height:42px!important;
+  min-width:42px!important;
+  margin:0!important;
+  padding:0!important;
+}
+#searchResults .person-row>.person-identity>.person-info,
+#friendSuggestions .person-row>.person-identity>.person-info{
+  display:flex!important;
+  flex:0 1 auto!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  justify-content:center!important;
+  justify-self:start!important;
+  width:max-content!important;
+  max-width:calc(100vw - 100px)!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:0!important;
+  text-align:left!important;
+}
+#searchResults .person-row>.person-identity .person-name-link,
+#friendSuggestions .person-row>.person-identity .person-name-link,
+#searchResults .person-row>.person-identity .person-info small,
+#friendSuggestions .person-row>.person-identity .person-info small{
+  display:block!important;
+  align-self:flex-start!important;
+  width:auto!important;
+  max-width:100%!important;
+  margin:0!important;
+  padding:0!important;
+  text-align:left!important;
+}
+#searchResults .person-row>.person-actions,
+#friendSuggestions .person-row>.person-actions{
+  display:flex!important;
+  grid-column:2!important;
+  grid-row:1!important;
+  justify-self:end!important;
+  align-self:center!important;
+  flex:0 0 auto!important;
+  width:auto!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:0!important;
+}
+@media(max-width:480px){
+  #searchResults .person-row>.person-identity>.person-avatar-link,
+  #friendSuggestions .person-row>.person-identity>.person-avatar-link{
+    flex-basis:38px!important;
+    width:38px!important;
+    height:38px!important;
+    min-width:38px!important;
+  }
+  #searchResults .person-row>.person-identity>.person-avatar-link .avatar,
+  #friendSuggestions .person-row>.person-identity>.person-avatar-link .avatar{
+    width:38px!important;
+    height:38px!important;
+    min-width:38px!important;
+  }
+}
