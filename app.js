@@ -1097,12 +1097,12 @@ async function sendPendingVoiceNote(){
     });
     const result=await response.json();
     if(!response.ok||!result.success)throw new Error(result.error||"Could not upload voice note.");
-    await db.collection("chats").doc(id).set({members:[me.uid,activeFriend.uid],updatedAt:serverTime()},{merge:true});
+    const friendUid=activeFriend.uid;
     await db.collection("chats").doc(id).collection("messages").add({
       uid:me.uid,displayName:profile.displayName,voiceNoteId:result.id,
       voiceMimeType:pendingVoiceBlob.type||"audio/webm",voiceDurationSeconds:pendingVoiceDuration,createdAt:serverTime()
     });
-    await notify(activeFriend.uid,"message","New voice note from "+profile.displayName,profile.displayName);
+    db.collection("chats").doc(id).set({members:[me.uid,friendUid],updatedAt:serverTime()},{merge:true}).catch(err=>console.warn("Chat metadata update failed:",err));
     clearVoicePreview();
     $("#voiceNoteStatus").textContent="Voice note sent.";
   }catch(err){
@@ -1259,9 +1259,9 @@ async function sendChatPhoto(){
   const send=$("#messageForm button[type='submit']");send.disabled=true;
   const caption=$("#messageInput").value.trim(),photo=pendingChatPhotoData,id=chatId(me.uid,activeFriend.uid);
   try{
-    await db.collection("chats").doc(id).set({members:[me.uid,activeFriend.uid],updatedAt:serverTime()},{merge:true});
+    const friendUid=activeFriend.uid;
     await db.collection("chats").doc(id).collection("messages").add({uid:me.uid,displayName:profile.displayName,text:caption,photoData:photo,photoMimeType:"image/jpeg",createdAt:serverTime()});
-    await notify(activeFriend.uid,"message","New photo from "+profile.displayName,profile.displayName);
+    db.collection("chats").doc(id).set({members:[me.uid,friendUid],updatedAt:serverTime()},{merge:true}).catch(err=>console.warn("Chat metadata update failed:",err));
     clearChatPhotoPreview();$("#messageInput").value="";$("#chatPhotoStatus").textContent="Photo sent.";
   }catch(err){alert("Photo failed to send: "+err.message);}
   finally{send.disabled=false;}
@@ -1540,7 +1540,7 @@ $("#deleteSelectedMessages").onclick=async()=>{
 };
 $("#chatHeaderMenu").addEventListener("click",e=>{e.stopPropagation();if(e.target.closest("button")&&!e.target.closest("#selectChatMessages"))closeChatHeaderMenu();});
 
-$("#messageForm").onsubmit=async e=>{e.preventDefault();if(!activeFriend){alert("Choose a friend first.");return;}if(pendingVoiceBlob){await sendPendingVoiceNote();return;}if(pendingChatPhotoData){await sendChatPhoto();return;}const text=$("#messageInput").value.trim();if(!text)return;if(typingTimer)clearTimeout(typingTimer);await setMyTyping(false);const id=chatId(me.uid,activeFriend.uid);try{await db.collection("chats").doc(id).set({members:[me.uid,activeFriend.uid],updatedAt:serverTime()},{merge:true});await db.collection("chats").doc(id).collection("messages").add({uid:me.uid,displayName:profile.displayName,text,createdAt:serverTime()});await notify(activeFriend.uid,"message","New message from "+profile.displayName,profile.displayName);$("#messageForm").reset();}catch(err){alert("Message failed: "+err.message);}};
+$("#messageForm").onsubmit=async e=>{e.preventDefault();if(!activeFriend){alert("Choose a friend first.");return;}if(pendingVoiceBlob){await sendPendingVoiceNote();return;}if(pendingChatPhotoData){await sendChatPhoto();return;}const text=$("#messageInput").value.trim();if(!text)return;const friendUid=activeFriend.uid,id=chatId(me.uid,friendUid),chatRef=db.collection("chats").doc(id);if(typingTimer)clearTimeout(typingTimer);setMyTyping(false).catch(()=>{});const send=$("#messageForm button[type='submit']");if(send)send.disabled=true;try{await chatRef.collection("messages").add({uid:me.uid,displayName:profile.displayName,text,createdAt:serverTime()});$("#messageForm").reset();chatRef.set({members:[me.uid,friendUid],updatedAt:serverTime()},{merge:true}).catch(err=>console.warn("Chat metadata update failed:",err));}catch(err){alert("Message failed: "+err.message);}finally{if(send)send.disabled=false;}};
 function watchNotifications(){
   if(stopNotifications)stopNotifications();
 
@@ -1549,7 +1549,7 @@ function watchNotifications(){
     .orderBy("createdAt","desc")
     .limit(30)
     .onSnapshot(s=>{
-      const visibleDocs=s.docs.filter(d=>{const n=d.data();return !(n.type==="message"&&chatPreferences[n.from]?.muted);});
+      const visibleDocs=s.docs.filter(d=>d.data().type!=="message");
       const unread=visibleDocs.filter(d=>!d.data().read).length;
       $("#notificationBadge").textContent=unread?String(unread):"";const headerDot=$("#headerNotificationDot");if(headerDot)headerDot.classList.toggle("has-unread",unread>0);
 
