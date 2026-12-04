@@ -18,6 +18,8 @@
     if (!profile) return;
     byId("profileUsername").value = profile.username || "";
     byId("profileGender").value = profile.gender || "unspecified";
+    setupProfileCountryPicker();
+    setProfileCountryValue(profile.country || "");
     byId("profileShowAge").checked = profile.showAgePublicly === true;
     db.collection("users").doc(me.uid).collection("private").doc("details").get().then(s => {
       if (s.exists) byId("profileAge").value = s.data().age || "";
@@ -28,6 +30,73 @@
     byId("bioCount").textContent = (profile.bio || "").length + " / 160";
     updatePreview();
   };
+
+  function setProfileCountryValue(country) {
+    const source = byId("signupCountry");
+    const option = source ? [...source.options].find(item => item.value === country) : null;
+    byId("profileCountryValue").textContent = option ? option.textContent : (country || "Select your country");
+    byId("profileCountryList")?.querySelectorAll(".country-picker-option").forEach(button => button.setAttribute("aria-selected", String(button.dataset.country === country)));
+  }
+
+  function filterProfileCountries(query) {
+    const normalized = String(query || "").trim().toLowerCase();
+    let count = 0;
+    byId("profileCountryList").querySelectorAll(".country-picker-option").forEach(button => {
+      const match = button.textContent.toLowerCase().includes(normalized);
+      button.hidden = !match;
+      if (match) count++;
+    });
+    byId("profileCountryEmpty").classList.toggle("hidden", count > 0);
+  }
+
+  function setupProfileCountryPicker() {
+    const source = byId("signupCountry"), list = byId("profileCountryList");
+    if (!source || !list || list.dataset.ready === "true") return;
+    [...source.options].filter(option => option.value).forEach(option => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "country-picker-option";
+      button.textContent = option.textContent;
+      button.dataset.country = option.value;
+      button.setAttribute("role", "option");
+      button.setAttribute("aria-selected", "false");
+      button.addEventListener("click", () => {
+        setProfileCountryValue(option.value);
+        byId("profileCountryPanel").classList.add("hidden");
+        byId("profileCountryTrigger").setAttribute("aria-expanded", "false");
+        updatePreview();
+      });
+      list.appendChild(button);
+    });
+    list.dataset.ready = "true";
+    byId("profileCountryTrigger").addEventListener("click", () => {
+      const panel = byId("profileCountryPanel"), opening = panel.classList.contains("hidden");
+      panel.classList.toggle("hidden", !opening);
+      byId("profileCountryTrigger").setAttribute("aria-expanded", String(opening));
+      if (opening) {
+        byId("profileCountrySearch").value = "";
+        filterProfileCountries("");
+        byId("profileCountrySearch").focus();
+      }
+    });
+    byId("profileCountrySearch").addEventListener("input", event => filterProfileCountries(event.target.value));
+    byId("profileCountrySearch").addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        byId("profileCountryPanel").classList.add("hidden");
+        byId("profileCountryTrigger").setAttribute("aria-expanded", "false");
+      }
+      if (event.key === "Enter") {
+        event.preventDefault();
+        byId("profileCountryList").querySelector(".country-picker-option:not([hidden])")?.click();
+      }
+    });
+    document.addEventListener("click", event => {
+      if (!event.target.closest(".profile-country-field")) {
+        byId("profileCountryPanel").classList.add("hidden");
+        byId("profileCountryTrigger").setAttribute("aria-expanded", "false");
+      }
+    });
+  }
 
   function updatePreview() {
     if (!profile) return;
@@ -40,9 +109,11 @@
     const username = (byId("profileUsername").value || profile.username || "").trim();
     const displayName = (byId("displayName").value || profile.displayName || username).trim();
     const bio = byId("bioInput").value || profile.bio || "";
+    const countryLabel = byId("profileCountryValue")?.textContent || "";
+    const country = countryLabel === "Select your country" ? "" : countryLabel;
     byId("previewName").textContent = displayName || username;
     byId("previewUsername").textContent = username ? "@" + username : "";
-    byId("previewCountry").textContent = profile.country && profile.showCountryPublicly !== false ? "📍 " + profile.country : "";
+    byId("previewCountry").textContent = country && profile.showCountryPublicly !== false ? "📍 " + country : "";
     byId("previewBio").textContent = bio || "No bio yet.";
     byId("previewAvatar").innerHTML = profile.photoURL
       ? '<img src="' + esc(profile.photoURL) + '" alt="Profile picture">'
@@ -159,6 +230,8 @@ function compressCover(file) {
       const displayName = byId("displayName").value.trim().slice(0, 40) || username;
       const bio = byId("bioInput").value.trim().slice(0, 160);
       const gender = byId("profileGender").value;
+      const countryLabel = byId("profileCountryValue").textContent;
+      const country = countryLabel === "Select your country" ? "" : countryLabel;
       const age = Number(byId("profileAge").value);
       const showAgePublicly = byId("profileShowAge").checked;
       if (!["male", "female", "unspecified"].includes(gender)) throw new Error("Choose a gender option.");
@@ -234,6 +307,7 @@ if (coverFile) {
         displayName,
         bio,
         gender,
+        country,
         showAgePublicly,
         age: showAgePublicly ? age : firebase.firestore.FieldValue.delete(),
         photoURL,
@@ -243,7 +317,7 @@ if (coverFile) {
       await db.collection("users").doc(me.uid).collection("private").doc("details").set({age}, {merge:true});
       message("profileSaveMessage", "Updating your account…");
       await me.updateProfile({ displayName });
-      profile = { ...profile, username, displayName, bio, photoURL, coverPhotoURL, gender, showAgePublicly, age: showAgePublicly ? age : undefined };
+      profile = { ...profile, username, displayName, bio, photoURL, coverPhotoURL, gender, country, showAgePublicly, age: showAgePublicly ? age : undefined };
       byId("avatarInput").value = "";
       renderProfile();
       message("profileSaveMessage", "Your profile has been saved.");
