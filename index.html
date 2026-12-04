@@ -32,6 +32,10 @@
 <label class="gender-choice"><input type="radio" name="signupGenderChoice" value="unspecified"><span class="gender-circle" aria-hidden="true"></span><span>Prefer not to say</span></label>
 </div><select id="signupGender" class="hidden"><option value="">Choose</option><option value="female">Female</option><option value="male">Male</option><option value="unspecified">Prefer not to say</option></select>
 </div>
+<div class="signup-location-fields">
+<label>Country<input id="signupCountry" type="text" maxlength="80" autocomplete="country-name" placeholder="Enter your country"></label>
+<label>City<input id="signupCity" type="text" maxlength="80" autocomplete="address-level2" placeholder="Enter your city"></label>
+</div>
 </div>
 <label id="emailField">Email / Phone number<input id="email" type="text" inputmode="text" autocomplete="username" placeholder="Enter your email or phone number"></label>
 <label id="passwordField">New password<input id="password" type="password" minlength="6" autocomplete="new-password" placeholder="At least 6 characters"></label>
