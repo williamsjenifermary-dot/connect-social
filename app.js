@@ -161,6 +161,22 @@ $("#forgotPasswordBtn").onclick=async()=>{
 };
 
 document.querySelectorAll('input[name="signupGenderChoice"]').forEach(r=>r.addEventListener("change",()=>{$("#signupGender").value=r.value;}));
+const signupCountry=$("#signupCountry"),countryTrigger=$("#signupCountryTrigger"),countryPanel=$("#signupCountryPanel"),countryList=$("#signupCountryList"),countryValue=$("#signupCountryValue");
+if(signupCountry&&countryTrigger&&countryPanel&&countryList&&countryValue){
+ signupCountry.querySelectorAll("option").forEach(option=>{
+  if(!option.value)return;
+  const item=document.createElement("button");item.type="button";item.className="country-picker-option";item.role="option";item.textContent=option.textContent;item.dataset.value=option.value;
+  item.addEventListener("click",()=>{signupCountry.value=option.value;signupCountry.dispatchEvent(new Event("change",{bubbles:true}));countryPanel.classList.add("hidden");countryTrigger.setAttribute("aria-expanded","false");countryTrigger.focus();});
+  countryList.appendChild(item);
+ });
+ const syncCountryPicker=()=>{countryValue.textContent=signupCountry.selectedOptions[0]?.textContent||"Select your country";countryList.querySelectorAll(".country-picker-option").forEach(item=>item.setAttribute("aria-selected",String(item.dataset.value===signupCountry.value)));};
+ signupCountry.addEventListener("change",syncCountryPicker);
+ countryTrigger.addEventListener("click",()=>{const opening=countryPanel.classList.contains("hidden");countryPanel.classList.toggle("hidden",!opening);countryTrigger.setAttribute("aria-expanded",String(opening));if(opening){const selected=countryList.querySelector('[data-value="'+CSS.escape(signupCountry.value)+'"]');if(selected)selected.scrollIntoView({block:"nearest"});}});
+ document.addEventListener("click",event=>{if(!event.target.closest(".country-picker")){countryPanel.classList.add("hidden");countryTrigger.setAttribute("aria-expanded","false");}});
+ countryTrigger.addEventListener("keydown",event=>{if(event.key==="Escape"){countryPanel.classList.add("hidden");countryTrigger.setAttribute("aria-expanded","false");countryTrigger.focus();}});
+ syncCountryPicker();
+}
+
 $("#email").addEventListener("input",()=>{const value=$("#email").value.trim(),phone=isPhoneValue(value);show($("#passwordField"),!phone);setRequired("#password",!phone);if(!phone&&phoneConfirmation)resetPhoneFlow();show($("#forgotPasswordBtn"),!phone&&mode==="login");show($("#emailCodeField"),!phone&&mode==="signup"&&emailCodeSent&&!emailCodeVerified);show($("#emailCodeVerify"),!phone&&mode==="signup"&&emailCodeSent&&!emailCodeVerified);$("#authSubmit").textContent=phone?"Send verification code":(mode==="signup"?(emailCodeVerified?"Create account":"Send verification code"):"Login");if(phone&&emailCodeSent){resetEmailCodeFlow();updateAuthForm();}else if(emailCodeSent&&value.toLowerCase()!==emailCodeAddress){resetEmailCodeFlow();updateAuthForm();note("#authMessage","Email changed. Request a new verification code.");}});
 const VERIFICATION_API="https://connect-social-verification.williamsjenifermary.workers.dev";
 $("#emailCodeVerify").onclick=async()=>{const email=$("#email").value.trim().toLowerCase(),code=$("#emailCode").value.trim();if(!/^\d{6}$/.test(code)){note("#authMessage","Enter the 6-digit code.");return;}note("#authMessage","Checking your code…");try{const res=await fetch(VERIFICATION_API+"/verify-code",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,code})});const data=await res.json();if(!res.ok||!data.verified)throw new Error(data.error||"Code verification failed.");emailCodeVerified=true;updateAuthForm();note("#authMessage","Email verified. Tap Create account to finish.");}catch(err){note("#authMessage",err.message||"Could not verify the code. Try again.");}};
