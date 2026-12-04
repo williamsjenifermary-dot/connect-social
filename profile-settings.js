@@ -24,6 +24,7 @@
     }).catch(err => console.warn("Could not load private age setting:", err));
     byId("accountEmail").textContent = me && me.email ? me.email : "Phone sign-in account";
     byId("showOnlineToggle").checked = profile.showOnlineStatus !== false;
+    byId("showCountryPubliclyToggle").checked = profile.showCountryPublicly !== false;
     byId("bioCount").textContent = (profile.bio || "").length + " / 160";
     updatePreview();
   };
@@ -41,6 +42,7 @@
     const bio = byId("bioInput").value || profile.bio || "";
     byId("previewName").textContent = displayName || username;
     byId("previewUsername").textContent = username ? "@" + username : "";
+    byId("previewCountry").textContent = profile.country && profile.showCountryPublicly !== false ? "📍 " + profile.country : "";
     byId("previewBio").textContent = bio || "No bio yet.";
     byId("previewAvatar").innerHTML = profile.photoURL
       ? '<img src="' + esc(profile.photoURL) + '" alt="Profile picture">'
@@ -269,12 +271,14 @@ if (coverFile) {
   byId("savePrivacy").addEventListener("click", async () => {
     if (!me || !profile) return;
     const showOnlineStatus = byId("showOnlineToggle").checked;
+    const showCountryPublicly = byId("showCountryPubliclyToggle").checked;
     try {
       await db.collection("users").doc(me.uid).set({
         showOnlineStatus,
+        showCountryPublicly,
         online: showOnlineStatus ? true : false
       }, { merge: true });
-      profile = { ...profile, showOnlineStatus, online: showOnlineStatus };
+      profile = { ...profile, showOnlineStatus, showCountryPublicly, online: showOnlineStatus };
       message("privacyMessage", "Privacy setting saved.");
     } catch (error) {
       message("privacyMessage", error.message || "Could not save this setting.");
