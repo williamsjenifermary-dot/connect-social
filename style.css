@@ -4027,3 +4027,10 @@ body.dark .country-picker-option{color:#fff!important}
 body.dark .country-picker-trigger,body.dark .country-picker-panel,body.dark .country-picker-search-wrap{background:#242526!important;color:#fff!important;border-color:#55585c!important}
 body.dark .country-picker-search{background:#3a3b3c!important;color:#fff!important;border-color:#55585c!important}
 body.dark .country-picker-option{color:#fff!important}
+
+
+/* Country picker layout inside full-screen profile settings */
+.profile-country-field{position:relative;display:grid;gap:6px;text-align:left;min-width:0;margin:12px 0}
+.profile-country-field .country-picker{width:100%;min-width:0}
+.profile-country-field .country-picker-panel{max-height:320px}
+.profile-country-field .country-picker-list{max-height:258px}
