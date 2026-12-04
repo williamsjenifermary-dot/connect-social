@@ -346,14 +346,18 @@ if (coverFile) {
     if (!me || !profile) return;
     const showOnlineStatus = byId("showOnlineToggle").checked;
     const showCountryPublicly = byId("showCountryPubliclyToggle").checked;
+    const countryLabel = byId("profileCountryValue")?.textContent || "";
+    const country = countryLabel === "Select your country" ? (profile.country || "") : countryLabel.trim();
     try {
       await db.collection("users").doc(me.uid).set({
         showOnlineStatus,
         showCountryPublicly,
+        country,
         online: showOnlineStatus ? true : false
       }, { merge: true });
-      profile = { ...profile, showOnlineStatus, showCountryPublicly, online: showOnlineStatus };
-      message("privacyMessage", "Privacy setting saved.");
+      profile = { ...profile, showOnlineStatus, showCountryPublicly, country, online: showOnlineStatus };
+      updatePreview();
+      message("privacyMessage", "Privacy setting and country visibility saved.");
     } catch (error) {
       message("privacyMessage", error.message || "Could not save this setting.");
     }
