@@ -116,13 +116,12 @@
     }
     const now=Date.now();
     if(now<exitArmedUntil){
-      showExitNotice();
-      history.pushState(stateFor(currentPage()),"",location.href);
-    }else{
-      exitArmedUntil=now+2200;
-      showExitNotice();
-      history.pushState(stateFor(currentPage()),"",location.href);
+      // A second Back press within the short confirmation window may leave the site.
+      return;
     }
+    exitArmedUntil=now+2200;
+    showExitNotice();
+    history.pushState(stateFor(currentPage()),"",location.href);
   });
 
   // A starting in-app history entry lets Back be handled before leaving the site.
