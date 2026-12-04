@@ -215,6 +215,7 @@
       <div class="my-profile-identity">
         <h2 id="myProfileName">Your name</h2>
         <p id="myProfileUsername" class="muted">@username</p>
+        <p id="myProfileCountry" class="muted"></p>
         <p id="myProfileBio">No bio yet.</p>
       </div>
       <div id="myOwnProfileStats" class="my-profile-stats">Friends · Followers · Following</div>
@@ -271,12 +272,13 @@
       <section class="card profile-panel hidden" data-profile-panel="privacy">
         <h3>Privacy settings</h3><p class="muted">Choose whether other members can see your online indicator.</p>
         <label class="setting-switch"><span><strong>Show online status</strong><small>When off, your profile will appear offline.</small></span><input id="showOnlineToggle" type="checkbox" checked></label>
+        <label class="setting-switch"><span><strong>Show my country publicly</strong><small>When off, only you can see your country.</small></span><input id="showCountryPubliclyToggle" type="checkbox" checked></label>
         <button class="primary" id="savePrivacy" type="button">Save privacy settings</button><p id="privacyMessage" class="settings-message" role="status"></p>
         <p class="field-help">This controls your online indicator only. Other profile details remain visible to signed-in members.</p>
       </section>
       <section class="card profile-panel hidden" data-profile-panel="preview">
         <h3>Profile preview</h3><p class="muted">This is how your profile details currently appear.</p>
-        <div class="profile-preview-card"><div class="avatar large" id="previewAvatar">?</div><h2 id="previewName"></h2><p id="previewUsername" class="muted"></p><p id="previewBio"></p></div>
+        <div class="profile-preview-card"><div class="avatar large" id="previewAvatar">?</div><h2 id="previewName"></h2><p id="previewUsername" class="muted"></p><p id="previewCountry" class="muted"></p><p id="previewBio"></p></div>
       </section>
     </div>
   </div>
@@ -406,8 +408,8 @@
 <script>
 const firebaseConfig={apiKey:"AIzaSyBKTeql4DWdavKlf8RUtK_zsQGuVR0Xx9k",authDomain:"connect-social-63050.firebaseapp.com",projectId:"connect-social-63050",storageBucket:"connect-social-63050.firebasestorage.app",messagingSenderId:"395434232620",appId:"1:395434232620:web:592cefecd342974918ba89",measurementId:"G-FXS0D0Y991"};
 firebase.initializeApp(firebaseConfig);
-</script><script src="app.js?v=signup-country-city-20261204"></script><script src="notification-center.js?v=notification-selection-navigation-20261201"></script>
-<script src="profile-settings.js?v=android-compact-layout-20261129"></script>
+</script><script src="app.js?v=public-country-privacy-20261204"></script><script src="notification-center.js?v=notification-selection-navigation-20261201"></script>
+<script src="profile-settings.js?v=country-privacy-setting-20261204"></script>
 <script src="premium.js?v=premium-email-verification-gate-20261130"></script><script src="premium-subscription.js?v=automatic-premium-expiry-20261201"></script><script src="admin.js?v=manual-verification-audit-20261201"></script><script src="premium-admin.js?v=test-transaction-dashboard-20261201"></script><script src="premium-subscription-admin.js?v=premium-admin-panel-20261201"></script><script src="support-center.js?v=android-compact-layout-20261129"></script><script src="refresh.js?v=find-friends-design-20261203b"></script>
 <script src="back-navigation.js?v=universal-back-navigation-20261204"></script>
 
