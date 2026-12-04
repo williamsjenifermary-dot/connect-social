@@ -161,21 +161,41 @@ $("#forgotPasswordBtn").onclick=async()=>{
 };
 
 document.querySelectorAll('input[name="signupGenderChoice"]').forEach(r=>r.addEventListener("change",()=>{$("#signupGender").value=r.value;}));
-const signupCountry=$("#signupCountry"),countryTrigger=$("#signupCountryTrigger"),countryPanel=$("#signupCountryPanel"),countryList=$("#signupCountryList"),countryValue=$("#signupCountryValue");
-if(signupCountry&&countryTrigger&&countryPanel&&countryList&&countryValue){
- signupCountry.querySelectorAll("option").forEach(option=>{
-  if(!option.value)return;
-  const item=document.createElement("button");item.type="button";item.className="country-picker-option";item.role="option";item.textContent=option.textContent;item.dataset.value=option.value;
-  item.addEventListener("click",()=>{signupCountry.value=option.value;signupCountry.dispatchEvent(new Event("change",{bubbles:true}));countryPanel.classList.add("hidden");countryTrigger.setAttribute("aria-expanded","false");countryTrigger.focus();});
+
+const signupCountry=$("#signupCountry"),countryTrigger=$("#signupCountryTrigger"),countryPanel=$("#signupCountryPanel"),countryList=$("#signupCountryList"),countryValue=$("#signupCountryValue"),countrySearch=$("#signupCountrySearch"),countryEmpty=$("#signupCountryEmpty");
+if(signupCountry&&countryTrigger&&countryPanel&&countryList&&countryValue&&countrySearch){
+ const countryOptions=[...signupCountry.options].filter(option=>option.value);
+ countryOptions.forEach(option=>{
+  const item=document.createElement("button");item.type="button";item.className="country-picker-option";item.setAttribute("role","option");item.textContent=option.textContent;item.dataset.value=option.value;
+  item.addEventListener("click",()=>{
+   signupCountry.value=option.value;
+   signupCountry.dispatchEvent(new Event("change",{bubbles:true}));
+   countryPanel.classList.add("hidden");countryTrigger.setAttribute("aria-expanded","false");countrySearch.value="";filterCountryOptions();countryTrigger.focus();
+  });
   countryList.appendChild(item);
  });
  const syncCountryPicker=()=>{countryValue.textContent=signupCountry.selectedOptions[0]?.textContent||"Select your country";countryList.querySelectorAll(".country-picker-option").forEach(item=>item.setAttribute("aria-selected",String(item.dataset.value===signupCountry.value)));};
+ function filterCountryOptions(){
+  const query=countrySearch.value.trim().toLocaleLowerCase();let shown=0;
+  countryList.querySelectorAll(".country-picker-option").forEach(item=>{const match=item.textContent.toLocaleLowerCase().includes(query);item.hidden=!match;if(match)shown++;});
+  countryEmpty.classList.toggle("hidden",shown!==0);
+ }
  signupCountry.addEventListener("change",syncCountryPicker);
- countryTrigger.addEventListener("click",()=>{const opening=countryPanel.classList.contains("hidden");countryPanel.classList.toggle("hidden",!opening);countryTrigger.setAttribute("aria-expanded",String(opening));if(opening){const selected=countryList.querySelector('[data-value="'+CSS.escape(signupCountry.value)+'"]');if(selected)selected.scrollIntoView({block:"nearest"});}});
+ countryTrigger.addEventListener("click",()=>{
+  const opening=countryPanel.classList.contains("hidden");
+  countryPanel.classList.toggle("hidden",!opening);countryTrigger.setAttribute("aria-expanded",String(opening));
+  if(opening){countrySearch.value="";filterCountryOptions();requestAnimationFrame(()=>countrySearch.focus());}
+ });
+ countrySearch.addEventListener("input",filterCountryOptions);
+ countrySearch.addEventListener("keydown",event=>{
+  if(event.key==="Escape"){countryPanel.classList.add("hidden");countryTrigger.setAttribute("aria-expanded","false");countryTrigger.focus();}
+  if(event.key==="Enter"){event.preventDefault();const first=countryList.querySelector(".country-picker-option:not([hidden])");if(first)first.click();}
+ });
  document.addEventListener("click",event=>{if(!event.target.closest(".country-picker")){countryPanel.classList.add("hidden");countryTrigger.setAttribute("aria-expanded","false");}});
- countryTrigger.addEventListener("keydown",event=>{if(event.key==="Escape"){countryPanel.classList.add("hidden");countryTrigger.setAttribute("aria-expanded","false");countryTrigger.focus();}});
- syncCountryPicker();
+ countryTrigger.addEventListener("keydown",event=>{if(event.key==="Escape"){countryPanel.classList.add("hidden");countryTrigger.setAttribute("aria-expanded","false");}});
+ syncCountryPicker();filterCountryOptions();
 }
+
 
 $("#email").addEventListener("input",()=>{const value=$("#email").value.trim(),phone=isPhoneValue(value);show($("#passwordField"),!phone);setRequired("#password",!phone);if(!phone&&phoneConfirmation)resetPhoneFlow();show($("#forgotPasswordBtn"),!phone&&mode==="login");show($("#emailCodeField"),!phone&&mode==="signup"&&emailCodeSent&&!emailCodeVerified);show($("#emailCodeVerify"),!phone&&mode==="signup"&&emailCodeSent&&!emailCodeVerified);$("#authSubmit").textContent=phone?"Send verification code":(mode==="signup"?(emailCodeVerified?"Create account":"Send verification code"):"Login");if(phone&&emailCodeSent){resetEmailCodeFlow();updateAuthForm();}else if(emailCodeSent&&value.toLowerCase()!==emailCodeAddress){resetEmailCodeFlow();updateAuthForm();note("#authMessage","Email changed. Request a new verification code.");}});
 const VERIFICATION_API="https://connect-social-verification.williamsjenifermary.workers.dev";
