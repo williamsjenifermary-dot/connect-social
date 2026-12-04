@@ -7,6 +7,7 @@ const FILES_TO_CACHE = [
   "./refresh.css",
   "./refresh.js",
   "./app.js",
+  "./back-navigation.js",
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png"
