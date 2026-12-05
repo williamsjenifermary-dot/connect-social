@@ -34,6 +34,7 @@
   function setProfileCountryValue(country) {
     const source = byId("signupCountry");
     const option = source ? [...source.options].find(item => item.value === country) : null;
+    if (source) source.value = option ? option.value : "";
     byId("profileCountryValue").textContent = option ? option.textContent : (country || "Select your country");
     byId("profileCountryList")?.querySelectorAll(".country-picker-option").forEach(button => button.setAttribute("aria-selected", String(button.dataset.country === country)));
   }
@@ -230,8 +231,8 @@ function compressCover(file) {
       const displayName = byId("displayName").value.trim().slice(0, 40) || username;
       const bio = byId("bioInput").value.trim().slice(0, 160);
       const gender = byId("profileGender").value;
-      const countryLabel = byId("profileCountryValue").textContent;
-      const country = countryLabel === "Select your country" ? "" : countryLabel;
+      const countryLabel = byId("profileCountryValue").textContent.trim();
+      const country = byId("signupCountry")?.value || (countryLabel === "Select your country" ? "" : countryLabel);
       const age = Number(byId("profileAge").value);
       const showAgePublicly = byId("profileShowAge").checked;
       if (!["male", "female", "unspecified"].includes(gender)) throw new Error("Choose a gender option.");
@@ -346,8 +347,8 @@ if (coverFile) {
     if (!me || !profile) return;
     const showOnlineStatus = byId("showOnlineToggle").checked;
     const showCountryPublicly = byId("showCountryPubliclyToggle").checked;
-    const countryLabel = byId("profileCountryValue")?.textContent || "";
-    const country = countryLabel === "Select your country" ? (profile.country || "") : countryLabel.trim();
+    const countryLabel = byId("profileCountryValue")?.textContent?.trim() || "";
+    const country = byId("signupCountry")?.value || (countryLabel === "Select your country" ? (profile.country || "") : countryLabel);
     try {
       await db.collection("users").doc(me.uid).set({
         showOnlineStatus,
