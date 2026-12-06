@@ -23,6 +23,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FieldValue
 
 private val ConnectBlue = Color(0xFF2563EB)
 private val DeepNavy = Color(0xFF081830)
@@ -112,17 +114,53 @@ private fun NativeConnectSocial() {
                                 val profileUpdate = com.google.firebase.auth.userProfileChangeRequest {
                                     displayName = fullName.trim()
                                 }
-                                user?.updateProfile(profileUpdate)?.addOnCompleteListener {
-                                    user.sendEmailVerification().addOnCompleteListener { verification ->
+                                user?.updateProfile(profileUpdate)?.addOnCompleteListener { profileTask ->
+                                    if (!profileTask.isSuccessful) {
                                         loading = false
-                                        if (verification.isSuccessful) {
-                                            auth.signOut()
-                                            mode = "login"
-                                            password = ""
-                                            message = "Account created. Check your email for the verification link, then log in."
-                                        } else {
-                                            message = "Account created, but the verification email could not be sent. Try logging in and requesting it again."
-                                        }
+                                        message = "Account created, but the profile could not be updated."
+                                    } else {
+                                        val safeBase = email.substringBefore("@").lowercase()
+                                            .replace(Regex("[^a-z0-9._-]"), "")
+                                            .take(16).ifBlank { "member" }
+                                        val username = safeBase + user.uid.takeLast(5).lowercase()
+                                        val profileData = hashMapOf<String, Any>(
+                                            "uid" to user.uid,
+                                            "email" to email.trim(),
+                                            "username" to username,
+                                            "usernameLower" to username,
+                                            "displayName" to fullName.trim(),
+                                            "firstName" to fullName.trim().substringBefore(" "),
+                                            "lastName" to fullName.trim().substringAfter(" ", ""),
+                                            "bio" to "",
+                                            "photoURL" to "",
+                                            "gender" to "unspecified",
+                                            "showAgePublicly" to false,
+                                            "showOnlineStatus" to true,
+                                            "showCountryPublicly" to true,
+                                            "online" to false,
+                                            "createdAt" to FieldValue.serverTimestamp()
+                                        )
+                                        FirebaseFirestore.getInstance().collection("users").document(user.uid)
+                                            .set(profileData)
+                                            .addOnCompleteListener { saveTask ->
+                                                if (!saveTask.isSuccessful) {
+                                                    loading = false
+                                                    message = "Account created, but saving your profile failed: " +
+                                                        (saveTask.exception?.localizedMessage ?: "Please try again.")
+                                                } else {
+                                                    user.sendEmailVerification().addOnCompleteListener { verification ->
+                                                        loading = false
+                                                        if (verification.isSuccessful) {
+                                                            auth.signOut()
+                                                            mode = "login"
+                                                            password = ""
+                                                            message = "Account created. Check your email for the verification link, then log in."
+                                                        } else {
+                                                            message = "Account created, but the verification email could not be sent. Try logging in and requesting it again."
+                                                        }
+                                                    }
+                                                }
+                                            }
                                     }
                                 } ?: run {
                                     loading = false
