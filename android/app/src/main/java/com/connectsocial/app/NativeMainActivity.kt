@@ -46,6 +46,24 @@ private val Panel = Color(0xFF102344)
 private val MutedText = Color(0xFF9FB4D0)
 
 class NativeMainActivity : ComponentActivity() {
+    override fun onStart() {
+        super.onStart()
+        FirebaseAuth.getInstance().currentUser?.uid?.let { uid ->
+            FirebaseFirestore.getInstance().collection("users").document(uid).update(
+                mapOf("online" to true, "lastSeen" to FieldValue.serverTimestamp())
+            )
+        }
+    }
+
+    override fun onStop() {
+        FirebaseAuth.getInstance().currentUser?.uid?.let { uid ->
+            FirebaseFirestore.getInstance().collection("users").document(uid).update(
+                mapOf("online" to false, "lastSeen" to FieldValue.serverTimestamp())
+            )
+        }
+        super.onStop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
@@ -465,23 +483,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier
                 }
             }
         }
-        item {
-            Text("Stories", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.padding(horizontal = 16.dp))
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                listOf("Your story", "Friends", "Explore", "Moments").forEachIndexed { index, label ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(68.dp)) {
-                        Box(Modifier.size(58.dp).background(if (index == 0) ConnectBlue else Color(0xFF1B3A63), CircleShape), contentAlignment = Alignment.Center) {
-                            Text(if (index == 0) "+" else "•", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Spacer(Modifier.height(5.dp))
-                        Text(label, color = MutedText, fontSize = 10.sp, maxLines = 1)
-                    }
-                }
-            }
-        }
+        item { NativeStories(uid = uid, displayName = displayName) }
         if (status.isNotBlank()) {
             item { Text(status, color = MutedText, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 18.dp)) }
         }
@@ -590,6 +592,8 @@ private fun NativeProfile(email: String, uid: String) {
     var username by remember { mutableStateOf("") }
     var bio by remember { mutableStateOf("") }
     var country by remember { mutableStateOf("") }
+    var showOnlineStatus by remember { mutableStateOf(true) }
+    var showCountryPublicly by remember { mutableStateOf(true) }
     var saving by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Loading profile…") }
 
@@ -602,6 +606,8 @@ private fun NativeProfile(email: String, uid: String) {
                 username = snap.getString("username") ?: ""
                 bio = snap.getString("bio") ?: ""
                 country = snap.getString("country") ?: ""
+                showOnlineStatus = snap.getBoolean("showOnlineStatus") ?: true
+                showCountryPublicly = snap.getBoolean("showCountryPublicly") ?: true
                 status = ""
             } else {
                 status = "Your profile is not available yet."
@@ -625,6 +631,20 @@ private fun NativeProfile(email: String, uid: String) {
                 OutlinedTextField(value = username, onValueChange = { username = it.trim().removePrefix("@") }, modifier = Modifier.fillMaxWidth(), label = { Text("Username") }, singleLine = true, leadingIcon = { Text("@") })
                 OutlinedTextField(value = bio, onValueChange = { bio = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Bio") }, minLines = 2, maxLines = 4)
                 OutlinedTextField(value = country, onValueChange = { country = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Country") }, singleLine = true)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Show online status", color = Color.White)
+                        Text("Let friends see when you're active.", color = MutedText, fontSize = 11.sp)
+                    }
+                    Switch(checked = showOnlineStatus, onCheckedChange = { showOnlineStatus = it })
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Show country publicly", color = Color.White)
+                        Text("Allow members to see your country.", color = MutedText, fontSize = 11.sp)
+                    }
+                    Switch(checked = showCountryPublicly, onCheckedChange = { showCountryPublicly = it })
+                }
                 Button(
                     onClick = {
                         if (name.isNotBlank() && !saving) {
@@ -635,7 +655,9 @@ private fun NativeProfile(email: String, uid: String) {
                                 "username" to username.trim(),
                                 "usernameLower" to username.trim().lowercase(),
                                 "bio" to bio.trim(),
-                                "country" to country.trim()
+                                "country" to country.trim(),
+                                "showOnlineStatus" to showOnlineStatus,
+                                "showCountryPublicly" to showCountryPublicly
                             )
                             db.collection("users").document(uid).set(updates, com.google.firebase.firestore.SetOptions.merge())
                                 .addOnCompleteListener { task ->
@@ -1120,5 +1142,142 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
 
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
+    }
+}
+
+
+private data class NativeStory(
+    val id: String,
+    val uid: String,
+    val name: String,
+    val imageData: String,
+    val createdAt: com.google.firebase.Timestamp?
+)
+
+@Composable
+private fun NativeStories(uid: String, displayName: String) {
+    val db = remember { FirebaseFirestore.getInstance() }
+    val context = LocalContext.current
+    var stories by remember { mutableStateOf<List<NativeStory>>(emptyList()) }
+    var selected by remember { mutableStateOf<NativeStory?>(null) }
+    var status by remember { mutableStateOf("") }
+    var uploading by remember { mutableStateOf(false) }
+
+    DisposableEffect(uid) {
+        val listener = db.collection("stories").orderBy("createdAt", Query.Direction.DESCENDING)
+            .limit(40).addSnapshotListener { snap, error ->
+                if (error != null) status = error.localizedMessage ?: "Couldn't load stories."
+                else if (snap != null) {
+                    val cutoff = System.currentTimeMillis() - 24L * 60L * 60L * 1000L
+                    stories = snap.documents.mapNotNull { doc ->
+                        val created = doc.getTimestamp("createdAt")
+                        if (created != null && created.toDate().time > cutoff) NativeStory(
+                            doc.id, doc.getString("uid") ?: "",
+                            doc.getString("displayName") ?: "Member",
+                            doc.getString("imageData") ?: "", created
+                        ) else null
+                    }
+                    status = ""
+                }
+            }
+        onDispose { listener.remove() }
+    }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null && !uploading) {
+            uploading = true
+            try {
+                val original = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                    ?: throw IllegalStateException("Couldn't open this picture.")
+                val scale = minOf(1f, 1000f / maxOf(original.width, original.height))
+                val bitmap = if (scale < 1f) Bitmap.createScaledBitmap(
+                    original, (original.width * scale).toInt().coerceAtLeast(1),
+                    (original.height * scale).toInt().coerceAtLeast(1), true
+                ) else original
+                val output = ByteArrayOutputStream()
+                var quality = 72
+                bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output)
+                while (output.size() > 330_000 && quality > 35) {
+                    output.reset()
+                    quality -= 7
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output)
+                }
+                if (output.size() > 400_000) throw IllegalStateException("Choose a smaller picture for your story.")
+                val imageData = Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
+                db.collection("stories").add(mapOf(
+                    "uid" to uid,
+                    "displayName" to displayName,
+                    "imageData" to imageData,
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "viewCount" to 0L
+                )).addOnCompleteListener { task ->
+                    uploading = false
+                    status = if (task.isSuccessful) "Your story is live for 24 hours." else
+                        (task.exception?.localizedMessage ?: "Couldn't publish your story.")
+                }
+            } catch (e: Exception) {
+                uploading = false
+                status = e.localizedMessage ?: "Couldn't prepare your story."
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Stories", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.padding(horizontal = 16.dp))
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.width(68.dp).clickable(enabled = !uploading) { picker.launch(arrayOf("image/*")) }
+            ) {
+                Box(Modifier.size(58.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
+                    Text(if (uploading) "…" else "+", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(5.dp))
+                Text("Your story", color = MutedText, fontSize = 10.sp, maxLines = 1)
+            }
+            stories.forEach { story ->
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.width(68.dp).clickable { selected = story }
+                ) {
+                    Box(Modifier.size(58.dp).background(ConnectBlue, CircleShape).padding(3.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxSize().background(Color(0xFF1B3A63), CircleShape), contentAlignment = Alignment.Center) {
+                            Text(story.name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Spacer(Modifier.height(5.dp))
+                    Text(story.name, color = MutedText, fontSize = 10.sp, maxLines = 1)
+                }
+            }
+        }
+        if (status.isNotBlank()) Text(status, color = MutedText, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 16.dp))
+    }
+
+    selected?.let { story ->
+        val bitmap = remember(story.id) {
+            try {
+                val bytes = Base64.decode(story.imageData, Base64.DEFAULT)
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+            } catch (_: Exception) { null }
+        }
+        AlertDialog(
+            onDismissRequest = { selected = null },
+            title = { Text(story.name) },
+            text = {
+                if (bitmap != null) Image(
+                    bitmap = bitmap,
+                    contentDescription = "Story",
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 440.dp),
+                    contentScale = ContentScale.Fit
+                ) else Text("This story image couldn't be displayed.")
+            },
+            confirmButton = { TextButton(onClick = { selected = null }) { Text("Close") } },
+            containerColor = Panel,
+            titleContentColor = Color.White,
+            textContentColor = Color.White
+        )
     }
 }
