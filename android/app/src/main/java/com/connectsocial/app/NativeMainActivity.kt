@@ -59,9 +59,11 @@ class NativeMainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         FirebaseAuth.getInstance().currentUser?.uid?.let { uid ->
-            FirebaseFirestore.getInstance().collection("users").document(uid).update(
-                mapOf("online" to true, "lastSeen" to FieldValue.serverTimestamp())
-            )
+            val profileRef = FirebaseFirestore.getInstance().collection("users").document(uid)
+            profileRef.get().addOnSuccessListener { snapshot ->
+                val visible = snapshot.getBoolean("showOnlineStatus") != false
+                profileRef.update(mapOf("online" to visible, "lastSeen" to FieldValue.serverTimestamp()))
+            }
         }
     }
 
