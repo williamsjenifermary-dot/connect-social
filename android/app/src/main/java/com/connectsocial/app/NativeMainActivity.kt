@@ -1,6 +1,17 @@
 package com.connectsocial.app
 
 import android.os.Bundle
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.util.Base64
+import java.io.ByteArrayOutputStream
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.Image
+import androidx.compose.ui.platform.LocalContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -341,7 +352,7 @@ private fun NativeHome(email: String, uid: String, onSignOut: () -> Unit) {
             "Home" -> HomeFeed(email, uid, onSignOut, Modifier.padding(padding))
             "Find" -> NativeFindPeople(uid)
             "Friends" -> NativeFriends(uid)
-            "Messages" -> NativeComingSoon("Messages", "Your private conversations will appear here.")
+            "Messages" -> NativeMessages(uid)
             "Profile" -> NativeProfile(email, uid)
         }
     }
@@ -626,7 +637,7 @@ private fun NativeProfile(email: String, uid: String) {
                                 "bio" to bio.trim(),
                                 "country" to country.trim()
                             )
-                            db.collection("users").document(uid).update(updates)
+                            db.collection("users").document(uid).set(updates, com.google.firebase.firestore.SetOptions.merge())
                                 .addOnCompleteListener { task ->
                                     saving = false
                                     status = if (task.isSuccessful) "Profile saved." else (task.exception?.localizedMessage ?: "Couldn't save profile.")
@@ -822,5 +833,292 @@ private fun NativeFriends(uid: String) {
                 }
             }
         }
+    }
+}
+
+
+private data class NativeConversationPerson(val uid: String, val name: String, val username: String)
+private data class NativeChatMessage(
+    val id: String,
+    val uid: String,
+    val text: String,
+    val photoData: String,
+    val readBy: String
+)
+
+private fun nativeChatId(a: String, b: String): String = listOf(a, b).sorted().joinToString("_")
+
+@Composable
+private fun NativeMessages(uid: String) {
+    val db = remember { FirebaseFirestore.getInstance() }
+    var people by remember { mutableStateOf<List<NativeConversationPerson>>(emptyList()) }
+    var selected by remember { mutableStateOf<NativeConversationPerson?>(null) }
+    var status by remember { mutableStateOf("Loading conversations…") }
+
+    DisposableEffect(uid) {
+        val listener = db.collection("users").document(uid).collection("friends")
+            .addSnapshotListener { snap, error ->
+                if (error != null) {
+                    status = error.localizedMessage ?: "Couldn't load friends."
+                } else if (snap != null) {
+                    val ids = snap.documents.map { it.id }
+                    if (ids.isEmpty()) {
+                        people = emptyList()
+                        status = "Add friends to start a conversation."
+                    } else {
+                        val loaded = mutableListOf<NativeConversationPerson>()
+                        var remaining = ids.size
+                        ids.forEach { friendId ->
+                            db.collection("users").document(friendId).get()
+                                .addOnSuccessListener { user ->
+                                    if (user.exists()) loaded.add(
+                                        NativeConversationPerson(
+                                            friendId,
+                                            user.getString("displayName") ?: "Connect Social member",
+                                            user.getString("username") ?: ""
+                                        )
+                                    )
+                                    remaining--
+                                    if (remaining == 0) {
+                                        people = loaded.sortedBy { it.name.lowercase() }
+                                        status = if (people.isEmpty()) "No conversations yet." else ""
+                                    }
+                                }
+                                .addOnFailureListener {
+                                    remaining--
+                                    if (remaining == 0) {
+                                        people = loaded.sortedBy { p -> p.name.lowercase() }
+                                        status = if (people.isEmpty()) "Couldn't load your friends." else ""
+                                    }
+                                }
+                        }
+                    }
+                }
+            }
+        onDispose { listener.remove() }
+    }
+
+    val person = selected
+    if (person == null) {
+        Column(Modifier.fillMaxSize().background(DeepNavy).padding(16.dp)) {
+            Text("Messages", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(12.dp))
+            if (status.isNotBlank()) Text(status, color = MutedText, fontSize = 13.sp)
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                items(people, key = { it.uid }) { friend ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth().clickable { selected = friend },
+                        colors = CardDefaults.cardColors(containerColor = Panel),
+                        shape = RoundedCornerShape(15.dp)
+                    ) {
+                        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(46.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
+                                Text(friend.name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column {
+                                Text(friend.name, color = Color.White, fontWeight = FontWeight.Bold)
+                                Text("@${friend.username}", color = MutedText, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    } else {
+        NativeChat(uid = uid, friend = person, onBack = { selected = null })
+    }
+}
+
+@Composable
+private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: () -> Unit) {
+    val db = remember { FirebaseFirestore.getInstance() }
+    val context = LocalContext.current
+    val chatId = remember(uid, friend.uid) { nativeChatId(uid, friend.uid) }
+    var messages by remember { mutableStateOf<List<NativeChatMessage>>(emptyList()) }
+    var draft by remember { mutableStateOf("") }
+    var displayName by remember { mutableStateOf("Connect Social member") }
+    var sending by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("") }
+    var pendingPhoto by remember { mutableStateOf("") }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+
+    DisposableEffect(uid) {
+        val profileListener = db.collection("users").document(uid).addSnapshotListener { snap, _ ->
+            if (snap != null && snap.exists()) displayName = snap.getString("displayName") ?: displayName
+        }
+        onDispose { profileListener.remove() }
+    }
+
+    DisposableEffect(chatId) {
+        val chatRef = db.collection("chats").document(chatId)
+        chatRef.set(mapOf("members" to listOf(uid, friend.uid)), com.google.firebase.firestore.SetOptions.merge())
+        val listener = chatRef.collection("messages")
+            .orderBy("createdAt", Query.Direction.ASCENDING).limit(100)
+            .addSnapshotListener { snap, error ->
+                if (error != null) {
+                    status = error.localizedMessage ?: "Couldn't load messages."
+                } else if (snap != null) {
+                    messages = snap.documents.map { doc ->
+                        NativeChatMessage(
+                            doc.id,
+                            doc.getString("uid") ?: "",
+                            doc.getString("text") ?: "",
+                            doc.getString("photoData") ?: "",
+                            doc.getString("readBy") ?: ""
+                        )
+                    }
+                    snap.documents.filter { doc ->
+                        doc.getString("uid") != uid && doc.getString("readBy") != uid
+                    }.forEach { doc ->
+                        doc.reference.update(
+                            mapOf("readBy" to uid, "readAt" to FieldValue.serverTimestamp())
+                        )
+                    }
+                    status = ""
+                }
+            }
+        onDispose { listener.remove() }
+    }
+
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                val source = context.contentResolver.openInputStream(uri)
+                val original = source?.use { BitmapFactory.decodeStream(it) }
+                    ?: throw IllegalStateException("Couldn't open this picture.")
+                val scale = minOf(1f, 1280f / maxOf(original.width, original.height))
+                val bitmap = if (scale < 1f) Bitmap.createScaledBitmap(
+                    original, (original.width * scale).toInt().coerceAtLeast(1),
+                    (original.height * scale).toInt().coerceAtLeast(1), true
+                ) else original
+                val output = ByteArrayOutputStream()
+                var quality = 78
+                bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output)
+                while (output.size() > 520_000 && quality > 45) {
+                    output.reset()
+                    quality -= 8
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output)
+                }
+                if (output.size() > 650_000) throw IllegalStateException("Choose a smaller photo.")
+                pendingPhoto = "data:image/jpeg;base64," + Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
+                status = "Photo ready to send."
+            } catch (e: Exception) {
+                status = e.localizedMessage ?: "Couldn't prepare that photo."
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxSize().background(DeepNavy)) {
+        Row(
+            Modifier.fillMaxWidth().background(Color(0xFF0B1D36)).padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onBack) { Text("‹ Back", color = Color(0xFF93C5FD)) }
+            Spacer(Modifier.width(8.dp))
+            Column {
+                Text(friend.name, color = Color.White, fontWeight = FontWeight.Bold)
+                Text("@${friend.username}", color = MutedText, fontSize = 11.sp)
+            }
+        }
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(messages, key = { it.id }) { msg ->
+                val mine = msg.uid == uid
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = if (mine) Color(0xFF174EA6) else Panel),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Column(Modifier.widthIn(max = 280.dp).padding(11.dp)) {
+                            if (msg.photoData.startsWith("data:image/")) {
+                                val encoded = msg.photoData.substringAfter(",", "")
+                                val bitmap = remember(msg.id, encoded) {
+                                    try { BitmapFactory.decodeByteArray(Base64.decode(encoded, Base64.DEFAULT), 0, Base64.decode(encoded, Base64.DEFAULT).size)?.asImageBitmap() }
+                                    catch (_: Exception) { null }
+                                }
+                                if (bitmap != null) Image(
+                                    bitmap = bitmap,
+                                    contentDescription = "Shared photo",
+                                    modifier = Modifier.fillMaxWidth().heightIn(max = 240.dp),
+                                    contentScale = ContentScale.Crop
+                                )
+                            }
+                            if (msg.text.isNotBlank()) Text(msg.text, color = Color.White)
+                            if (mine) Text(
+                                if (msg.readBy == friend.uid) "✓✓ Seen" else "✓ Sent",
+                                color = Color(0xFFBFDBFE), fontSize = 10.sp,
+                                modifier = Modifier.align(Alignment.End)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        if (status.isNotBlank()) Text(status, color = MutedText, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 12.dp))
+        Row(
+            Modifier.fillMaxWidth().background(Color(0xFF0B1D36)).padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = { photoPicker.launch(arrayOf("image/*")) }, enabled = !sending) {
+                Text("+", color = Color(0xFF93C5FD), fontSize = 23.sp)
+            }
+            OutlinedTextField(
+                value = draft, onValueChange = { draft = it },
+                modifier = Modifier.weight(1f),
+                placeholder = { Text("Message…") },
+                maxLines = 4
+            )
+            Spacer(Modifier.width(6.dp))
+            Button(
+                onClick = {
+                    if (!sending && (draft.isNotBlank() || pendingPhoto.isNotBlank())) {
+                        sending = true
+                        val text = draft.trim()
+                        val data = pendingPhoto
+                        val chatRef = db.collection("chats").document(chatId)
+                        chatRef.set(
+                            mapOf("members" to listOf(uid, friend.uid), "updatedAt" to FieldValue.serverTimestamp()),
+                            com.google.firebase.firestore.SetOptions.merge()
+                        ).continueWithTask {
+                            val payload = hashMapOf<String, Any>(
+                                "uid" to uid,
+                                "displayName" to displayName,
+                                "text" to text,
+                                "createdAt" to FieldValue.serverTimestamp()
+                            )
+                            if (data.isNotBlank()) {
+                                payload["photoData"] = data
+                                payload["photoMimeType"] = "image/jpeg"
+                            }
+                            chatRef.collection("messages").add(payload)
+                        }.addOnCompleteListener { task ->
+                            sending = false
+                            if (task.isSuccessful) {
+                                draft = ""
+                                pendingPhoto = ""
+                                status = ""
+                            } else status = task.exception?.localizedMessage ?: "Message could not be sent."
+                        }
+                    }
+                },
+                enabled = !sending && (draft.isNotBlank() || pendingPhoto.isNotBlank()),
+                colors = ButtonDefaults.buttonColors(containerColor = ConnectBlue),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+            ) { Text(if (sending) "…" else "Send") }
+        }
+        if (pendingPhoto.isNotBlank()) {
+            TextButton(onClick = { pendingPhoto = ""; status = "" }, modifier = Modifier.align(Alignment.End)) {
+                Text("Remove photo", color = Color(0xFF93C5FD))
+            }
+        }
+    }
+
+    LaunchedEffect(messages.size) {
+        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
     }
 }
