@@ -48,10 +48,12 @@ class NativeMainActivity : ComponentActivity() {
 @Composable
 private fun NativeConnectSocial() {
     val auth = remember { FirebaseAuth.getInstance() }
+    var fullName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
+    var mode by remember { mutableStateOf("login") }
     var signedInEmail by remember { mutableStateOf(auth.currentUser?.email.orEmpty()) }
 
     if (signedInEmail.isNotBlank()) {
@@ -60,17 +62,22 @@ private fun NativeConnectSocial() {
             onSignOut = {
                 auth.signOut()
                 signedInEmail = ""
+                mode = "login"
                 message = "You have signed out."
             }
         )
     } else {
         LoginScreen(
+            fullName = fullName,
             email = email,
             password = password,
+            mode = mode,
             message = message,
             loading = loading,
+            onFullNameChange = { fullName = it },
             onEmailChange = { email = it },
             onPasswordChange = { password = it },
+            onModeChange = { mode = it; message = "" },
             onLogin = {
                 if (email.isBlank() || password.isBlank()) {
                     message = "Enter your email and password."
@@ -88,6 +95,57 @@ private fun NativeConnectSocial() {
                             }
                         }
                 }
+            },
+            onCreateAccount = {
+                if (fullName.isBlank() || email.isBlank() || password.length < 6) {
+                    message = "Enter your name, a valid email and a password with at least 6 characters."
+                } else {
+                    loading = true
+                    message = ""
+                    auth.createUserWithEmailAndPassword(email.trim(), password)
+                        .addOnCompleteListener { task ->
+                            if (!task.isSuccessful) {
+                                loading = false
+                                message = task.exception?.localizedMessage ?: "Account creation failed."
+                            } else {
+                                val user = task.result?.user
+                                val profileUpdate = com.google.firebase.auth.userProfileChangeRequest {
+                                    displayName = fullName.trim()
+                                }
+                                user?.updateProfile(profileUpdate)?.addOnCompleteListener {
+                                    user.sendEmailVerification().addOnCompleteListener { verification ->
+                                        loading = false
+                                        if (verification.isSuccessful) {
+                                            auth.signOut()
+                                            mode = "login"
+                                            password = ""
+                                            message = "Account created. Check your email for the verification link, then log in."
+                                        } else {
+                                            message = "Account created, but the verification email could not be sent. Try logging in and requesting it again."
+                                        }
+                                    }
+                                } ?: run {
+                                    loading = false
+                                    message = "Account created, but the profile could not be updated."
+                                }
+                            }
+                        }
+                }
+            },
+            onForgotPassword = {
+                if (email.isBlank()) {
+                    message = "Enter your email address first."
+                } else {
+                    loading = true
+                    auth.sendPasswordResetEmail(email.trim()).addOnCompleteListener { task ->
+                        loading = false
+                        message = if (task.isSuccessful) {
+                            "If an account exists for this email, a password reset link has been sent."
+                        } else {
+                            task.exception?.localizedMessage ?: "Could not send the reset email."
+                        }
+                    }
+                }
             }
         )
     }
@@ -95,14 +153,22 @@ private fun NativeConnectSocial() {
 
 @Composable
 private fun LoginScreen(
+    fullName: String,
     email: String,
     password: String,
+    mode: String,
     message: String,
     loading: Boolean,
+    onFullNameChange: (String) -> Unit,
     onEmailChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
-    onLogin: () -> Unit
+    onModeChange: (String) -> Unit,
+    onLogin: () -> Unit,
+    onCreateAccount: () -> Unit,
+    onForgotPassword: () -> Unit
 ) {
+    val isSignup = mode == "signup"
+    val isForgot = mode == "forgot"
     Box(
         modifier = Modifier.fillMaxSize().background(
             Brush.verticalGradient(listOf(Color(0xFF071426), Color(0xFF102B50), Color(0xFF071426)))
@@ -120,42 +186,68 @@ private fun LoginScreen(
             ) {
                 Text("Connect•", color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.Bold)
                 Text("SOCIAL", color = Color(0xFF93C5FD), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 5.sp)
-                Spacer(Modifier.height(28.dp))
-                Text("Welcome back", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Text("Log in to Connect Social", color = Color(0xFFBFDBFE))
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(25.dp))
+                Text(
+                    when { isSignup -> "Create your account"; isForgot -> "Reset your password"; else -> "Welcome back" },
+                    color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold
+                )
+                Text(
+                    when { isSignup -> "Join your community"; isForgot -> "We'll email you a reset link"; else -> "Log in to Connect Social" },
+                    color = Color(0xFFBFDBFE)
+                )
+                Spacer(Modifier.height(22.dp))
+                if (isSignup) {
+                    OutlinedTextField(
+                        value = fullName, onValueChange = onFullNameChange,
+                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                        label = { Text("Full name") }
+                    )
+                    Spacer(Modifier.height(12.dp))
+                }
                 OutlinedTextField(
                     value = email, onValueChange = onEmailChange,
                     modifier = Modifier.fillMaxWidth(), singleLine = true,
                     label = { Text("Email address") }
                 )
-                Spacer(Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = password, onValueChange = onPasswordChange,
-                    modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    label = { Text("Password") },
-                    visualTransformation = PasswordVisualTransformation()
-                )
-                Spacer(Modifier.height(20.dp))
+                if (!isForgot) {
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = password, onValueChange = onPasswordChange,
+                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                        label = { Text(if (isSignup) "Create password" else "Password") },
+                        visualTransformation = PasswordVisualTransformation()
+                    )
+                }
+                if (!isSignup && !isForgot) {
+                    TextButton(onClick = { onModeChange("forgot") }, enabled = !loading) {
+                        Text("Forgot password?", color = Color(0xFF93C5FD))
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
                 Button(
-                    onClick = onLogin,
+                    onClick = { if (isSignup) onCreateAccount() else if (isForgot) onForgotPassword() else onLogin() },
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     enabled = !loading,
                     colors = ButtonDefaults.buttonColors(containerColor = ConnectBlue),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     if (loading) CircularProgressIndicator(color = Color.White)
-                    else Text("Log in", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    else Text(when { isSignup -> "Create account"; isForgot -> "Send reset link"; else -> "Log in" }, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
                 if (message.isNotBlank()) {
                     Spacer(Modifier.height(16.dp))
-                    Text(message, color = Color(0xFFFCA5A5), fontSize = 13.sp)
+                    Text(message, color = if (message.startsWith("Account created")) Color(0xFF86EFAC) else Color(0xFFFCA5A5), fontSize = 13.sp)
                 }
                 Spacer(Modifier.height(12.dp))
-                Text(
-                    "Native preview · More account features are coming in later stages.",
-                    color = MutedText, fontSize = 12.sp
-                )
+                TextButton(onClick = {
+                    onModeChange(if (isForgot) "login" else if (isSignup) "login" else "signup")
+                }, enabled = !loading) {
+                    Text(
+                        when { isForgot -> "Back to log in"; isSignup -> "Already have an account? Log in"; else -> "Create a new account" },
+                        color = Color(0xFF93C5FD)
+                    )
+                }
+                Text("Native Android · Secure Firebase authentication", color = MutedText, fontSize = 11.sp)
             }
         }
     }
