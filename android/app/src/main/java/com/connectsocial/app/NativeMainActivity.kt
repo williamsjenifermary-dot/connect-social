@@ -1038,6 +1038,7 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
         if (file != null && user != null && !uploadingVoice) {
             uploadingVoice = true
             status = "Uploading voice note…"
+            val durationSeconds = voiceDuration
             user.getIdToken(true).addOnSuccessListener { token ->
                 Thread {
                     var connection: HttpURLConnection? = null
@@ -1052,7 +1053,7 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
                             setRequestProperty("Authorization", "Bearer ${token.token}")
                             setRequestProperty("Content-Type", "audio/mp4")
                             setRequestProperty("X-Chat-Id", chatId)
-                            setRequestProperty("X-Duration-Seconds", voiceDuration.toString())
+                            setRequestProperty("X-Duration-Seconds", durationSeconds.toString())
                         }
                         connection.outputStream.use { output -> file.inputStream().use { input -> input.copyTo(output) } }
                         val responseCode = connection.responseCode
@@ -1080,7 +1081,7 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
                                 "displayName" to displayName,
                                 "voiceNoteId" to resultId!!,
                                 "voiceMimeType" to "audio/mp4",
-                                "voiceDurationSeconds" to voiceDuration,
+                                "voiceDurationSeconds" to durationSeconds,
                                 "createdAt" to FieldValue.serverTimestamp()
                             )).addOnCompleteListener { task ->
                                 uploadingVoice = false
@@ -1294,7 +1295,7 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
                         }
                     }
                 },
-                enabled = !sending && (draft.isNotBlank() || pendingPhoto.isNotBlank()),
+                enabled = !sending && !uploadingVoice && (draft.isNotBlank() || pendingPhoto.isNotBlank() || voiceFile != null),
                 colors = ButtonDefaults.buttonColors(containerColor = ConnectBlue),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
             ) { Text(if (uploadingVoice) "…" else if (voiceFile != null) "Send voice" else if (sending) "…" else "Send") }
