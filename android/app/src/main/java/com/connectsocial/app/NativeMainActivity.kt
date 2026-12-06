@@ -892,17 +892,20 @@ private fun NativeFindPeople(uid: String) {
     var results by remember { mutableStateOf<List<NativePerson>>(emptyList()) }
     var sent by remember { mutableStateOf<Set<String>>(emptySet()) }
     var friends by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var following by remember { mutableStateOf<Set<String>>(emptySet()) }
     var status by remember { mutableStateOf("Search by username to find people.") }
     var busy by remember { mutableStateOf(false) }
 
     DisposableEffect(uid) {
         val friendListener = db.collection("users").document(uid).collection("friends")
             .addSnapshotListener { snap, _ -> if (snap != null) friends = snap.documents.map { it.id }.toSet() }
+        val followingListener = db.collection("users").document(uid).collection("following")
+            .addSnapshotListener { snap, _ -> if (snap != null) following = snap.documents.map { it.id }.toSet() }
         val requestListener = db.collection("friendRequests").whereEqualTo("from", uid)
             .whereEqualTo("status", "pending").addSnapshotListener { snap, _ ->
                 if (snap != null) sent = snap.documents.mapNotNull { it.getString("to") }.toSet()
             }
-        onDispose { friendListener.remove(); requestListener.remove() }
+        onDispose { friendListener.remove(); followingListener.remove(); requestListener.remove() }
     }
 
     LaunchedEffect(search) {
@@ -941,10 +944,11 @@ private fun NativeFindPeople(uid: String) {
                             Text(person.name, color = Color.White, fontWeight = FontWeight.Bold)
                             Text("@${person.username}", color = MutedText, fontSize = 12.sp)
                         }
-                        when {
-                            friends.contains(person.uid) -> Text("Friends", color = Color(0xFF86EFAC), fontSize = 12.sp)
-                            sent.contains(person.uid) -> Text("Request sent", color = MutedText, fontSize = 11.sp)
-                            else -> Button(
+                        Column(horizontalAlignment = Alignment.End) {
+                            when {
+                                friends.contains(person.uid) -> Text("Friends", color = Color(0xFF86EFAC), fontSize = 12.sp)
+                                sent.contains(person.uid) -> Text("Request sent", color = MutedText, fontSize = 11.sp)
+                                else -> Button(
                                 onClick = {
                                     if (!busy) {
                                         busy = true
@@ -961,6 +965,24 @@ private fun NativeFindPeople(uid: String) {
                                 }, enabled = !busy, colors = ButtonDefaults.buttonColors(containerColor = ConnectBlue),
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                             ) { Text("Add", fontSize = 12.sp) }
+                            Spacer(Modifier.height(4.dp))
+                            TextButton(onClick = {
+                                val followingRef = db.collection("users").document(uid).collection("following").document(person.uid)
+                                val followerRef = db.collection("users").document(person.uid).collection("followers").document(uid)
+                                val batch = db.batch()
+                                if (following.contains(person.uid)) {
+                                    batch.delete(followingRef)
+                                    batch.delete(followerRef)
+                                } else {
+                                    batch.set(followingRef, mapOf("uid" to person.uid, "createdAt" to FieldValue.serverTimestamp()))
+                                    batch.set(followerRef, mapOf("uid" to uid, "createdAt" to FieldValue.serverTimestamp()))
+                                }
+                                batch.commit().addOnSuccessListener {
+                                    following = if (following.contains(person.uid)) following - person.uid else following + person.uid
+                                }.addOnFailureListener { status = it.localizedMessage ?: "Follow update failed." }
+                            }) {
+                                Text(if (following.contains(person.uid)) "Following" else "Follow", color = Color(0xFF93C5FD), fontSize = 11.sp)
+                            }
                         }
                     }
                 }
