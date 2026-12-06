@@ -394,7 +394,8 @@ private data class NativePost(
     val uid: String,
     val name: String,
     val text: String,
-    val likes: Long
+    val likes: Long,
+    val imageData: String
 )
 
 @Composable
@@ -408,6 +409,30 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier
     var commentPost by remember { mutableStateOf<NativePost?>(null) }
     var commentText by remember { mutableStateOf("") }
     var comments by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var pendingPostPhoto by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val postPhotoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                val original = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                    ?: throw IllegalStateException("Couldn't open this picture.")
+                val scale = minOf(1f, 1200f / maxOf(original.width, original.height))
+                val bitmap = if (scale < 1f) Bitmap.createScaledBitmap(original,
+                    (original.width * scale).toInt().coerceAtLeast(1),
+                    (original.height * scale).toInt().coerceAtLeast(1), true) else original
+                val output = ByteArrayOutputStream()
+                var quality = 72
+                bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output)
+                while (output.size() > 330_000 && quality > 35) {
+                    output.reset(); quality -= 7
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output)
+                }
+                if (output.size() > 400_000) throw IllegalStateException("Choose a smaller photo.")
+                pendingPostPhoto = Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
+                status = "Photo ready to publish."
+            } catch (e: Exception) { status = e.localizedMessage ?: "Couldn't prepare that photo." }
+        }
+    }
 
     DisposableEffect(uid) {
         var profileListener: ListenerRegistration? = null
@@ -429,7 +454,8 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier
                             uid = doc.getString("uid") ?: "",
                             name = doc.getString("displayName") ?: "Connect Social member",
                             text = doc.getString("text") ?: "",
-                            likes = doc.getLong("likeCount") ?: 0L
+                            likes = doc.getLong("likeCount") ?: 0L,
+                            imageData = doc.getString("imageData") ?: ""
                         )
                     }
                     status = if (posts.isEmpty()) "No posts yet. Be the first to share something." else ""
@@ -471,9 +497,17 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier
                         modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 5,
                         placeholder = { Text("Share an update…") }
                     )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { postPhotoPicker.launch(arrayOf("image/*")) }, enabled = !sending) {
+                            Text("＋ Photo", color = Color(0xFF93C5FD))
+                        }
+                        if (pendingPostPhoto.isNotBlank()) {
+                            TextButton(onClick = { pendingPostPhoto = "" }) { Text("Remove photo", color = Color(0xFF93C5FD)) }
+                        }
+                    }
                     Button(
                         onClick = {
-                            if (draft.isNotBlank() && !sending) {
+                            if ((draft.isNotBlank() || pendingPostPhoto.isNotBlank()) && !sending) {
                                 sending = true
                                 val post = hashMapOf<String, Any>(
                                     "uid" to uid,
@@ -482,14 +516,15 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier
                                     "createdAt" to FieldValue.serverTimestamp(),
                                     "likeCount" to 0L
                                 )
+                                if (pendingPostPhoto.isNotBlank()) post["imageData"] = pendingPostPhoto
                                 db.collection("posts").add(post).addOnCompleteListener { task ->
                                     sending = false
-                                    if (task.isSuccessful) draft = ""
+                                    if (task.isSuccessful) { draft = ""; pendingPostPhoto = "" }
                                     else status = task.exception?.localizedMessage ?: "Post could not be published."
                                 }
                             }
                         },
-                        enabled = draft.isNotBlank() && !sending,
+                        enabled = (draft.isNotBlank() || pendingPostPhoto.isNotBlank()) && !sending,
                         modifier = Modifier.align(Alignment.End),
                         colors = ButtonDefaults.buttonColors(containerColor = ConnectBlue)
                     ) { Text(if (sending) "Posting…" else "Post") }
@@ -514,7 +549,21 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier
                         Spacer(Modifier.width(10.dp))
                         Text(post.name, color = Color.White, fontWeight = FontWeight.Bold)
                     }
-                    Text(post.text, color = Color.White, fontSize = 15.sp)
+                    if (post.imageData.isNotBlank()) {
+                        val postBitmap = remember(post.id) {
+                            try {
+                                val bytes = Base64.decode(post.imageData, Base64.DEFAULT)
+                                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+                            } catch (_: Exception) { null }
+                        }
+                        if (postBitmap != null) Image(
+                            bitmap = postBitmap,
+                            contentDescription = "Post photo",
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                    if (post.text.isNotBlank()) Text(post.text, color = Color.White, fontSize = 15.sp)
                     Divider(color = Color(0xFF294365))
                     Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = {
