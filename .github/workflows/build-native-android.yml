@@ -1,9 +1,6 @@
 name: Build Connect Social Native Android Preview
 
 on:
-  push:
-    branches:
-      - native-android-foundation
   workflow_dispatch:
 
 permissions:
