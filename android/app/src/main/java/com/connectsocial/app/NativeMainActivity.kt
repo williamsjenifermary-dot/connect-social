@@ -4,23 +4,15 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +26,8 @@ import com.google.firebase.auth.FirebaseAuth
 
 private val ConnectBlue = Color(0xFF2563EB)
 private val DeepNavy = Color(0xFF081830)
+private val Panel = Color(0xFF102344)
+private val MutedText = Color(0xFF9FB4D0)
 
 class NativeMainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,7 +36,8 @@ class NativeMainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = darkColorScheme(
                 primary = ConnectBlue,
                 background = DeepNavy,
-                surface = Color(0xFF102344)
+                surface = Panel,
+                onSurface = Color.White
             )) {
                 NativeConnectSocial()
             }
@@ -59,13 +54,59 @@ private fun NativeConnectSocial() {
     var loading by remember { mutableStateOf(false) }
     var signedInEmail by remember { mutableStateOf(auth.currentUser?.email.orEmpty()) }
 
+    if (signedInEmail.isNotBlank()) {
+        NativeHome(
+            email = signedInEmail,
+            onSignOut = {
+                auth.signOut()
+                signedInEmail = ""
+                message = "You have signed out."
+            }
+        )
+    } else {
+        LoginScreen(
+            email = email,
+            password = password,
+            message = message,
+            loading = loading,
+            onEmailChange = { email = it },
+            onPasswordChange = { password = it },
+            onLogin = {
+                if (email.isBlank() || password.isBlank()) {
+                    message = "Enter your email and password."
+                } else {
+                    loading = true
+                    message = ""
+                    auth.signInWithEmailAndPassword(email.trim(), password)
+                        .addOnCompleteListener { task ->
+                            loading = false
+                            if (task.isSuccessful) {
+                                signedInEmail = task.result?.user?.email.orEmpty()
+                                message = ""
+                            } else {
+                                message = task.exception?.localizedMessage ?: "Login failed. Please try again."
+                            }
+                        }
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun LoginScreen(
+    email: String,
+    password: String,
+    message: String,
+    loading: Boolean,
+    onEmailChange: (String) -> Unit,
+    onPasswordChange: (String) -> Unit,
+    onLogin: () -> Unit
+) {
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(listOf(Color(0xFF071426), Color(0xFF102B50), Color(0xFF071426)))
-            )
-            .padding(24.dp),
+        modifier = Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(Color(0xFF071426), Color(0xFF102B50), Color(0xFF071426)))
+        ).padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
@@ -75,104 +116,183 @@ private fun NativeConnectSocial() {
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
-                    text = "Connect•",
-                    color = Color.White,
-                    fontSize = 36.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "SOCIAL",
-                    color = Color(0xFF93C5FD),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 5.sp
-                )
+                Text("Connect•", color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.Bold)
+                Text("SOCIAL", color = Color(0xFF93C5FD), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 5.sp)
                 Spacer(Modifier.height(28.dp))
-
-                if (signedInEmail.isNotBlank()) {
-                    Text("You're signed in", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(8.dp))
-                    Text(signedInEmail, color = Color(0xFFBFDBFE))
-                    Spacer(Modifier.height(24.dp))
-                    Text(
-                        "Native account connection is working. The native profile and home screens are the next build stage.",
-                        color = Color(0xFFE2E8F0)
-                    )
-                    Spacer(Modifier.height(20.dp))
-                    Button(
-                        onClick = {
-                            auth.signOut()
-                            signedInEmail = ""
-                            message = "Signed out"
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = ConnectBlue)
-                    ) { Text("Sign out") }
-                } else {
-                    Text("Welcome back", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(8.dp))
-                    Text("Log in to Connect Social", color = Color(0xFFBFDBFE))
-                    Spacer(Modifier.height(24.dp))
-                    OutlinedTextField(
-                        value = email,
-                        onValueChange = { email = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        label = { Text("Email address") }
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        label = { Text("Password") },
-                        visualTransformation = PasswordVisualTransformation()
-                    )
-                    Spacer(Modifier.height(20.dp))
-                    Button(
-                        onClick = {
-                            if (email.isBlank() || password.isBlank()) {
-                                message = "Enter your email and password."
-                            } else {
-                                loading = true
-                                message = ""
-                                auth.signInWithEmailAndPassword(email.trim(), password)
-                                    .addOnCompleteListener { task ->
-                                        loading = false
-                                        if (task.isSuccessful) {
-                                            signedInEmail = task.result?.user?.email.orEmpty()
-                                            message = ""
-                                        } else {
-                                            message = task.exception?.localizedMessage ?: "Login failed. Please try again."
-                                        }
-                                    }
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
-                        enabled = !loading,
-                        colors = ButtonDefaults.buttonColors(containerColor = ConnectBlue),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        if (loading) CircularProgressIndicator(color = Color.White)
-                        else Text("Log in", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        "This first native preview supports existing-account login. Sign-up, verification codes, profiles and the social feed will be connected in the next stages.",
-                        color = Color(0xFFCBD5E1),
-                        fontSize = 12.sp
-                    )
+                Text("Welcome back", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text("Log in to Connect Social", color = Color(0xFFBFDBFE))
+                Spacer(Modifier.height(24.dp))
+                OutlinedTextField(
+                    value = email, onValueChange = onEmailChange,
+                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    label = { Text("Email address") }
+                )
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = password, onValueChange = onPasswordChange,
+                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    label = { Text("Password") },
+                    visualTransformation = PasswordVisualTransformation()
+                )
+                Spacer(Modifier.height(20.dp))
+                Button(
+                    onClick = onLogin,
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    enabled = !loading,
+                    colors = ButtonDefaults.buttonColors(containerColor = ConnectBlue),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    if (loading) CircularProgressIndicator(color = Color.White)
+                    else Text("Log in", fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
-
                 if (message.isNotBlank()) {
                     Spacer(Modifier.height(16.dp))
                     Text(message, color = Color(0xFFFCA5A5), fontSize = 13.sp)
                 }
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Native preview · More account features are coming in later stages.",
+                    color = MutedText, fontSize = 12.sp
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun NativeHome(email: String, onSignOut: () -> Unit) {
+    var selectedTab by remember { mutableStateOf("Home") }
+    Scaffold(
+        containerColor = DeepNavy,
+        topBar = {
+            Row(
+                modifier = Modifier.fillMaxWidth().background(Color(0xFF0B1D36)).padding(horizontal = 18.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text("Connect•", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("SOCIAL", color = Color(0xFF93C5FD), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
+                }
+                Text("Preview", color = Color(0xFFBFDBFE), fontSize = 12.sp)
+            }
+        },
+        bottomBar = {
+            NavigationBar(containerColor = Color(0xFF0B1D36), contentColor = Color.White) {
+                val tabs = listOf("Home" to "⌂", "Find" to "⌕", "Friends" to "♧", "Messages" to "✉")
+                tabs.forEach { (name, symbol) ->
+                    NavigationBarItem(
+                        selected = selectedTab == name,
+                        onClick = { selectedTab = name },
+                        icon = { Text(symbol, fontSize = 22.sp, fontWeight = FontWeight.Bold) },
+                        label = { Text(name, fontSize = 10.sp) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Color.White,
+                            selectedTextColor = Color(0xFF93C5FD),
+                            indicatorColor = ConnectBlue,
+                            unselectedIconColor = MutedText,
+                            unselectedTextColor = MutedText
+                        )
+                    )
+                }
+            }
+        }
+    ) { padding ->
+        when (selectedTab) {
+            "Home" -> HomeFeed(email, onSignOut, Modifier.padding(padding))
+            "Find" -> NativeComingSoon("Find people", "Discover people and send friend requests.")
+            "Friends" -> NativeComingSoon("Friends", "Your friends and friend requests will appear here.")
+            "Messages" -> NativeComingSoon("Messages", "Your private conversations will appear here.")
+        }
+    }
+}
+
+@Composable
+private fun HomeFeed(email: String, onSignOut: () -> Unit, modifier: Modifier = Modifier) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            Column(Modifier.padding(horizontal = 16.dp).padding(top = 14.dp)) {
+                Text("Welcome to Connect Social", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                Text(email, color = MutedText, fontSize = 12.sp)
+            }
+        }
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                colors = CardDefaults.cardColors(containerColor = Panel),
+                shape = RoundedCornerShape(18.dp)
+            ) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(42.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
+                        Text(email.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("What's on your mind?", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text("Post creation will be connected next.", color = MutedText, fontSize = 11.sp)
+                    }
+                }
+            }
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Stories", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.padding(horizontal = 16.dp))
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    listOf("Your story", "Friends", "Explore", "Moments").forEachIndexed { index, label ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(68.dp)) {
+                            Box(
+                                Modifier.size(58.dp).background(if (index == 0) ConnectBlue else Color(0xFF1B3A63), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(if (index == 0) "+" else "•", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Spacer(Modifier.height(5.dp))
+                            Text(label, color = MutedText, fontSize = 10.sp, maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                colors = CardDefaults.cardColors(containerColor = Panel),
+                shape = RoundedCornerShape(18.dp)
+            ) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("Your feed is getting ready", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        "This is the first native Home screen. Your real posts, reactions, comments and stories will be connected to Firebase in the next stage.",
+                        color = MutedText, fontSize = 13.sp
+                    )
+                    Text("Native Android interface", color = Color(0xFF93C5FD), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        item {
+            TextButton(onClick = onSignOut, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Text("Sign out", color = Color(0xFF93C5FD))
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativeComingSoon(title: String, description: String) {
+    Box(Modifier.fillMaxSize().background(DeepNavy).padding(24.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(title, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(description, color = MutedText, fontSize = 14.sp)
+            Text("Coming in the next native build", color = Color(0xFF93C5FD), fontSize = 12.sp)
         }
     }
 }
