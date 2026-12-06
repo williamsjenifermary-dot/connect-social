@@ -72,3 +72,5 @@ dependencies {
 
     debugImplementation 'androidx.compose.ui:ui-tooling'
 }
+
+// Native preview uses its separately registered Firebase Android application.
