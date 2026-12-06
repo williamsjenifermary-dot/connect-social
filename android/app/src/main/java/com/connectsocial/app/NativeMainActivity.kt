@@ -997,6 +997,7 @@ private fun NativeFindPeople(uid: String) {
         }
     }
 }
+}
 
 @Composable
 private fun NativeFriends(uid: String) {
