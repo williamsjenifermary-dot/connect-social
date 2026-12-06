@@ -950,29 +950,35 @@ private fun NativeFindPeople(uid: String) {
                             when {
                                 friends.contains(person.uid) -> Text("Friends", color = Color(0xFF86EFAC), fontSize = 12.sp)
                                 sent.contains(person.uid) -> Text("Request sent", color = MutedText, fontSize = 11.sp)
-                                else -> Button(
-                                onClick = {
-                                    if (!busy) {
-                                        busy = true
-                                        db.collection("friendRequests").add(mapOf(
-                                            "from" to uid, "to" to person.uid,
-                                            "fromName" to FirebaseAuth.getInstance().currentUser?.displayName.orEmpty(),
-                                            "createdAt" to FieldValue.serverTimestamp(), "status" to "pending"
-                                        )).addOnCompleteListener { task ->
-                                            busy = false
-                                            if (task.isSuccessful) sent = sent + person.uid
-                                            else status = task.exception?.localizedMessage ?: "Couldn't send request."
-                                        }
-                                    }
-                                }, enabled = !busy, colors = ButtonDefaults.buttonColors(containerColor = ConnectBlue),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-                            ) { Text("Add", fontSize = 12.sp) }
+                                else -> {
+                                    Button(
+                                        onClick = {
+                                            if (!busy) {
+                                                busy = true
+                                                db.collection("friendRequests").add(mapOf(
+                                                    "from" to uid, "to" to person.uid,
+                                                    "fromName" to FirebaseAuth.getInstance().currentUser?.displayName.orEmpty(),
+                                                    "createdAt" to FieldValue.serverTimestamp(), "status" to "pending"
+                                                )).addOnCompleteListener { task ->
+                                                    busy = false
+                                                    if (task.isSuccessful) sent = sent + person.uid
+                                                    else status = task.exception?.localizedMessage ?: "Couldn't send request."
+                                                }
+                                            }
+                                        },
+                                        enabled = !busy,
+                                        colors = ButtonDefaults.buttonColors(containerColor = ConnectBlue),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                                    ) { Text("Add", fontSize = 12.sp) }
+                                }
+                            }
                             Spacer(Modifier.height(4.dp))
                             TextButton(onClick = {
                                 val followingRef = db.collection("users").document(uid).collection("following").document(person.uid)
                                 val followerRef = db.collection("users").document(person.uid).collection("followers").document(uid)
+                                val wasFollowing = following.contains(person.uid)
                                 val batch = db.batch()
-                                if (following.contains(person.uid)) {
+                                if (wasFollowing) {
                                     batch.delete(followingRef)
                                     batch.delete(followerRef)
                                 } else {
@@ -980,12 +986,11 @@ private fun NativeFindPeople(uid: String) {
                                     batch.set(followerRef, mapOf("uid" to uid, "createdAt" to FieldValue.serverTimestamp()))
                                 }
                                 batch.commit().addOnSuccessListener {
-                                    following = if (following.contains(person.uid)) following - person.uid else following + person.uid
+                                    following = if (wasFollowing) following - person.uid else following + person.uid
                                 }.addOnFailureListener { status = it.localizedMessage ?: "Follow update failed." }
                             }) {
                                 Text(if (following.contains(person.uid)) "Following" else "Follow", color = Color(0xFF93C5FD), fontSize = 11.sp)
                             }
-                        }
                     }
                 }
             }
@@ -1463,7 +1468,7 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
                                 previewPlaying = false
                             } else {
                                 previewPlayer?.release()
-                                previewPlayer = MediaPlayer.create(context, voiceFile).apply {
+                                previewPlayer = MediaPlayer.create(context, Uri.fromFile(voiceFile)).apply {
                                     setOnCompletionListener { previewPlaying = false }
                                     start()
                                 }
