@@ -427,7 +427,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier
                     output.reset(); quality -= 7
                     bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output)
                 }
-                if (output.size() > 400_000) throw IllegalStateException("Choose a smaller photo.")
+                if (output.size() > 350_000) throw IllegalStateException("Choose a smaller photo.")
                 pendingPostPhoto = Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
                 status = "Photo ready to publish."
             } catch (e: Exception) { status = e.localizedMessage ?: "Couldn't prepare that photo." }
@@ -1429,7 +1429,7 @@ private fun NativeStories(uid: String, displayName: String) {
                     quality -= 7
                     bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output)
                 }
-                if (output.size() > 400_000) throw IllegalStateException("Choose a smaller picture for your story.")
+                if (output.size() > 350_000) throw IllegalStateException("Choose a smaller picture for your story.")
                 val imageData = Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
                 db.collection("stories").add(mapOf(
                     "uid" to uid,
