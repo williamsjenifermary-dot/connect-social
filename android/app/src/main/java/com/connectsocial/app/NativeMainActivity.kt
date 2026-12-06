@@ -89,10 +89,50 @@ class NativeMainActivity : ComponentActivity() {
     }
 }
 
+
+private fun requestNativeEmailCode(endpoint: String, email: String, code: String = "", callback: (Boolean, String) -> Unit) {
+    Thread {
+        var connection: HttpURLConnection? = null
+        var success = false
+        var message = "Verification request failed."
+        try {
+            connection = (URL("https://connect-social-verification.williamsjenifermary.workers.dev/" + endpoint).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                doOutput = true
+                connectTimeout = 20000
+                readTimeout = 20000
+                setRequestProperty("Content-Type", "application/json")
+            }
+            val payload = JSONObject().put("email", email.trim().lowercase())
+            if (code.isNotBlank()) payload.put("code", code.trim())
+            connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            val responseCode = connection.responseCode
+            val body = (if (responseCode in 200..299) connection.inputStream else connection.errorStream)
+                ?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val json = JSONObject(body)
+            success = responseCode in 200..299 && if (endpoint == "verify-code") json.optBoolean("verified") else json.optBoolean("success")
+            message = if (success) {
+                if (endpoint == "verify-code") "Email verified." else "A 6-digit code has been sent to your email."
+            } else json.optString("error").ifBlank { "Verification request failed." }
+        } catch (e: Exception) {
+            message = e.localizedMessage ?: "Could not contact the verification service."
+        } finally {
+            connection?.disconnect()
+        }
+        Handler(Looper.getMainLooper()).post { callback(success, message) }
+    }.start()
+}
+
 @Composable
 private fun NativeConnectSocial() {
     val auth = remember { FirebaseAuth.getInstance() }
     var fullName by remember { mutableStateOf("") }
+    var country by remember { mutableStateOf("") }
+    var birthDate by remember { mutableStateOf("") }
+    var gender by remember { mutableStateOf("unspecified") }
+    var emailCode by remember { mutableStateOf("") }
+    var emailCodeSent by remember { mutableStateOf(false) }
+    var emailCodeVerified by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
@@ -116,13 +156,45 @@ private fun NativeConnectSocial() {
     } else {
         LoginScreen(
             fullName = fullName,
+            country = country,
+            birthDate = birthDate,
+            gender = gender,
+            emailCode = emailCode,
+            emailCodeSent = emailCodeSent,
+            emailCodeVerified = emailCodeVerified,
             email = email,
             password = password,
             mode = mode,
             message = message,
             loading = loading,
             onFullNameChange = { fullName = it },
-            onEmailChange = { email = it },
+            onCountryChange = { country = it },
+            onBirthDateChange = { birthDate = it },
+            onGenderChange = { gender = it },
+            onEmailCodeChange = { emailCode = it },
+            onSendCode = {
+                if (!email.contains("@")) message = "Enter a valid email address first."
+                else {
+                    loading = true
+                    requestNativeEmailCode("send-code", email) { ok, result ->
+                        loading = false
+                        message = result
+                        if (ok) { emailCodeSent = true; emailCodeVerified = false }
+                    }
+                }
+            },
+            onVerifyCode = {
+                if (!Regex("^\\d{6}$").matches(emailCode.trim())) message = "Enter the 6-digit code."
+                else {
+                    loading = true
+                    requestNativeEmailCode("verify-code", email, emailCode) { ok, result ->
+                        loading = false
+                        emailCodeVerified = ok
+                        message = result
+                    }
+                }
+            },
+            onEmailChange = { email = it; emailCodeSent = false; emailCodeVerified = false; emailCode = "" },
             onPasswordChange = { password = it },
             onModeChange = { mode = it; message = "" },
             onLogin = {
@@ -145,8 +217,28 @@ private fun NativeConnectSocial() {
                 }
             },
             onCreateAccount = {
-                if (fullName.isBlank() || email.isBlank() || password.length < 6) {
-                    message = "Enter your name, a valid email and a password with at least 6 characters."
+                val parts = birthDate.trim().split("-")
+                val validBirth = parts.size == 3 && parts.all { it.toIntOrNull() != null }
+                var age = -1
+                if (validBirth) {
+                    val year = parts[0].toInt()
+                    val month = parts[1].toInt()
+                    val day = parts[2].toInt()
+                    val calendar = java.util.Calendar.getInstance()
+                    calendar.clear()
+                    calendar.set(year, month - 1, day)
+                    if (calendar.get(java.util.Calendar.YEAR) == year &&
+                        calendar.get(java.util.Calendar.MONTH) == month - 1 &&
+                        calendar.get(java.util.Calendar.DAY_OF_MONTH) == day) {
+                        val today = java.util.Calendar.getInstance()
+                        age = today.get(java.util.Calendar.YEAR) - year
+                        if (today.get(java.util.Calendar.DAY_OF_YEAR) < calendar.get(java.util.Calendar.DAY_OF_YEAR)) age--
+                    }
+                }
+                if (fullName.trim().split(Regex("\\s+")).size < 2 || email.isBlank() || password.length < 6 ||
+                    country.isBlank() || age < 13 || age > 120 || gender !in listOf("female", "male", "unspecified") ||
+                    !emailCodeVerified) {
+                    message = "Complete your name, birthday (YYYY-MM-DD), gender and country. Verify your email code and use a password with at least 6 characters."
                 } else {
                     loading = true
                     message = ""
@@ -157,55 +249,54 @@ private fun NativeConnectSocial() {
                                 message = task.exception?.localizedMessage ?: "Account creation failed."
                             } else {
                                 val user = task.result?.user
+                                val nameParts = fullName.trim().split(Regex("\\s+"), limit = 2)
+                                val safeBase = email.substringBefore("@").lowercase()
+                                    .replace(Regex("[^a-z0-9._-]"), "").take(16).ifBlank { "member" }
+                                val username = safeBase + (user?.uid?.takeLast(5)?.lowercase() ?: "")
                                 val profileUpdate = com.google.firebase.auth.userProfileChangeRequest {
                                     displayName = fullName.trim()
                                 }
                                 user?.updateProfile(profileUpdate)?.addOnCompleteListener { profileTask ->
-                                    if (!profileTask.isSuccessful) {
+                                    if (!profileTask.isSuccessful || user == null) {
                                         loading = false
                                         message = "Account created, but the profile could not be updated."
                                     } else {
-                                        val safeBase = email.substringBefore("@").lowercase()
-                                            .replace(Regex("[^a-z0-9._-]"), "")
-                                            .take(16).ifBlank { "member" }
-                                        val username = safeBase + user.uid.takeLast(5).lowercase()
                                         val profileData = hashMapOf<String, Any>(
                                             "uid" to user.uid,
                                             "email" to email.trim(),
                                             "username" to username,
                                             "usernameLower" to username,
                                             "displayName" to fullName.trim(),
-                                            "firstName" to fullName.trim().substringBefore(" "),
-                                            "lastName" to fullName.trim().substringAfter(" ", ""),
+                                            "firstName" to nameParts.first(),
+                                            "lastName" to nameParts.getOrElse(1) { "" },
+                                            "country" to country.trim(),
                                             "bio" to "",
                                             "photoURL" to "",
-                                            "gender" to "unspecified",
+                                            "gender" to gender,
+                                            "age" to age,
                                             "showAgePublicly" to false,
                                             "showOnlineStatus" to true,
                                             "showCountryPublicly" to true,
-                                            "online" to false,
+                                            "online" to true,
                                             "createdAt" to FieldValue.serverTimestamp()
                                         )
                                         FirebaseFirestore.getInstance().collection("users").document(user.uid)
                                             .set(profileData)
-                                            .addOnCompleteListener { saveTask ->
-                                                if (!saveTask.isSuccessful) {
-                                                    loading = false
-                                                    message = "Account created, but saving your profile failed: " +
-                                                        (saveTask.exception?.localizedMessage ?: "Please try again.")
-                                                } else {
-                                                    user.sendEmailVerification().addOnCompleteListener { verification ->
-                                                        loading = false
-                                                        if (verification.isSuccessful) {
-                                                            auth.signOut()
-                                                            mode = "login"
-                                                            password = ""
-                                                            message = "Account created. Check your email for the verification link, then log in."
-                                                        } else {
-                                                            message = "Account created, but the verification email could not be sent. Try logging in and requesting it again."
-                                                        }
-                                                    }
-                                                }
+                                            .continueWithTask {
+                                                FirebaseFirestore.getInstance().collection("users").document(user.uid)
+                                                    .collection("private").document("details")
+                                                    .set(mapOf("age" to age, "birthDate" to birthDate))
+                                            }.addOnCompleteListener { saveTask ->
+                                                loading = false
+                                                if (saveTask.isSuccessful) {
+                                                    emailCodeSent = false
+                                                    emailCodeVerified = false
+                                                    emailCode = ""
+                                                    signedInEmail = user.email.orEmpty()
+                                                    signedInUid = user.uid
+                                                    message = ""
+                                                } else message = "Account created, but saving your profile failed: " +
+                                                    (saveTask.exception?.localizedMessage ?: "Please try again.")
                                             }
                                     }
                                 } ?: run {
@@ -238,12 +329,24 @@ private fun NativeConnectSocial() {
 @Composable
 private fun LoginScreen(
     fullName: String,
+    country: String,
+    birthDate: String,
+    gender: String,
+    emailCode: String,
+    emailCodeSent: Boolean,
+    emailCodeVerified: Boolean,
     email: String,
     password: String,
     mode: String,
     message: String,
     loading: Boolean,
     onFullNameChange: (String) -> Unit,
+    onCountryChange: (String) -> Unit,
+    onBirthDateChange: (String) -> Unit,
+    onGenderChange: (String) -> Unit,
+    onEmailCodeChange: (String) -> Unit,
+    onSendCode: () -> Unit,
+    onVerifyCode: () -> Unit,
     onEmailChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onModeChange: (String) -> Unit,
@@ -284,15 +387,52 @@ private fun LoginScreen(
                     OutlinedTextField(
                         value = fullName, onValueChange = onFullNameChange,
                         modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text("Full name") }
+                        label = { Text("First and last name") }
                     )
-                    Spacer(Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = birthDate, onValueChange = onBirthDateChange,
+                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                        label = { Text("Date of birth (YYYY-MM-DD)") }
+                    )
+                    OutlinedTextField(
+                        value = country, onValueChange = onCountryChange,
+                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                        label = { Text("Country") }
+                    )
+                    Text("Gender", color = Color.White, modifier = Modifier.align(Alignment.Start))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        listOf("female" to "Female", "male" to "Male", "unspecified" to "Prefer not to say").forEach { (value, label) ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(selected = gender == value, onClick = { onGenderChange(value) })
+                                Text(label, color = Color.White, fontSize = 11.sp)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
                 }
                 OutlinedTextField(
                     value = email, onValueChange = onEmailChange,
                     modifier = Modifier.fillMaxWidth(), singleLine = true,
                     label = { Text("Email address") }
                 )
+                if (isSignup) {
+                    if (emailCodeSent && !emailCodeVerified) {
+                        OutlinedTextField(
+                            value = emailCode, onValueChange = onEmailCodeChange,
+                            modifier = Modifier.fillMaxWidth(), singleLine = true,
+                            label = { Text("6-digit email code") }
+                        )
+                        TextButton(onClick = onVerifyCode, enabled = !loading) {
+                            Text("Verify email code", color = Color(0xFF93C5FD))
+                        }
+                    }
+                    if (emailCodeVerified) Text("✓ Email verified", color = Color(0xFF86EFAC), modifier = Modifier.align(Alignment.Start))
+                    if (!emailCodeSent) {
+                        TextButton(onClick = onSendCode, enabled = !loading) {
+                            Text("Send 6-digit verification code", color = Color(0xFF93C5FD))
+                        }
+                    }
+                }
                 if (!isForgot) {
                     Spacer(Modifier.height(12.dp))
                     OutlinedTextField(
@@ -316,7 +456,7 @@ private fun LoginScreen(
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     if (loading) CircularProgressIndicator(color = Color.White)
-                    else Text(when { isSignup -> "Create account"; isForgot -> "Send reset link"; else -> "Log in" }, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    else Text(when { isSignup -> if (emailCodeVerified) "Create account" else "Verify your email first"; isForgot -> "Send reset link"; else -> "Log in" }, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
                 if (message.isNotBlank()) {
                     Spacer(Modifier.height(16.dp))
