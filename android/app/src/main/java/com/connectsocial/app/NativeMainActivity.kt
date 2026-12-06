@@ -339,8 +339,8 @@ private fun NativeHome(email: String, uid: String, onSignOut: () -> Unit) {
     ) { padding ->
         when (selectedTab) {
             "Home" -> HomeFeed(email, uid, onSignOut, Modifier.padding(padding))
-            "Find" -> NativeComingSoon("Find people", "Discover people and send friend requests.")
-            "Friends" -> NativeComingSoon("Friends", "Your friends and friend requests will appear here.")
+            "Find" -> NativeFindPeople(uid)
+            "Friends" -> NativeFriends(uid)
             "Messages" -> NativeComingSoon("Messages", "Your private conversations will appear here.")
             "Profile" -> NativeProfile(email, uid)
         }
@@ -643,6 +643,183 @@ private fun NativeProfile(email: String, uid: String) {
                     else Text("Save profile")
                 }
                 if (status.isNotBlank()) Text(status, color = if (status == "Profile saved.") Color(0xFF86EFAC) else MutedText, fontSize = 13.sp)
+            }
+        }
+    }
+}
+
+
+private data class NativePerson(val uid: String, val name: String, val username: String)
+
+@Composable
+private fun NativeFindPeople(uid: String) {
+    val db = remember { FirebaseFirestore.getInstance() }
+    var search by remember { mutableStateOf("") }
+    var results by remember { mutableStateOf<List<NativePerson>>(emptyList()) }
+    var sent by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var friends by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var status by remember { mutableStateOf("Search by username to find people.") }
+    var busy by remember { mutableStateOf(false) }
+
+    DisposableEffect(uid) {
+        val friendListener = db.collection("users").document(uid).collection("friends")
+            .addSnapshotListener { snap, _ -> if (snap != null) friends = snap.documents.map { it.id }.toSet() }
+        val requestListener = db.collection("friendRequests").whereEqualTo("from", uid)
+            .whereEqualTo("status", "pending").addSnapshotListener { snap, _ ->
+                if (snap != null) sent = snap.documents.mapNotNull { it.getString("to") }.toSet()
+            }
+        onDispose { friendListener.remove(); requestListener.remove() }
+    }
+
+    LaunchedEffect(search) {
+        val q = search.trim().lowercase()
+        if (q.length < 2) {
+            results = emptyList()
+            status = "Search by username to find people."
+        } else {
+            status = "Searching…"
+            db.collection("users").orderBy("usernameLower").startAt(q).endAt(q + "\uf8ff").limit(20).get()
+                .addOnSuccessListener { snap ->
+                    results = snap.documents.filter { it.id != uid }.map { doc ->
+                        NativePerson(doc.id, doc.getString("displayName") ?: doc.getString("username") ?: "Member",
+                            doc.getString("username") ?: "")
+                    }
+                    status = if (results.isEmpty()) "No matching people found." else ""
+                }
+                .addOnFailureListener { status = it.localizedMessage ?: "Search failed." }
+        }
+    }
+
+    Column(Modifier.fillMaxSize().background(DeepNavy).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Find people", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(),
+            singleLine = true, label = { Text("Search username") }, placeholder = { Text("Type at least 2 letters") })
+        if (status.isNotBlank()) Text(status, color = MutedText, fontSize = 13.sp)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            items(results, key = { it.uid }) { person ->
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(42.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
+                            Text(person.name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(person.name, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("@${person.username}", color = MutedText, fontSize = 12.sp)
+                        }
+                        when {
+                            friends.contains(person.uid) -> Text("Friends", color = Color(0xFF86EFAC), fontSize = 12.sp)
+                            sent.contains(person.uid) -> Text("Request sent", color = MutedText, fontSize = 11.sp)
+                            else -> Button(
+                                onClick = {
+                                    if (!busy) {
+                                        busy = true
+                                        db.collection("friendRequests").add(mapOf(
+                                            "from" to uid, "to" to person.uid,
+                                            "fromName" to FirebaseAuth.getInstance().currentUser?.displayName.orEmpty(),
+                                            "createdAt" to FieldValue.serverTimestamp(), "status" to "pending"
+                                        )).addOnCompleteListener { task ->
+                                            busy = false
+                                            if (task.isSuccessful) sent = sent + person.uid
+                                            else status = task.exception?.localizedMessage ?: "Couldn't send request."
+                                        }
+                                    }
+                                }, enabled = !busy, colors = ButtonDefaults.buttonColors(containerColor = ConnectBlue),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                            ) { Text("Add", fontSize = 12.sp) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativeFriends(uid: String) {
+    val db = remember { FirebaseFirestore.getInstance() }
+    var friends by remember { mutableStateOf<List<NativePerson>>(emptyList()) }
+    var requests by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var status by remember { mutableStateOf("Loading friends…") }
+
+    DisposableEffect(uid) {
+        val friendListener = db.collection("users").document(uid).collection("friends")
+            .addSnapshotListener { snap, error ->
+                if (error != null) status = error.localizedMessage ?: "Couldn't load friends."
+                else if (snap != null) {
+                    val ids = snap.documents.map { it.id }
+                    ids.forEach { friendId ->
+                        db.collection("users").document(friendId).get().addOnSuccessListener { user ->
+                            if (user.exists()) {
+                                val person = NativePerson(friendId, user.getString("displayName") ?: "Member",
+                                    user.getString("username") ?: "")
+                                friends = (friends.filterNot { it.uid == friendId } + person)
+                            }
+                        }
+                    }
+                    if (ids.isEmpty()) friends = emptyList()
+                    status = ""
+                }
+            }
+        val requestListener = db.collection("friendRequests").whereEqualTo("to", uid)
+            .whereEqualTo("status", "pending").addSnapshotListener { snap, error ->
+                if (error != null) status = error.localizedMessage ?: "Couldn't load requests."
+                else if (snap != null) {
+                    requests = snap.documents.map { it.id to (it.getString("from") ?: "") }
+                }
+            }
+        onDispose { friendListener.remove(); requestListener.remove() }
+    }
+
+    Column(Modifier.fillMaxSize().background(DeepNavy).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Friend requests", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        if (requests.isEmpty()) Text("No pending friend requests.", color = MutedText, fontSize = 13.sp)
+        requests.forEach { (requestId, fromUid) ->
+            var senderName by remember(requestId) { mutableStateOf("Connect Social member") }
+            LaunchedEffect(requestId) {
+                db.collection("users").document(fromUid).get().addOnSuccessListener {
+                    senderName = it.getString("displayName") ?: senderName
+                }
+            }
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.fillMaxWidth().padding(13.dp)) {
+                    Text(senderName, color = Color.White, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = {
+                            val ref = db.collection("friendRequests").document(requestId)
+                            val batch = db.batch()
+                            batch.set(db.collection("users").document(uid).collection("friends").document(fromUid),
+                                mapOf("uid" to fromUid, "createdAt" to FieldValue.serverTimestamp()))
+                            batch.set(db.collection("users").document(fromUid).collection("friends").document(uid),
+                                mapOf("uid" to uid, "createdAt" to FieldValue.serverTimestamp()))
+                            batch.update(ref, "status", "accepted")
+                            batch.commit().addOnFailureListener { status = it.localizedMessage ?: "Couldn't accept request." }
+                        }, colors = ButtonDefaults.buttonColors(containerColor = ConnectBlue)) { Text("Accept") }
+                        OutlinedButton(onClick = {
+                            db.collection("friendRequests").document(requestId).update("status", "declined")
+                        }) { Text("Decline") }
+                    }
+                }
+            }
+        }
+        Divider(color = Color(0xFF294365))
+        Text("Your friends", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        if (status.isNotBlank()) Text(status, color = MutedText, fontSize = 13.sp)
+        if (friends.isEmpty()) Text("No friends yet. Find people and send a request.", color = MutedText, fontSize = 13.sp)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(friends, key = { it.uid }) { person ->
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(40.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
+                            Text(person.name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Column {
+                            Text(person.name, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("@${person.username}", color = MutedText, fontSize = 12.sp)
+                        }
+                    }
+                }
             }
         }
     }
