@@ -51,9 +51,9 @@ import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.ListenerRegistration
 
 private val ConnectBlue = Color(0xFF2563EB)
-private val DeepNavy = Color(0xFF081830)
-private val Panel = Color(0xFF102344)
-private val MutedText = Color(0xFF9FB4D0)
+private val DeepNavy = Color(0xFFF0F2F5)
+private val Panel = Color(0xFFFFFFFF)
+private val MutedText = Color(0xFF687386)
 
 class NativeMainActivity : ComponentActivity() {
     override fun onStart() {
@@ -79,11 +79,11 @@ class NativeMainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(
+            MaterialTheme(colorScheme = lightColorScheme(
                 primary = ConnectBlue,
                 background = DeepNavy,
                 surface = Panel,
-                onSurface = Color.White
+                onSurface = Color(0xFF172033)
             )) {
                 NativeConnectSocial()
             }
@@ -359,21 +359,21 @@ private fun LoginScreen(
     val isForgot = mode == "forgot"
     Box(
         modifier = Modifier.fillMaxSize().background(
-            Brush.verticalGradient(listOf(Color(0xFF071426), Color(0xFF102B50), Color(0xFF071426)))
+            Brush.verticalGradient(listOf(Color(0xFFF8FBFF), Color(0xFFEDF4FF), Color(0xFFE8F1FF)))
         ).padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = Color(0xF2122038),
+            color = Color(0xF2FFFFFF),
             shape = RoundedCornerShape(28.dp)
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("Connect•", color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.Bold)
-                Text("SOCIAL", color = Color(0xFF93C5FD), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 5.sp)
+                Text("Connect•", color = Color(0xFF172033), fontSize = 36.sp, fontWeight = FontWeight.Bold)
+                Text("SOCIAL", color = Color(0xFF2563EB), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 5.sp)
                 Spacer(Modifier.height(25.dp))
                 Text(
                     when { isSignup -> "Create your account"; isForgot -> "Reset your password"; else -> "Welcome back" },
@@ -381,7 +381,7 @@ private fun LoginScreen(
                 )
                 Text(
                     when { isSignup -> "Join your community"; isForgot -> "We'll email you a reset link"; else -> "Log in to Connect Social" },
-                    color = Color(0xFFBFDBFE)
+                    color = Color(0xFF687386)
                 )
                 Spacer(Modifier.height(22.dp))
                 if (isSignup) {
@@ -485,7 +485,7 @@ private fun NativeHome(email: String, uid: String, onSignOut: () -> Unit) {
         containerColor = DeepNavy,
         topBar = {
             Row(
-                modifier = Modifier.fillMaxWidth().background(Color(0xFF0B1D36)).padding(horizontal = 18.dp, vertical = 14.dp),
+                modifier = Modifier.fillMaxWidth().background(Color(0xFFFFFFFF)).padding(horizontal = 18.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
