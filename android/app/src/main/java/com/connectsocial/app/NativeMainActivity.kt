@@ -352,7 +352,9 @@ private fun NativeHome(email: String, uid: String, onSignOut: () -> Unit) {
                     Text("Connect•", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
                     Text("SOCIAL", color = Color(0xFF93C5FD), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
                 }
-                Text("Preview", color = Color(0xFFBFDBFE), fontSize = 12.sp)
+                TextButton(onClick = { selectedTab = "Notifications" }) {
+                    Text("🔔", color = Color(0xFFBFDBFE), fontSize = 18.sp)
+                }
             }
         },
         bottomBar = {
@@ -382,6 +384,7 @@ private fun NativeHome(email: String, uid: String, onSignOut: () -> Unit) {
             "Friends" -> NativeFriends(uid)
             "Messages" -> NativeMessages(uid)
             "Profile" -> NativeProfile(email, uid)
+            "Notifications" -> NativeNotifications(uid)
         }
     }
 }
@@ -875,7 +878,9 @@ private data class NativeChatMessage(
     val uid: String,
     val text: String,
     val photoData: String,
-    val readBy: String
+    val readBy: String,
+    val voiceId: String,
+    val voiceDuration: Int
 )
 
 private fun nativeChatId(a: String, b: String): String = listOf(a, b).sorted().joinToString("_")
@@ -1122,7 +1127,9 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
                             doc.getString("uid") ?: "",
                             doc.getString("text") ?: "",
                             doc.getString("photoData") ?: "",
-                            doc.getString("readBy") ?: ""
+                            doc.getString("readBy") ?: "",
+                            doc.getString("voiceNoteId") ?: "",
+                            (doc.getLong("voiceDurationSeconds") ?: 0L).toInt()
                         )
                     }
                     snap.documents.filter { doc ->
@@ -1206,6 +1213,7 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
                                 )
                             }
                             if (msg.text.isNotBlank()) Text(msg.text, color = Color.White)
+                            if (msg.voiceId.isNotBlank()) NativeVoiceNote(msg.voiceId, msg.voiceDuration)
                             if (mine) Text(
                                 if (msg.readBy == friend.uid) "✓✓ Seen" else "✓ Sent",
                                 color = Color(0xFFBFDBFE), fontSize = 10.sp,
@@ -1449,4 +1457,133 @@ private fun NativeStories(uid: String, displayName: String) {
             textContentColor = Color.White
         )
     }
+}
+
+
+private data class NativeNotice(val id: String, val text: String, val read: Boolean)
+
+@Composable
+private fun NativeNotifications(uid: String) {
+    val db = remember { FirebaseFirestore.getInstance() }
+    var notices by remember { mutableStateOf<List<NativeNotice>>(emptyList()) }
+    var status by remember { mutableStateOf("Loading notifications…") }
+    DisposableEffect(uid) {
+        val listener = db.collection("notifications").whereEqualTo("to", uid)
+            .orderBy("createdAt", Query.Direction.DESCENDING).limit(50)
+            .addSnapshotListener { snap, error ->
+                if (error != null) status = error.localizedMessage ?: "Couldn't load notifications."
+                else if (snap != null) {
+                    notices = snap.documents.filter { it.getString("type") != "message" }.map {
+                        NativeNotice(it.id, it.getString("text") ?: "Connect Social update", it.getBoolean("read") ?: false)
+                    }
+                    status = if (notices.isEmpty()) "No notifications yet." else ""
+                }
+            }
+        onDispose { listener.remove() }
+    }
+    Column(Modifier.fillMaxSize().background(DeepNavy).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Notifications", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        if (status.isNotBlank()) Text(status, color = MutedText, fontSize = 13.sp)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(notices, key = { it.id }) { notice ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().clickable {
+                        db.collection("notifications").document(notice.id).update("read", true)
+                    },
+                    colors = CardDefaults.cardColors(containerColor = if (notice.read) Panel else Color(0xFF17345B)),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (!notice.read) Box(Modifier.size(8.dp).background(ConnectBlue, CircleShape))
+                        Spacer(Modifier.width(10.dp))
+                        Text(notice.text, color = Color.White, fontSize = 14.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativeVoiceNote(voiceId: String, duration: Int) {
+    val context = LocalContext.current
+    var player by remember(voiceId) { mutableStateOf<MediaPlayer?>(null) }
+    var cachedFile by remember(voiceId) { mutableStateOf<File?>(null) }
+    var loading by remember(voiceId) { mutableStateOf(false) }
+    var playing by remember(voiceId) { mutableStateOf(false) }
+    var error by remember(voiceId) { mutableStateOf("") }
+
+    DisposableEffect(voiceId) {
+        onDispose { player?.release(); player = null }
+    }
+
+    Button(
+        onClick = {
+            if (player?.isPlaying == true) {
+                player?.pause()
+                playing = false
+            } else if (player != null) {
+                player?.start()
+                playing = true
+            } else if (!loading) {
+                val local = cachedFile
+                if (local != null && local.exists()) {
+                    player = MediaPlayer().apply {
+                        setDataSource(local.absolutePath)
+                        setOnPreparedListener { it.start(); playing = true }
+                        setOnCompletionListener { playing = false; it.seekTo(0) }
+                        prepareAsync()
+                    }
+                } else {
+                    loading = true
+                    FirebaseAuth.getInstance().currentUser?.getIdToken(true)?.addOnSuccessListener { token ->
+                        Thread {
+                            var connection: HttpURLConnection? = null
+                            var failure: String? = null
+                            var downloaded: File? = null
+                            try {
+                                connection = (URL("https://polished-haze-40d5.williamsjenifermary.workers.dev/listen?id=" + java.net.URLEncoder.encode(voiceId, "UTF-8")).openConnection() as HttpURLConnection).apply {
+                                    requestMethod = "GET"
+                                    connectTimeout = 30000
+                                    readTimeout = 30000
+                                    setRequestProperty("Authorization", "Bearer ${token.token}")
+                                }
+                                if (connection.responseCode !in 200..299) throw IllegalStateException("Voice note could not be loaded.")
+                                val file = File(context.cacheDir, "voice-play-${voiceId}.m4a")
+                                connection.inputStream.use { input -> file.outputStream().use { output -> input.copyTo(output) } }
+                                downloaded = file
+                            } catch (e: Exception) { failure = e.localizedMessage ?: "Voice note could not be loaded." }
+                            finally { connection?.disconnect() }
+                            Handler(Looper.getMainLooper()).post {
+                                loading = false
+                                if (failure != null || downloaded == null) error = failure ?: "Voice note could not be loaded."
+                                else {
+                                    cachedFile = downloaded
+                                    player = MediaPlayer().apply {
+                                        setDataSource(downloaded!!.absolutePath)
+                                        setOnPreparedListener { it.start(); playing = true }
+                                        setOnCompletionListener { playing = false; it.seekTo(0) }
+                                        prepareAsync()
+                                    }
+                                }
+                            }
+                        }.start()
+                    }?.addOnFailureListener {
+                        loading = false
+                        error = it.localizedMessage ?: "Couldn't authenticate voice playback."
+                    } ?: run {
+                        loading = false
+                        error = "Please log in again to play this voice note."
+                    }
+                }
+            }
+        },
+        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1C4C85)),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
+    ) {
+        Text(if (loading) "…" else if (playing) "Ⅱ" else "▶", color = Color.White)
+        Spacer(Modifier.width(8.dp))
+        Text(if (duration > 0) "${duration}s voice note" else "Voice note", color = Color.White, fontSize = 12.sp)
+    }
+    if (error.isNotBlank()) Text(error, color = Color(0xFFFCA5A5), fontSize = 10.sp)
 }
