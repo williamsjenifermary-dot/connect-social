@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "395434232620",
+    "project_id": "connect-social-63050",
+    "storage_bucket": "connect-social-63050.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:395434232620:android:1654ebc729a4b43f18ba89",
+        "android_client_info": {
+          "package_name": "com.connectsocial.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "395434232620-cp32f55rqcf1ufqj56s6o14ai6p22899.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC2UlRnTS69wrQ_zbiF4lMyFQGnsVz97Uc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "395434232620-cp32f55rqcf1ufqj56s6o14ai6p22899.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
