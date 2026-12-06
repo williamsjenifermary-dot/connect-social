@@ -196,7 +196,7 @@ private fun NativeConnectSocial() {
             },
             onEmailChange = { email = it; emailCodeSent = false; emailCodeVerified = false; emailCode = "" },
             onPasswordChange = { password = it },
-            onModeChange = { mode = it; message = "" },
+            onModeChange = { mode = it; message = ""; emailCode = ""; emailCodeSent = false; emailCodeVerified = false },
             onLogin = {
                 if (email.isBlank() || password.isBlank()) {
                     message = "Enter your email and password."
@@ -273,7 +273,6 @@ private fun NativeConnectSocial() {
                                             "bio" to "",
                                             "photoURL" to "",
                                             "gender" to gender,
-                                            "age" to age,
                                             "showAgePublicly" to false,
                                             "showOnlineStatus" to true,
                                             "showCountryPublicly" to true,
@@ -427,9 +426,9 @@ private fun LoginScreen(
                         }
                     }
                     if (emailCodeVerified) Text("✓ Email verified", color = Color(0xFF86EFAC), modifier = Modifier.align(Alignment.Start))
-                    if (!emailCodeSent) {
+                    if (!emailCodeVerified) {
                         TextButton(onClick = onSendCode, enabled = !loading) {
-                            Text("Send 6-digit verification code", color = Color(0xFF93C5FD))
+                            Text(if (emailCodeSent) "Resend verification code" else "Send 6-digit verification code", color = Color(0xFF93C5FD))
                         }
                     }
                 }
