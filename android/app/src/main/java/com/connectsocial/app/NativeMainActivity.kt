@@ -279,8 +279,10 @@ private fun HomeFeed(email: String, onSignOut: () -> Unit, modifier: Modifier = 
             }
         }
         item {
-            TextButton(onClick = onSignOut, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text("Sign out", color = Color(0xFF93C5FD))
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                TextButton(onClick = onSignOut) {
+                    Text("Sign out", color = Color(0xFF93C5FD))
+                }
             }
         }
     }
