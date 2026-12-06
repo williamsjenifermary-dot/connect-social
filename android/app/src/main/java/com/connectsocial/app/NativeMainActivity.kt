@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,6 +26,8 @@ import androidx.compose.ui.unit.sp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.ListenerRegistration
 
 private val ConnectBlue = Color(0xFF2563EB)
 private val DeepNavy = Color(0xFF081830)
@@ -57,13 +60,16 @@ private fun NativeConnectSocial() {
     var loading by remember { mutableStateOf(false) }
     var mode by remember { mutableStateOf("login") }
     var signedInEmail by remember { mutableStateOf(auth.currentUser?.email.orEmpty()) }
+    var signedInUid by remember { mutableStateOf(auth.currentUser?.uid.orEmpty()) }
 
     if (signedInEmail.isNotBlank()) {
         NativeHome(
             email = signedInEmail,
+            uid = signedInUid,
             onSignOut = {
                 auth.signOut()
                 signedInEmail = ""
+                signedInUid = ""
                 mode = "login"
                 message = "You have signed out."
             }
@@ -91,6 +97,7 @@ private fun NativeConnectSocial() {
                             loading = false
                             if (task.isSuccessful) {
                                 signedInEmail = task.result?.user?.email.orEmpty()
+                                signedInUid = task.result?.user?.uid.orEmpty()
                                 message = ""
                             } else {
                                 message = task.exception?.localizedMessage ?: "Login failed. Please try again."
@@ -292,7 +299,7 @@ private fun LoginScreen(
 }
 
 @Composable
-private fun NativeHome(email: String, onSignOut: () -> Unit) {
+private fun NativeHome(email: String, uid: String, onSignOut: () -> Unit) {
     var selectedTab by remember { mutableStateOf("Home") }
     Scaffold(
         containerColor = DeepNavy,
@@ -331,7 +338,7 @@ private fun NativeHome(email: String, onSignOut: () -> Unit) {
         }
     ) { padding ->
         when (selectedTab) {
-            "Home" -> HomeFeed(email, onSignOut, Modifier.padding(padding))
+            "Home" -> HomeFeed(email, uid, onSignOut, Modifier.padding(padding))
             "Find" -> NativeComingSoon("Find people", "Discover people and send friend requests.")
             "Friends" -> NativeComingSoon("Friends", "Your friends and friend requests will appear here.")
             "Messages" -> NativeComingSoon("Messages", "Your private conversations will appear here.")
@@ -339,17 +346,67 @@ private fun NativeHome(email: String, onSignOut: () -> Unit) {
     }
 }
 
+private data class NativePost(
+    val id: String,
+    val uid: String,
+    val name: String,
+    val text: String,
+    val likes: Long
+)
+
 @Composable
-private fun HomeFeed(email: String, onSignOut: () -> Unit, modifier: Modifier = Modifier) {
+private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier: Modifier = Modifier) {
+    val db = remember { FirebaseFirestore.getInstance() }
+    var displayName by remember { mutableStateOf(email.substringBefore("@")) }
+    var draft by remember { mutableStateOf("") }
+    var posts by remember { mutableStateOf<List<NativePost>>(emptyList()) }
+    var status by remember { mutableStateOf("Loading your feed…") }
+    var sending by remember { mutableStateOf(false) }
+    var commentPost by remember { mutableStateOf<NativePost?>(null) }
+    var commentText by remember { mutableStateOf("") }
+    var comments by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+
+    DisposableEffect(uid) {
+        var profileListener: ListenerRegistration? = null
+        var postListener: ListenerRegistration? = null
+        profileListener = db.collection("users").document(uid).addSnapshotListener { snap, _ ->
+            if (snap != null && snap.exists()) {
+                displayName = snap.getString("displayName")?.takeIf { it.isNotBlank() }
+                    ?: snap.getString("username") ?: displayName
+            }
+        }
+        postListener = db.collection("posts").orderBy("createdAt", Query.Direction.DESCENDING)
+            .limit(50).addSnapshotListener { snap, error ->
+                if (error != null) {
+                    status = "Couldn't load posts: ${error.localizedMessage ?: "Please try again."}"
+                } else if (snap != null) {
+                    posts = snap.documents.map { doc ->
+                        NativePost(
+                            id = doc.id,
+                            uid = doc.getString("uid") ?: "",
+                            name = doc.getString("displayName") ?: "Connect Social member",
+                            text = doc.getString("text") ?: "",
+                            likes = doc.getLong("likeCount") ?: 0L
+                        )
+                    }
+                    status = if (posts.isEmpty()) "No posts yet. Be the first to share something." else ""
+                }
+            }
+        onDispose {
+            profileListener?.remove()
+            postListener?.remove()
+        }
+    }
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(bottom = 22.dp, top = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Column(Modifier.padding(horizontal = 16.dp).padding(top = 14.dp)) {
+            Column(Modifier.padding(horizontal = 16.dp)) {
                 Text("Welcome to Connect Social", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                Text(email, color = MutedText, fontSize = 12.sp)
+                Text(displayName, color = MutedText, fontSize = 13.sp)
             }
         }
         item {
@@ -358,63 +415,147 @@ private fun HomeFeed(email: String, onSignOut: () -> Unit, modifier: Modifier = 
                 colors = CardDefaults.cardColors(containerColor = Panel),
                 shape = RoundedCornerShape(18.dp)
             ) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(42.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
-                        Text(email.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("What's on your mind?", color = Color.White, fontWeight = FontWeight.SemiBold)
-                        Text("Post creation will be connected next.", color = MutedText, fontSize = 11.sp)
-                    }
-                }
-            }
-        }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Stories", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.padding(horizontal = 16.dp))
-                Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    listOf("Your story", "Friends", "Explore", "Moments").forEachIndexed { index, label ->
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(68.dp)) {
-                            Box(
-                                Modifier.size(58.dp).background(if (index == 0) ConnectBlue else Color(0xFF1B3A63), CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(if (index == 0) "+" else "•", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-                            }
-                            Spacer(Modifier.height(5.dp))
-                            Text(label, color = MutedText, fontSize = 10.sp, maxLines = 1)
+                Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(40.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
+                            Text(displayName.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
                         }
+                        Spacer(Modifier.width(10.dp))
+                        Text("What's on your mind?", color = Color.White, fontWeight = FontWeight.SemiBold)
                     }
+                    OutlinedTextField(
+                        value = draft, onValueChange = { draft = it },
+                        modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 5,
+                        placeholder = { Text("Share an update…") }
+                    )
+                    Button(
+                        onClick = {
+                            if (draft.isNotBlank() && !sending) {
+                                sending = true
+                                val post = hashMapOf<String, Any>(
+                                    "uid" to uid,
+                                    "displayName" to displayName,
+                                    "text" to draft.trim(),
+                                    "createdAt" to FieldValue.serverTimestamp(),
+                                    "likeCount" to 0L
+                                )
+                                db.collection("posts").add(post).addOnCompleteListener { task ->
+                                    sending = false
+                                    if (task.isSuccessful) draft = ""
+                                    else status = task.exception?.localizedMessage ?: "Post could not be published."
+                                }
+                            }
+                        },
+                        enabled = draft.isNotBlank() && !sending,
+                        modifier = Modifier.align(Alignment.End),
+                        colors = ButtonDefaults.buttonColors(containerColor = ConnectBlue)
+                    ) { Text(if (sending) "Posting…" else "Post") }
                 }
             }
         }
         item {
+            Text("Stories", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.padding(horizontal = 16.dp))
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                listOf("Your story", "Friends", "Explore", "Moments").forEachIndexed { index, label ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(68.dp)) {
+                        Box(Modifier.size(58.dp).background(if (index == 0) ConnectBlue else Color(0xFF1B3A63), CircleShape), contentAlignment = Alignment.Center) {
+                            Text(if (index == 0) "+" else "•", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Spacer(Modifier.height(5.dp))
+                        Text(label, color = MutedText, fontSize = 10.sp, maxLines = 1)
+                    }
+                }
+            }
+        }
+        if (status.isNotBlank()) {
+            item { Text(status, color = MutedText, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 18.dp)) }
+        }
+        items(posts, key = { it.id }) { post ->
             Card(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 colors = CardDefaults.cardColors(containerColor = Panel),
                 shape = RoundedCornerShape(18.dp)
             ) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Text("Your feed is getting ready", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                    Text(
-                        "This is the first native Home screen. Your real posts, reactions, comments and stories will be connected to Firebase in the next stage.",
-                        color = MutedText, fontSize = 13.sp
-                    )
-                    Text("Native Android interface", color = Color(0xFF93C5FD), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(38.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
+                            Text(post.name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Text(post.name, color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                    Text(post.text, color = Color.White, fontSize = 15.sp)
+                    Divider(color = Color(0xFF294365))
+                    Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = {
+                            val reaction = db.collection("posts").document(post.id).collection("reactions").document(uid)
+                            db.runTransaction { transaction ->
+                                val snap = transaction.get(reaction)
+                                val postRef = db.collection("posts").document(post.id)
+                                val postSnap = transaction.get(postRef)
+                                val current = postSnap.getLong("likeCount") ?: 0L
+                                if (snap.exists()) {
+                                    transaction.delete(reaction)
+                                    transaction.update(postRef, "likeCount", (current - 1).coerceAtLeast(0))
+                                } else {
+                                    transaction.set(reaction, mapOf("uid" to uid, "emoji" to "👍", "createdAt" to FieldValue.serverTimestamp()))
+                                    transaction.update(postRef, "likeCount", current + 1)
+                                }
+                            }.addOnFailureListener { status = it.localizedMessage ?: "Reaction failed." }
+                        }) { Text("👍 ${post.likes}", color = Color(0xFF93C5FD)) }
+                        TextButton(onClick = {
+                            commentPost = post
+                            commentText = ""
+                            db.collection("posts").document(post.id).collection("comments")
+                                .orderBy("createdAt", Query.Direction.ASCENDING).limit(50).get()
+                                .addOnSuccessListener { snap ->
+                                    comments = snap.documents.map { (it.getString("displayName") ?: "Member") to (it.getString("text") ?: "") }
+                                }
+                        }) { Text("Comment", color = Color(0xFF93C5FD)) }
+                    }
                 }
             }
         }
         item {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                TextButton(onClick = onSignOut) {
-                    Text("Sign out", color = Color(0xFF93C5FD))
-                }
+                TextButton(onClick = onSignOut) { Text("Sign out", color = Color(0xFF93C5FD)) }
             }
         }
+    }
+
+    commentPost?.let { post ->
+        AlertDialog(
+            onDismissRequest = { commentPost = null },
+            title = { Text("Comments") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (comments.isEmpty()) Text("No comments yet.", color = MutedText)
+                    comments.forEach { (name, body) ->
+                        Text("$name: $body", color = Color.White)
+                    }
+                    OutlinedTextField(value = commentText, onValueChange = { commentText = it }, label = { Text("Write a comment") })
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (commentText.isNotBlank()) {
+                        db.collection("posts").document(post.id).collection("comments").add(
+                            mapOf("uid" to uid, "displayName" to displayName, "text" to commentText.trim(), "createdAt" to FieldValue.serverTimestamp())
+                        ).addOnSuccessListener {
+                            comments = comments + (displayName to commentText.trim())
+                            commentText = ""
+                        }.addOnFailureListener { status = it.localizedMessage ?: "Comment failed." }
+                    }
+                }) { Text("Send") }
+            },
+            dismissButton = { TextButton(onClick = { commentPost = null }) { Text("Close") } },
+            containerColor = Panel,
+            titleContentColor = Color.White,
+            textContentColor = Color.White
+        )
     }
 }
 
