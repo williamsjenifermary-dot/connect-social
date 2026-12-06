@@ -1,6 +1,16 @@
 package com.connectsocial.app
 
 import android.os.Bundle
+import android.Manifest
+import android.media.MediaRecorder
+import android.media.MediaPlayer
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import org.json.JSONObject
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -963,7 +973,132 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
     var sending by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
     var pendingPhoto by remember { mutableStateOf("") }
+    var recording by remember { mutableStateOf(false) }
+    var uploadingVoice by remember { mutableStateOf(false) }
+    var voiceFile by remember { mutableStateOf<File?>(null) }
+    var voiceDuration by remember { mutableIntStateOf(0) }
+    var voiceStartedAt by remember { mutableLongStateOf(0L) }
+    var voiceRecorder by remember { mutableStateOf<MediaRecorder?>(null) }
+    var previewPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+    var previewPlaying by remember { mutableStateOf(false) }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+
+    val startVoiceRecording: () -> Unit = {
+        try {
+            val file = File(context.cacheDir, "connect-voice-${System.currentTimeMillis()}.m4a")
+            val recorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) MediaRecorder(context) else MediaRecorder()
+            recorder.setAudioSource(MediaRecorder.AudioSource.MIC)
+            recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            recorder.setAudioEncodingBitRate(64000)
+            recorder.setAudioSamplingRate(44100)
+            recorder.setOutputFile(file.absolutePath)
+            recorder.prepare()
+            recorder.start()
+            voiceRecorder = recorder
+            voiceFile = file
+            voiceStartedAt = System.currentTimeMillis()
+            recording = true
+            status = "Recording voice note…"
+        } catch (e: Exception) {
+            voiceRecorder?.release()
+            voiceRecorder = null
+            recording = false
+            status = e.localizedMessage ?: "Couldn't start recording."
+        }
+    }
+    val microphonePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) startVoiceRecording() else status = "Microphone permission is needed to record a voice note."
+    }
+    val stopVoiceRecording: () -> Unit = {
+        try {
+            voiceRecorder?.stop()
+            voiceRecorder?.release()
+            voiceRecorder = null
+            recording = false
+            voiceDuration = ((System.currentTimeMillis() - voiceStartedAt) / 1000L).toInt().coerceIn(1, 120)
+            status = "Voice note ready (${voiceDuration}s). Preview it or send."
+        } catch (e: Exception) {
+            voiceRecorder?.release()
+            voiceRecorder = null
+            recording = false
+            voiceFile?.delete()
+            voiceFile = null
+            status = "Recording was too short. Please try again."
+        }
+    }
+    val sendVoiceNote: () -> Unit = {
+        val file = voiceFile
+        val user = FirebaseAuth.getInstance().currentUser
+        if (file != null && user != null && !uploadingVoice) {
+            uploadingVoice = true
+            status = "Uploading voice note…"
+            user.getIdToken(true).addOnSuccessListener { token ->
+                Thread {
+                    var connection: HttpURLConnection? = null
+                    var resultId: String? = null
+                    var failure: String? = null
+                    try {
+                        connection = (URL("https://polished-haze-40d5.williamsjenifermary.workers.dev/upload").openConnection() as HttpURLConnection).apply {
+                            requestMethod = "POST"
+                            doOutput = true
+                            connectTimeout = 30000
+                            readTimeout = 30000
+                            setRequestProperty("Authorization", "Bearer ${token.token}")
+                            setRequestProperty("Content-Type", "audio/mp4")
+                            setRequestProperty("X-Chat-Id", chatId)
+                            setRequestProperty("X-Duration-Seconds", voiceDuration.toString())
+                        }
+                        connection.outputStream.use { output -> file.inputStream().use { input -> input.copyTo(output) } }
+                        val responseCode = connection.responseCode
+                        val responseText = (if (responseCode in 200..299) connection.inputStream else connection.errorStream)
+                            ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                        val json = JSONObject(responseText)
+                        if (responseCode !in 200..299 || json.optBoolean("success") != true) {
+                            throw IllegalStateException(json.optString("error").ifBlank { "Voice upload failed ($responseCode)." })
+                        }
+                        resultId = json.optString("id").takeIf { it.isNotBlank() }
+                            ?: throw IllegalStateException("The voice service did not return a recording ID.")
+                    } catch (e: Exception) {
+                        failure = e.localizedMessage ?: "Voice upload failed."
+                    } finally {
+                        connection?.disconnect()
+                    }
+                    Handler(Looper.getMainLooper()).post {
+                        if (failure != null || resultId == null) {
+                            uploadingVoice = false
+                            status = failure ?: "Voice upload failed."
+                        } else {
+                            val friendUid = friend.uid
+                            db.collection("chats").document(chatId).collection("messages").add(mapOf(
+                                "uid" to uid,
+                                "displayName" to displayName,
+                                "voiceNoteId" to resultId!!,
+                                "voiceMimeType" to "audio/mp4",
+                                "voiceDurationSeconds" to voiceDuration,
+                                "createdAt" to FieldValue.serverTimestamp()
+                            )).addOnCompleteListener { task ->
+                                uploadingVoice = false
+                                if (task.isSuccessful) {
+                                    db.collection("chats").document(chatId).set(
+                                        mapOf("members" to listOf(uid, friendUid), "updatedAt" to FieldValue.serverTimestamp()),
+                                        com.google.firebase.firestore.SetOptions.merge()
+                                    )
+                                    file.delete()
+                                    voiceFile = null
+                                    voiceDuration = 0
+                                    status = "Voice note sent."
+                                } else status = task.exception?.localizedMessage ?: "Voice note could not be sent."
+                            }
+                        }
+                    }
+                }.start()
+            }.addOnFailureListener {
+                uploadingVoice = false
+                status = it.localizedMessage ?: "Couldn't authenticate voice upload."
+            }
+        }
+    }
 
     DisposableEffect(uid) {
         val profileListener = db.collection("users").document(uid).addSnapshotListener { snap, _ ->
@@ -1086,19 +1221,42 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
             Modifier.fillMaxWidth().background(Color(0xFF0B1D36)).padding(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(onClick = { photoPicker.launch(arrayOf("image/*")) }, enabled = !sending) {
+            TextButton(onClick = { photoPicker.launch(arrayOf("image/*")) }, enabled = !sending && !uploadingVoice && !recording) {
                 Text("+", color = Color(0xFF93C5FD), fontSize = 23.sp)
             }
             OutlinedTextField(
                 value = draft, onValueChange = { draft = it },
                 modifier = Modifier.weight(1f),
                 placeholder = { Text("Message…") },
-                maxLines = 4
+                maxLines = 4,
+                enabled = !recording && voiceFile == null
             )
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(4.dp))
+            TextButton(
+                onClick = {
+                    if (recording) stopVoiceRecording()
+                    else if (voiceFile != null) {
+                        try {
+                            if (previewPlaying) {
+                                previewPlayer?.pause()
+                                previewPlaying = false
+                            } else {
+                                previewPlayer?.release()
+                                previewPlayer = MediaPlayer.create(context, voiceFile).apply {
+                                    setOnCompletionListener { previewPlaying = false }
+                                    start()
+                                }
+                                previewPlaying = true
+                            }
+                        } catch (_: Exception) { status = "Couldn't play the preview." }
+                    } else microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
+                },
+                enabled = !sending && !uploadingVoice
+            ) { Text(if (recording) "■" else if (voiceFile != null) if (previewPlaying) "Ⅱ" else "▶" else "🎙", color = Color(0xFF93C5FD)) }
             Button(
                 onClick = {
-                    if (!sending && (draft.isNotBlank() || pendingPhoto.isNotBlank())) {
+                    if (voiceFile != null && !recording) sendVoiceNote()
+                    else if (!sending && (draft.isNotBlank() || pendingPhoto.isNotBlank())) {
                         sending = true
                         val text = draft.trim()
                         val data = pendingPhoto
@@ -1131,7 +1289,18 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
                 enabled = !sending && (draft.isNotBlank() || pendingPhoto.isNotBlank()),
                 colors = ButtonDefaults.buttonColors(containerColor = ConnectBlue),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
-            ) { Text(if (sending) "…" else "Send") }
+            ) { Text(if (uploadingVoice) "…" else if (voiceFile != null) "Send voice" else if (sending) "…" else "Send") }
+        }
+        if (voiceFile != null && !recording) {
+            TextButton(onClick = {
+                previewPlayer?.release()
+                previewPlayer = null
+                previewPlaying = false
+                voiceFile?.delete()
+                voiceFile = null
+                voiceDuration = 0
+                status = "Voice note discarded."
+            }, modifier = Modifier.align(Alignment.End)) { Text("Discard voice note", color = Color(0xFF93C5FD)) }
         }
         if (pendingPhoto.isNotBlank()) {
             TextButton(onClick = { pendingPhoto = ""; status = "" }, modifier = Modifier.align(Alignment.End)) {
