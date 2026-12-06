@@ -318,7 +318,7 @@ private fun NativeHome(email: String, uid: String, onSignOut: () -> Unit) {
         },
         bottomBar = {
             NavigationBar(containerColor = Color(0xFF0B1D36), contentColor = Color.White) {
-                val tabs = listOf("Home" to "⌂", "Find" to "⌕", "Friends" to "♧", "Messages" to "✉")
+                val tabs = listOf("Home" to "⌂", "Find" to "⌕", "Friends" to "♧", "Messages" to "✉", "Profile" to "●")
                 tabs.forEach { (name, symbol) ->
                     NavigationBarItem(
                         selected = selectedTab == name,
@@ -342,6 +342,7 @@ private fun NativeHome(email: String, uid: String, onSignOut: () -> Unit) {
             "Find" -> NativeComingSoon("Find people", "Discover people and send friend requests.")
             "Friends" -> NativeComingSoon("Friends", "Your friends and friend requests will appear here.")
             "Messages" -> NativeComingSoon("Messages", "Your private conversations will appear here.")
+            "Profile" -> NativeProfile(email, uid)
         }
     }
 }
@@ -566,6 +567,83 @@ private fun NativeComingSoon(title: String, description: String) {
             Text(title, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             Text(description, color = MutedText, fontSize = 14.sp)
             Text("Coming in the next native build", color = Color(0xFF93C5FD), fontSize = 12.sp)
+        }
+    }
+}
+
+
+@Composable
+private fun NativeProfile(email: String, uid: String) {
+    val db = remember { FirebaseFirestore.getInstance() }
+    var name by remember { mutableStateOf("") }
+    var username by remember { mutableStateOf("") }
+    var bio by remember { mutableStateOf("") }
+    var country by remember { mutableStateOf("") }
+    var saving by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("Loading profile…") }
+
+    DisposableEffect(uid) {
+        val listener = db.collection("users").document(uid).addSnapshotListener { snap, error ->
+            if (error != null) {
+                status = error.localizedMessage ?: "Couldn't load profile."
+            } else if (snap != null && snap.exists()) {
+                name = snap.getString("displayName") ?: ""
+                username = snap.getString("username") ?: ""
+                bio = snap.getString("bio") ?: ""
+                country = snap.getString("country") ?: ""
+                status = ""
+            } else {
+                status = "Your profile is not available yet."
+            }
+        }
+        onDispose { listener.remove() }
+    }
+
+    Column(
+        Modifier.fillMaxSize().background(DeepNavy).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("Your profile", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Text(email, color = MutedText, fontSize = 13.sp)
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(68.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
+                    Text(name.take(1).ifBlank { "C" }.uppercase(), color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                }
+                OutlinedTextField(value = name, onValueChange = { name = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Display name") }, singleLine = true)
+                OutlinedTextField(value = username, onValueChange = { username = it.trim().removePrefix("@") }, modifier = Modifier.fillMaxWidth(), label = { Text("Username") }, singleLine = true, leadingIcon = { Text("@") })
+                OutlinedTextField(value = bio, onValueChange = { bio = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Bio") }, minLines = 2, maxLines = 4)
+                OutlinedTextField(value = country, onValueChange = { country = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Country") }, singleLine = true)
+                Button(
+                    onClick = {
+                        if (name.isNotBlank() && !saving) {
+                            saving = true
+                            status = ""
+                            val updates = mapOf<String, Any>(
+                                "displayName" to name.trim(),
+                                "username" to username.trim(),
+                                "usernameLower" to username.trim().lowercase(),
+                                "bio" to bio.trim(),
+                                "country" to country.trim()
+                            )
+                            db.collection("users").document(uid).update(updates)
+                                .addOnCompleteListener { task ->
+                                    saving = false
+                                    status = if (task.isSuccessful) "Profile saved." else (task.exception?.localizedMessage ?: "Couldn't save profile.")
+                                }
+                        } else if (name.isBlank()) {
+                            status = "Display name cannot be empty."
+                        }
+                    },
+                    enabled = !saving,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = ConnectBlue)
+                ) {
+                    if (saving) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Color.White)
+                    else Text("Save profile")
+                }
+                if (status.isNotBlank()) Text(status, color = if (status == "Profile saved.") Color(0xFF86EFAC) else MutedText, fontSize = 13.sp)
+            }
         }
     }
 }
