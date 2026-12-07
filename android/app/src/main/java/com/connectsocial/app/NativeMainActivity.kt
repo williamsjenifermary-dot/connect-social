@@ -741,6 +741,14 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier
                             photoURL = doc.getString("photoURL") ?: ""
                         )
                     }
+                    posts.forEach { post ->
+                        db.collection("posts").document(post.id).collection("reactions").get()
+                            .addOnSuccessListener { reactions ->
+                                posts = posts.map { item ->
+                                    if (item.id == post.id) item.copy(likes = reactions.size().toLong()) else item
+                                }
+                            }
+                    }
                     posts.map { it.uid }.filter { it.isNotBlank() }.distinct().forEach { authorUid ->
                         db.collection("users").document(authorUid).get().addOnSuccessListener { profileSnap ->
                             if (profileSnap.exists()) {
