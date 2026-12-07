@@ -1654,7 +1654,8 @@ private fun NativeStories(uid: String, displayName: String) {
         }
     }
 
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+      Column(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Stories", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.padding(horizontal = 16.dp))
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
@@ -1686,6 +1687,7 @@ private fun NativeStories(uid: String, displayName: String) {
             }
         }
         if (status.isNotBlank()) Text(status, color = MutedText, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 16.dp))
+      }
     }
 
     selected?.let { story ->
