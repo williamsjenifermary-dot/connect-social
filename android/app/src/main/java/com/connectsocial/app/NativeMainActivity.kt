@@ -80,15 +80,17 @@ class NativeMainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(
-                primary = ConnectBlue,
-                background = DeepNavy,
-                surface = Panel,
-                onSurface = Color(0xFFEDF2FA),
-                onBackground = Color(0xFFEDF2FA),
+            var lightTheme by remember { mutableStateOf(false) }
+            MaterialTheme(colorScheme = if (lightTheme) lightColorScheme(
+                primary = ConnectBlue, background = Color(0xFFF3F6FC),
+                surface = Color.White, onSurface = Color(0xFF172033),
+                onBackground = Color(0xFF172033), onPrimary = Color.White
+            ) else darkColorScheme(
+                primary = ConnectBlue, background = DeepNavy, surface = Panel,
+                onSurface = Color(0xFFEDF2FA), onBackground = Color(0xFFEDF2FA),
                 onPrimary = Color.White
             )) {
-                NativeConnectSocial()
+                NativeConnectSocial(lightTheme = lightTheme, onThemeChange = { lightTheme = it })
             }
         }
     }
@@ -129,7 +131,7 @@ private fun requestNativeEmailCode(endpoint: String, email: String, code: String
 }
 
 @Composable
-private fun NativeConnectSocial() {
+private fun NativeConnectSocial(lightTheme: Boolean, onThemeChange: (Boolean) -> Unit) {
     val auth = remember { FirebaseAuth.getInstance() }
     var fullName by remember { mutableStateOf("") }
     var country by remember { mutableStateOf("") }
@@ -150,6 +152,8 @@ private fun NativeConnectSocial() {
         NativeHome(
             email = signedInEmail,
             uid = signedInUid,
+            lightTheme = lightTheme,
+            onThemeChange = onThemeChange,
             onSignOut = {
                 auth.signOut()
                 signedInEmail = ""
@@ -522,7 +526,7 @@ private fun NativeAuthField(
 }
 
 @Composable
-private fun NativeHome(email: String, uid: String, onSignOut: () -> Unit) {
+private fun NativeHome(email: String, uid: String, lightTheme: Boolean, onThemeChange: (Boolean) -> Unit, onSignOut: () -> Unit) {
     var selectedTab by remember { mutableStateOf("Home") }
     Scaffold(
         containerColor = DeepNavy,
@@ -543,7 +547,7 @@ private fun NativeHome(email: String, uid: String, onSignOut: () -> Unit) {
         },
         bottomBar = {
             NavigationBar(containerColor = Color(0xFF111827), contentColor = Color(0xFFEDF2FA)) {
-                val tabs = listOf("Home" to "⌂", "Find" to "⌕", "Friends" to "♧", "Messages" to "✉", "Profile" to "●")
+                val tabs = listOf("Home" to "⌂", "Find" to "⌕", "Friends" to "♧", "Messages" to "✉", "More" to "•••")
                 tabs.forEach { (name, symbol) ->
                     NavigationBarItem(
                         selected = selectedTab == name,
@@ -569,6 +573,60 @@ private fun NativeHome(email: String, uid: String, onSignOut: () -> Unit) {
             "Messages" -> NativeMessages(uid)
             "Profile" -> NativeProfile(email, uid)
             "Notifications" -> NativeNotifications(uid)
+            "More" -> NativeMoreMenu(
+                email = email, uid = uid, lightTheme = lightTheme,
+                onThemeChange = onThemeChange,
+                onSelect = { selectedTab = it }, onSignOut = onSignOut
+            )
+            "Theme" -> NativeThemeScreen(lightTheme = lightTheme, onThemeChange = onThemeChange)
+        }
+    }
+}
+
+@Composable
+private fun NativeMoreMenu(
+    email: String, uid: String, lightTheme: Boolean,
+    onThemeChange: (Boolean) -> Unit, onSelect: (String) -> Unit, onSignOut: () -> Unit
+) {
+    val entries = listOf(
+        "🔔" to ("Notifications" to "Notifications"),
+        "⚑" to ("Report Center" to "Report Center"),
+        "🛡️" to ("Live Support" to "Live Support"),
+        "👤" to ("Admin" to "Admin"),
+        "●" to ("My Profile" to "Profile"),
+        "💎" to ("Premium Verification" to "Premium Verification"),
+        "☀" to ("Theme" to "Theme")
+    )
+    Column(Modifier.fillMaxSize().background(DeepNavy).padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Text("More", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        entries.forEach { (icon, item) ->
+            Card(Modifier.fillMaxWidth().clickable { onSelect(item.second) }, colors = CardDefaults.cardColors(containerColor = Panel)) {
+                Row(Modifier.fillMaxWidth().padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(icon, fontSize = 20.sp); Spacer(Modifier.width(14.dp))
+                    Text(item.first, color = Color.White, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+        Card(Modifier.fillMaxWidth().clickable { onSignOut() }, colors = CardDefaults.cardColors(containerColor = Panel)) {
+            Text("↪  Log out", color = Color.White, modifier = Modifier.padding(17.dp))
+        }
+    }
+}
+
+@Composable
+private fun NativeThemeScreen(lightTheme: Boolean, onThemeChange: (Boolean) -> Unit) {
+    Column(Modifier.fillMaxSize().background(DeepNavy).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("Theme", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        listOf(false to "Dark Mode", true to "Light Mode").forEach { (light, label) ->
+            Card(Modifier.fillMaxWidth().clickable { onThemeChange(light) },
+                colors = CardDefaults.cardColors(containerColor = Panel)) {
+                Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (light) "☀" else "☾", color = Color.White, fontSize = 22.sp)
+                    Spacer(Modifier.width(14.dp))
+                    Text(label, color = Color.White, modifier = Modifier.weight(1f))
+                    RadioButton(selected = lightTheme == light, onClick = { onThemeChange(light) })
+                }
+            }
         }
     }
 }
