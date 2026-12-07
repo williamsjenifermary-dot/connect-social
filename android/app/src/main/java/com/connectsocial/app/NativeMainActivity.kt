@@ -655,12 +655,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier
         contentPadding = PaddingValues(bottom = 22.dp, top = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                Text("Welcome to Connect Social", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                Text(displayName, color = MutedText, fontSize = 13.sp)
-            }
-        }
+        item { NativeStories(uid = uid, displayName = displayName) }
         item {
             Card(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -714,7 +709,6 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier
                 }
             }
         }
-        item { NativeStories(uid = uid, displayName = displayName) }
         if (status.isNotBlank()) {
             item { Text(status, color = MutedText, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 18.dp)) }
         }
