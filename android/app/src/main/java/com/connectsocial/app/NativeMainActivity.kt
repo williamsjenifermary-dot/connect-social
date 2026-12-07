@@ -405,13 +405,13 @@ private fun LoginScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(Modifier.height(18.dp))
-            Text("Connect•", color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Connect•", color = NativePrimaryText, fontSize = 36.sp, fontWeight = FontWeight.ExtraBold)
             Text("SOCIAL", color = Color(0xFF60A5FA), fontSize = 12.sp,
                 fontWeight = FontWeight.Bold, letterSpacing = 5.sp)
             Spacer(Modifier.height(26.dp))
             Text(
                 when { isSignup -> "Join Connect Social"; isForgot -> "Reset your password"; else -> "Welcome to" },
-                color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold
+                color = NativePrimaryText, fontSize = 27.sp, fontWeight = FontWeight.Bold
             )
             if (!isForgot) Text("Connect Social", color = Color(0xFF8DB7FF),
                 fontSize = 23.sp, fontWeight = FontWeight.Bold)
@@ -428,7 +428,7 @@ private fun LoginScreen(
                         modifier = Modifier.weight(1f).height(52.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = if (!isSignup) ConnectBlue else Color(0xFF17243B)),
                         shape = RoundedCornerShape(13.dp)
-                    ) { Text("Login", color = Color.White, fontWeight = FontWeight.Bold) }
+                    ) { Text("Login", color = NativePrimaryText, fontWeight = FontWeight.Bold) }
                     OutlinedButton(
                         onClick = { onModeChange("signup") },
                         modifier = Modifier.weight(1f).height(52.dp),
@@ -469,12 +469,12 @@ private fun LoginScreen(
                             }
                     }
                 }
-                Text("Gender", color = Color.White, modifier = Modifier.align(Alignment.Start))
+                Text("Gender", color = NativePrimaryText, modifier = Modifier.align(Alignment.Start))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     listOf("female" to "Female", "male" to "Male", "unspecified" to "Prefer not to say").forEach { (value, label) ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(selected = gender == value, onClick = { onGenderChange(value) })
-                            Text(label, color = Color.White, fontSize = 10.sp)
+                            Text(label, color = NativePrimaryText, fontSize = 10.sp)
                         }
                     }
                 }
@@ -499,7 +499,7 @@ private fun LoginScreen(
             }
             if (!isSignup && !isForgot) {
                 TextButton(onClick = { onModeChange("forgot") }, modifier = Modifier.align(Alignment.End)) {
-                    Text("Forgot password?", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text("Forgot password?", color = NativePrimaryText, fontWeight = FontWeight.SemiBold)
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -510,9 +510,9 @@ private fun LoginScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF637FF5)),
                 shape = RoundedCornerShape(14.dp)
             ) {
-                if (loading) CircularProgressIndicator(color = Color.White)
+                if (loading) CircularProgressIndicator(color = NativePrimaryText)
                 else Text(when { isSignup -> if (emailCodeVerified) "Create account" else "Sign up"; isForgot -> "Send reset link"; else -> "Login" },
-                    color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    color = NativePrimaryText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
             if (message.isNotBlank()) {
                 Spacer(Modifier.height(12.dp))
@@ -634,17 +634,17 @@ private fun NativeMoreMenu(
         "☀" to ("Theme" to "Theme")
     )
     Column(Modifier.fillMaxSize().background(DeepNavy).padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        Text("More", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Text("More", color = NativePrimaryText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
         entries.forEach { (icon, item) ->
             Card(Modifier.fillMaxWidth().clickable { onSelect(item.second) }, colors = CardDefaults.cardColors(containerColor = Panel)) {
                 Row(Modifier.fillMaxWidth().padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(icon, fontSize = 20.sp); Spacer(Modifier.width(14.dp))
-                    Text(item.first, color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text(item.first, color = NativePrimaryText, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
         Card(Modifier.fillMaxWidth().clickable { onSignOut() }, colors = CardDefaults.cardColors(containerColor = Panel)) {
-            Text("↪  Log out", color = Color.White, modifier = Modifier.padding(17.dp))
+            Text("↪  Log out", color = NativePrimaryText, modifier = Modifier.padding(17.dp))
         }
     }
 }
@@ -652,14 +652,14 @@ private fun NativeMoreMenu(
 @Composable
 private fun NativeThemeScreen(lightTheme: Boolean, onThemeChange: (Boolean) -> Unit) {
     Column(Modifier.fillMaxSize().background(DeepNavy).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("Theme", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Text("Theme", color = NativePrimaryText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
         listOf(false to "Dark Mode", true to "Light Mode").forEach { (light, label) ->
             Card(Modifier.fillMaxWidth().clickable { onThemeChange(light) },
                 colors = CardDefaults.cardColors(containerColor = Panel)) {
                 Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (light) "☀" else "☾", color = Color.White, fontSize = 22.sp)
+                    Text(if (light) "☀" else "☾", color = NativePrimaryText, fontSize = 22.sp)
                     Spacer(Modifier.width(14.dp))
-                    Text(label, color = Color.White, modifier = Modifier.weight(1f))
+                    Text(label, color = NativePrimaryText, modifier = Modifier.weight(1f))
                     RadioButton(selected = lightTheme == light, onClick = { onThemeChange(light) })
                 }
             }
@@ -786,11 +786,11 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier
                             )
                         } else {
                             Box(Modifier.size(40.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
-                                Text(displayName.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
+                                Text(displayName.take(1).uppercase(), color = NativePrimaryText, fontWeight = FontWeight.Bold)
                             }
                         }
                         Spacer(Modifier.width(10.dp))
-                        Text("What's on your mind?", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text("What's on your mind?", color = NativePrimaryText, fontWeight = FontWeight.SemiBold)
                     }
                     OutlinedTextField(
                         value = draft, onValueChange = { draft = it },
@@ -850,17 +850,17 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier
                             )
                         } else {
                             Box(Modifier.size(42.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
-                                Text(post.name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
+                                Text(post.name.take(1).uppercase(), color = NativePrimaryText, fontWeight = FontWeight.Bold)
                             }
                         }
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(post.name, color = Color.White, fontWeight = FontWeight.Bold)
+                                Text(post.name, color = NativePrimaryText, fontWeight = FontWeight.Bold)
                                 if (post.verified) {
                                     Spacer(Modifier.width(5.dp))
                                     Box(Modifier.size(16.dp).background(Color(0xFF1877F2), CircleShape), contentAlignment = Alignment.Center) {
-                                        Text("✓", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        Text("✓", color = NativePrimaryText, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
@@ -881,7 +881,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier
                             contentScale = ContentScale.Crop
                         )
                     }
-                    if (post.text.isNotBlank()) Text(post.text, color = Color.White, fontSize = 15.sp)
+                    if (post.text.isNotBlank()) Text(post.text, color = NativePrimaryText, fontSize = 15.sp)
                     Divider(color = Color(0xFF294365))
                     Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = {
@@ -930,7 +930,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (comments.isEmpty()) Text("No comments yet.", color = MutedText)
                     comments.forEach { (name, body) ->
-                        Text("$name: $body", color = Color.White)
+                        Text("$name: $body", color = NativePrimaryText)
                     }
                     OutlinedTextField(value = commentText, onValueChange = { commentText = it }, label = { Text("Write a comment") })
                 }
@@ -959,7 +959,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier
 private fun NativeComingSoon(title: String, description: String) {
     Box(Modifier.fillMaxSize().background(DeepNavy).padding(24.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(title, color = NativePrimaryText, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             Text(description, color = MutedText, fontSize = 14.sp)
             Text("Coming in the next native build", color = Color(0xFF93C5FD), fontSize = 12.sp)
         }
@@ -1002,17 +1002,17 @@ private fun NativeProfile(email: String, uid: String) {
         Modifier.fillMaxSize().background(DeepNavy).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("Your profile", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Text("Your profile", color = NativePrimaryText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
         Text(email, color = MutedText, fontSize = 13.sp)
         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(name, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Text(name, color = NativePrimaryText, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                     val isVerified = uid == "8Ec4cV787gMZLjlJTCL4CUXh9J03"
                     if (isVerified) {
                         Spacer(Modifier.width(6.dp))
                         Box(Modifier.size(18.dp).background(Color(0xFF1877F2), CircleShape), contentAlignment = Alignment.Center) {
-                            Text("✓", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("✓", color = NativePrimaryText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -1023,14 +1023,14 @@ private fun NativeProfile(email: String, uid: String) {
                 OutlinedTextField(value = country, onValueChange = { country = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Country") }, singleLine = true)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(Modifier.weight(1f)) {
-                        Text("Show online status", color = Color.White)
+                        Text("Show online status", color = NativePrimaryText)
                         Text("Let friends see when you're active.", color = MutedText, fontSize = 11.sp)
                     }
                     Switch(checked = showOnlineStatus, onCheckedChange = { showOnlineStatus = it })
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(Modifier.weight(1f)) {
-                        Text("Show country publicly", color = Color.White)
+                        Text("Show country publicly", color = NativePrimaryText)
                         Text("Allow members to see your country.", color = MutedText, fontSize = 11.sp)
                     }
                     Switch(checked = showCountryPublicly, onCheckedChange = { showCountryPublicly = it })
@@ -1062,7 +1062,7 @@ private fun NativeProfile(email: String, uid: String) {
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = ConnectBlue)
                 ) {
-                    if (saving) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Color.White)
+                    if (saving) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = NativePrimaryText)
                     else Text("Save profile")
                 }
                 if (status.isNotBlank()) Text(status, color = if (status == "Profile saved.") Color(0xFF86EFAC) else MutedText, fontSize = 13.sp)
@@ -1117,7 +1117,7 @@ private fun NativeFindPeople(uid: String) {
     }
 
     Column(Modifier.fillMaxSize().background(DeepNavy).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Find people", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text("Find people", color = NativePrimaryText, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(),
             singleLine = true, label = { Text("Search username") }, placeholder = { Text("Type at least 2 letters") })
         if (status.isNotBlank()) Text(status, color = MutedText, fontSize = 13.sp)
@@ -1126,11 +1126,11 @@ private fun NativeFindPeople(uid: String) {
                 Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
                     Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(42.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
-                            Text(person.name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(person.name.take(1).uppercase(), color = NativePrimaryText, fontWeight = FontWeight.Bold)
                         }
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(person.name, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(person.name, color = NativePrimaryText, fontWeight = FontWeight.Bold)
                             Text("@${person.username}", color = MutedText, fontSize = 12.sp)
                         }
                         Column(horizontalAlignment = Alignment.End) {
@@ -1223,7 +1223,7 @@ private fun NativeFriends(uid: String) {
     }
 
     Column(Modifier.fillMaxSize().background(DeepNavy).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Friend requests", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text("Friend requests", color = NativePrimaryText, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         if (requests.isEmpty()) Text("No pending friend requests.", color = MutedText, fontSize = 13.sp)
         requests.forEach { (requestId, fromUid) ->
             var senderName by remember(requestId) { mutableStateOf("Connect Social member") }
@@ -1234,7 +1234,7 @@ private fun NativeFriends(uid: String) {
             }
             Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
                 Column(Modifier.fillMaxWidth().padding(13.dp)) {
-                    Text(senderName, color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(senderName, color = NativePrimaryText, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = {
                             val ref = db.collection("friendRequests").document(requestId)
@@ -1254,7 +1254,7 @@ private fun NativeFriends(uid: String) {
             }
         }
         Divider(color = Color(0xFF294365))
-        Text("Your friends", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text("Your friends", color = NativePrimaryText, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         if (status.isNotBlank()) Text(status, color = MutedText, fontSize = 13.sp)
         if (friends.isEmpty()) Text("No friends yet. Find people and send a request.", color = MutedText, fontSize = 13.sp)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1262,11 +1262,11 @@ private fun NativeFriends(uid: String) {
                 Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
                     Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(40.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
-                            Text(person.name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(person.name.take(1).uppercase(), color = NativePrimaryText, fontWeight = FontWeight.Bold)
                         }
                         Spacer(Modifier.width(10.dp))
                         Column {
-                            Text(person.name, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(person.name, color = NativePrimaryText, fontWeight = FontWeight.Bold)
                             Text("@${person.username}", color = MutedText, fontSize = 12.sp)
                         }
                     }
@@ -1343,7 +1343,7 @@ private fun NativeMessages(uid: String) {
     val person = selected
     if (person == null) {
         Column(Modifier.fillMaxSize().background(DeepNavy).padding(16.dp)) {
-            Text("Messages", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Text("Messages", color = NativePrimaryText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(12.dp))
             if (status.isNotBlank()) Text(status, color = MutedText, fontSize = 13.sp)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -1355,11 +1355,11 @@ private fun NativeMessages(uid: String) {
                     ) {
                         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(46.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
-                                Text(friend.name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
+                                Text(friend.name.take(1).uppercase(), color = NativePrimaryText, fontWeight = FontWeight.Bold)
                             }
                             Spacer(Modifier.width(12.dp))
                             Column {
-                                Text(friend.name, color = Color.White, fontWeight = FontWeight.Bold)
+                                Text(friend.name, color = NativePrimaryText, fontWeight = FontWeight.Bold)
                                 Text("@${friend.username}", color = MutedText, fontSize = 12.sp)
                             }
                         }
@@ -1587,7 +1587,7 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
             TextButton(onClick = onBack) { Text("‹ Back", color = Color(0xFF93C5FD)) }
             Spacer(Modifier.width(8.dp))
             Column {
-                Text(friend.name, color = Color.White, fontWeight = FontWeight.Bold)
+                Text(friend.name, color = NativePrimaryText, fontWeight = FontWeight.Bold)
                 Text("@${friend.username}", color = MutedText, fontSize = 11.sp)
             }
         }
@@ -1618,7 +1618,7 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
                                     contentScale = ContentScale.Crop
                                 )
                             }
-                            if (msg.text.isNotBlank()) Text(msg.text, color = Color.White)
+                            if (msg.text.isNotBlank()) Text(msg.text, color = NativePrimaryText)
                             if (msg.voiceId.isNotBlank()) NativeVoiceNote(msg.voiceId, msg.voiceDuration)
                             if (mine) Text(
                                 if (msg.readBy == friend.uid) "✓✓ Seen" else "✓ Sent",
@@ -1807,7 +1807,7 @@ private fun NativeStories(uid: String, displayName: String) {
 
     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
       Column(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Stories", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.padding(horizontal = 16.dp))
+        Text("Stories", color = NativePrimaryText, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.padding(horizontal = 16.dp))
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -1817,7 +1817,7 @@ private fun NativeStories(uid: String, displayName: String) {
                 modifier = Modifier.width(68.dp).clickable(enabled = !uploading) { picker.launch(arrayOf("image/*")) }
             ) {
                 Box(Modifier.size(58.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
-                    Text(if (uploading) "…" else "+", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                    Text(if (uploading) "…" else "+", color = NativePrimaryText, fontSize = 27.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.height(5.dp))
                 Text("Your story", color = MutedText, fontSize = 10.sp, maxLines = 1)
@@ -1829,7 +1829,7 @@ private fun NativeStories(uid: String, displayName: String) {
                 ) {
                     Box(Modifier.size(58.dp).background(ConnectBlue, CircleShape).padding(3.dp), contentAlignment = Alignment.Center) {
                         Box(Modifier.fillMaxSize().background(Color(0xFF1B3A63), CircleShape), contentAlignment = Alignment.Center) {
-                            Text(story.name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(story.name.take(1).uppercase(), color = NativePrimaryText, fontWeight = FontWeight.Bold)
                         }
                     }
                     Spacer(Modifier.height(5.dp))
@@ -1890,7 +1890,7 @@ private fun NativeNotifications(uid: String) {
         onDispose { listener.remove() }
     }
     Column(Modifier.fillMaxSize().background(DeepNavy).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Notifications", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text("Notifications", color = NativePrimaryText, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         if (status.isNotBlank()) Text(status, color = MutedText, fontSize = 13.sp)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(notices, key = { it.id }) { notice ->
@@ -1904,7 +1904,7 @@ private fun NativeNotifications(uid: String) {
                     Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (!notice.read) Box(Modifier.size(8.dp).background(ConnectBlue, CircleShape))
                         Spacer(Modifier.width(10.dp))
-                        Text(notice.text, color = Color.White, fontSize = 14.sp)
+                        Text(notice.text, color = NativePrimaryText, fontSize = 14.sp)
                     }
                 }
             }
@@ -1989,9 +1989,9 @@ private fun NativeVoiceNote(voiceId: String, duration: Int) {
         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1C4C85)),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
     ) {
-        Text(if (loading) "…" else if (playing) "Ⅱ" else "▶", color = Color.White)
+        Text(if (loading) "…" else if (playing) "Ⅱ" else "▶", color = NativePrimaryText)
         Spacer(Modifier.width(8.dp))
-        Text(if (duration > 0) "${duration}s voice note" else "Voice note", color = Color.White, fontSize = 12.sp)
+        Text(if (duration > 0) "${duration}s voice note" else "Voice note", color = NativePrimaryText, fontSize = 12.sp)
     }
     if (error.isNotBlank()) Text(error, color = Color(0xFFFCA5A5), fontSize = 10.sp)
 }
