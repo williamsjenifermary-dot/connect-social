@@ -606,6 +606,10 @@ private fun NativeHome(email: String, uid: String, lightTheme: Boolean, onThemeC
                 onSelect = { selectedTab = it }, onSignOut = onSignOut
             )
             "Theme" -> NativeThemeScreen(lightTheme = lightTheme, onThemeChange = onThemeChange)
+            "Report Center" -> NativeComingSoon("Report Center", "Review and manage reports.")
+            "Live Support" -> NativeComingSoon("Live Support", "Connect with the Connect Social support team.")
+            "Admin" -> NativeComingSoon("Admin", "Administration tools are available to authorized admins.")
+            "Premium Verification" -> NativeComingSoon("Premium Verification", "View your verification status and premium options.")
         }
     }
 }
@@ -673,6 +677,7 @@ private data class NativePost(
 private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier: Modifier = Modifier) {
     val db = remember { FirebaseFirestore.getInstance() }
     var displayName by remember { mutableStateOf(email.substringBefore("@")) }
+    var myPhotoURL by remember { mutableStateOf("") }
     var draft by remember { mutableStateOf("") }
     var posts by remember { mutableStateOf<List<NativePost>>(emptyList()) }
     var status by remember { mutableStateOf("Loading your feed…") }
@@ -712,6 +717,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier
             if (snap != null && snap.exists()) {
                 displayName = snap.getString("displayName")?.takeIf { it.isNotBlank() }
                     ?: snap.getString("username") ?: displayName
+                myPhotoURL = snap.getString("photoURL") ?: ""
             }
         }
         postListener = db.collection("posts").orderBy("createdAt", Query.Direction.DESCENDING)
@@ -767,8 +773,16 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier
             ) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(40.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
-                            Text(displayName.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
+                        if (myPhotoURL.isNotBlank()) {
+                            coil.compose.AsyncImage(
+                                model = myPhotoURL, contentDescription = "Your profile photo",
+                                modifier = Modifier.size(40.dp).background(ConnectBlue, CircleShape),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Box(Modifier.size(40.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
+                                Text(displayName.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
+                            }
                         }
                         Spacer(Modifier.width(10.dp))
                         Text("What's on your mind?", color = Color.White, fontWeight = FontWeight.SemiBold)
@@ -987,9 +1001,17 @@ private fun NativeProfile(email: String, uid: String) {
         Text(email, color = MutedText, fontSize = 13.sp)
         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(68.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
-                    Text(name.take(1).ifBlank { "C" }.uppercase(), color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(name, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    val isVerified = uid == "8Ec4cV787gMZLjlJTCL4CUXh9J03"
+                    if (isVerified) {
+                        Spacer(Modifier.width(6.dp))
+                        Box(Modifier.size(18.dp).background(Color(0xFF1877F2), CircleShape), contentAlignment = Alignment.Center) {
+                            Text("✓", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
+                Text("@$username", color = MutedText, fontSize = 12.sp)
                 OutlinedTextField(value = name, onValueChange = { name = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Display name") }, singleLine = true)
                 OutlinedTextField(value = username, onValueChange = { username = it.trim().removePrefix("@") }, modifier = Modifier.fillMaxWidth(), label = { Text("Username") }, singleLine = true, leadingIcon = { Text("@") })
                 OutlinedTextField(value = bio, onValueChange = { bio = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Bio") }, minLines = 2, maxLines = 4)
