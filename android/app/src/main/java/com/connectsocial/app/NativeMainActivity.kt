@@ -51,10 +51,12 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.ListenerRegistration
 
+private var nativeLightMode by mutableStateOf(false)
 private val ConnectBlue = Color(0xFF2563EB)
-private val DeepNavy = Color(0xFF101827)
-private val Panel = Color(0xFF182235)
-private val MutedText = Color(0xFFA5B1C3)
+private val DeepNavy: Color get() = if (nativeLightMode) Color(0xFFF3F6FC) else Color(0xFF101827)
+private val Panel: Color get() = if (nativeLightMode) Color.White else Color(0xFF182235)
+private val MutedText: Color get() = if (nativeLightMode) Color(0xFF66758B) else Color(0xFFA5B1C3)
+private val NativePrimaryText: Color get() = if (nativeLightMode) Color(0xFF172033) else Color.White
 
 class NativeMainActivity : ComponentActivity() {
     override fun onStart() {
@@ -90,7 +92,10 @@ class NativeMainActivity : ComponentActivity() {
                 onSurface = Color(0xFFEDF2FA), onBackground = Color(0xFFEDF2FA),
                 onPrimary = Color.White
             )) {
-                NativeConnectSocial(lightTheme = lightTheme, onThemeChange = { lightTheme = it })
+                NativeConnectSocial(lightTheme = lightTheme, onThemeChange = {
+                    lightTheme = it
+                    nativeLightMode = it
+                })
             }
         }
     }
