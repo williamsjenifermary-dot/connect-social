@@ -664,7 +664,9 @@ private data class NativePost(
     val name: String,
     val text: String,
     val likes: Long,
-    val imageData: String
+    val imageData: String,
+    val photoURL: String = "",
+    val verified: Boolean = false
 )
 
 @Composable
@@ -724,8 +726,23 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier
                             name = doc.getString("displayName") ?: "Connect Social member",
                             text = doc.getString("text") ?: "",
                             likes = doc.getLong("likeCount") ?: 0L,
-                            imageData = doc.getString("imageData") ?: ""
+                            imageData = doc.getString("imageData") ?: "",
+                            photoURL = doc.getString("photoURL") ?: ""
                         )
+                    }
+                    posts.map { it.uid }.filter { it.isNotBlank() }.distinct().forEach { authorUid ->
+                        db.collection("users").document(authorUid).get().addOnSuccessListener { profileSnap ->
+                            if (profileSnap.exists()) {
+                                val photo = profileSnap.getString("photoURL") ?: ""
+                                val verified = profileSnap.getBoolean("verified") == true ||
+                                    authorUid == "8Ec4cV787gMZLjlJTCL4CUXh9J03"
+                                posts = posts.map { post ->
+                                    if (post.uid == authorUid) post.copy(
+                                        photoURL = photo.ifBlank { post.photoURL }, verified = verified
+                                    ) else post
+                                }
+                            }
+                        }
                     }
                     status = if (posts.isEmpty()) "No posts yet. Be the first to share something." else ""
                 }
@@ -806,11 +823,30 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(38.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
-                            Text(post.name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
+                        if (post.photoURL.isNotBlank()) {
+                            coil.compose.AsyncImage(
+                                model = post.photoURL, contentDescription = "Profile photo",
+                                modifier = Modifier.size(42.dp).background(ConnectBlue, CircleShape),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Box(Modifier.size(42.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
+                                Text(post.name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
+                            }
                         }
                         Spacer(Modifier.width(10.dp))
-                        Text(post.name, color = Color.White, fontWeight = FontWeight.Bold)
+                        Column(Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(post.name, color = Color.White, fontWeight = FontWeight.Bold)
+                                if (post.verified) {
+                                    Spacer(Modifier.width(5.dp))
+                                    Box(Modifier.size(16.dp).background(Color(0xFF1877F2), CircleShape), contentAlignment = Alignment.Center) {
+                                        Text("✓", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                            Text(if (post.uid == uid) "You" else "Connect Social member", color = MutedText, fontSize = 10.sp)
+                        }
                     }
                     if (post.imageData.isNotBlank()) {
                         val postBitmap = remember(post.id) {
@@ -830,21 +866,23 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier
                     Divider(color = Color(0xFF294365))
                     Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = {
-                            val reaction = db.collection("posts").document(post.id).collection("reactions").document(uid)
-                            db.runTransaction { transaction ->
-                                val snap = transaction.get(reaction)
-                                val postRef = db.collection("posts").document(post.id)
-                                val postSnap = transaction.get(postRef)
-                                val current = postSnap.getLong("likeCount") ?: 0L
-                                if (snap.exists()) {
-                                    transaction.delete(reaction)
-                                    transaction.update(postRef, "likeCount", (current - 1).coerceAtLeast(0))
+                            val postRef = db.collection("posts").document(post.id)
+                            val reaction = postRef.collection("reactions").document(uid)
+                            reaction.get().addOnSuccessListener { existing ->
+                                if (existing.exists()) {
+                                    reaction.delete().addOnSuccessListener {
+                                        postRef.update("likeCount", FieldValue.increment(-1))
+                                    }.addOnFailureListener { status = it.localizedMessage ?: "Couldn't remove reaction." }
                                 } else {
-                                    transaction.set(reaction, mapOf("uid" to uid, "emoji" to "👍", "createdAt" to FieldValue.serverTimestamp()))
-                                    transaction.update(postRef, "likeCount", current + 1)
+                                    reaction.set(mapOf(
+                                        "uid" to uid, "emoji" to "👍",
+                                        "createdAt" to FieldValue.serverTimestamp()
+                                    )).addOnSuccessListener {
+                                        postRef.update("likeCount", FieldValue.increment(1))
+                                    }.addOnFailureListener { status = it.localizedMessage ?: "Couldn't save reaction." }
                                 }
-                            }.addOnFailureListener { status = it.localizedMessage ?: "Reaction failed." }
-                        }) { Text("👍 ${post.likes}", color = Color(0xFF93C5FD)) }
+                            }.addOnFailureListener { status = it.localizedMessage ?: "Couldn't check your reaction." }
+                        }) { Text("👍 ${post.likes}  Like", color = Color(0xFF93C5FD)) }
                         TextButton(onClick = {
                             commentPost = post
                             commentText = ""
