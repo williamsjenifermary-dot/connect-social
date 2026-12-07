@@ -359,125 +359,165 @@ private fun LoginScreen(
 ) {
     val isSignup = mode == "signup"
     val isForgot = mode == "forgot"
-    Box(
-        modifier = Modifier.fillMaxSize().background(
-            Brush.verticalGradient(listOf(Color(0xFF080C18), Color(0xFF111B30), Color(0xFF0C1730)))
-        ).padding(24.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = Color(0xEE182235),
-            shape = RoundedCornerShape(28.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text("Connect•", color = Color(0xFFEDF2FA), fontSize = 36.sp, fontWeight = FontWeight.Bold)
-                Text("SOCIAL", color = Color(0xFF2563EB), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 5.sp)
-                Spacer(Modifier.height(25.dp))
-                Text(
-                    when { isSignup -> "Create your account"; isForgot -> "Reset your password"; else -> "Welcome back" },
-                    color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold
-                )
-                Text(
-                    when { isSignup -> "Join your community"; isForgot -> "We'll email you a reset link"; else -> "Log in to Connect Social" },
-                    color = Color(0xFFA5B1C3)
-                )
-                Spacer(Modifier.height(22.dp))
-                if (isSignup) {
-                    OutlinedTextField(
-                        value = fullName, onValueChange = onFullNameChange,
-                        modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text("First and last name") }
-                    )
-                    OutlinedTextField(
-                        value = birthDate, onValueChange = onBirthDateChange,
-                        modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text("Date of birth (YYYY-MM-DD)") }
-                    )
-                    OutlinedTextField(
-                        value = country, onValueChange = onCountryChange,
-                        modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text("Country") }
-                    )
-                    Text("Gender", color = Color.White, modifier = Modifier.align(Alignment.Start))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        listOf("female" to "Female", "male" to "Male", "unspecified" to "Prefer not to say").forEach { (value, label) ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                RadioButton(selected = gender == value, onClick = { onGenderChange(value) })
-                                Text(label, color = Color.White, fontSize = 11.sp)
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                }
-                OutlinedTextField(
-                    value = email, onValueChange = onEmailChange,
-                    modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    label = { Text("Email address") }
-                )
-                if (isSignup) {
-                    if (emailCodeSent && !emailCodeVerified) {
-                        OutlinedTextField(
-                            value = emailCode, onValueChange = onEmailCodeChange,
-                            modifier = Modifier.fillMaxWidth(), singleLine = true,
-                            label = { Text("6-digit email code") }
-                        )
-                        TextButton(onClick = onVerifyCode, enabled = !loading) {
-                            Text("Verify email code", color = Color(0xFF93C5FD))
-                        }
-                    }
-                    if (emailCodeVerified) Text("✓ Email verified", color = Color(0xFF86EFAC), modifier = Modifier.align(Alignment.Start))
-                    if (!emailCodeVerified) {
-                        TextButton(onClick = onSendCode, enabled = !loading) {
-                            Text(if (emailCodeSent) "Resend verification code" else "Send 6-digit verification code", color = Color(0xFF93C5FD))
-                        }
-                    }
-                }
-                if (!isForgot) {
-                    Spacer(Modifier.height(12.dp))
-                    OutlinedTextField(
-                        value = password, onValueChange = onPasswordChange,
-                        modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text(if (isSignup) "Create password" else "Password") },
-                        visualTransformation = PasswordVisualTransformation()
-                    )
-                }
-                if (!isSignup && !isForgot) {
-                    TextButton(onClick = { onModeChange("forgot") }, enabled = !loading) {
-                        Text("Forgot password?", color = Color(0xFF93C5FD))
-                    }
-                }
-                Spacer(Modifier.height(14.dp))
-                Button(
-                    onClick = { if (isSignup) onCreateAccount() else if (isForgot) onForgotPassword() else onLogin() },
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                    enabled = !loading,
-                    colors = ButtonDefaults.buttonColors(containerColor = ConnectBlue),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    if (loading) CircularProgressIndicator(color = Color.White)
-                    else Text(when { isSignup -> if (emailCodeVerified) "Create account" else "Verify your email first"; isForgot -> "Send reset link"; else -> "Log in" }, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                }
-                if (message.isNotBlank()) {
-                    Spacer(Modifier.height(16.dp))
-                    Text(message, color = if (message.startsWith("Account created")) Color(0xFF86EFAC) else Color(0xFFFCA5A5), fontSize = 13.sp)
-                }
-                Spacer(Modifier.height(12.dp))
-                TextButton(onClick = {
-                    onModeChange(if (isForgot) "login" else if (isSignup) "login" else "signup")
-                }, enabled = !loading) {
-                    Text(
-                        when { isForgot -> "Back to log in"; isSignup -> "Already have an account? Log in"; else -> "Create a new account" },
-                        color = Color(0xFF93C5FD)
-                    )
-                }
-                Text("Native Android · Secure Firebase authentication", color = MutedText, fontSize = 11.sp)
+    Box(Modifier.fillMaxSize().background(Color(0xFF080D1B))) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val lineColor = Color(0xFF24416D).copy(alpha = 0.48f)
+            val dotColor = Color(0xFF355B91).copy(alpha = 0.42f)
+            for (i in -8..18) {
+                val x = i * 76f
+                drawLine(lineColor, androidx.compose.ui.geometry.Offset(x, 0f),
+                    androidx.compose.ui.geometry.Offset(x + h * 0.58f, h), 1.1f)
+                drawLine(lineColor.copy(alpha = 0.22f), androidx.compose.ui.geometry.Offset(x + h * 0.58f, 0f),
+                    androidx.compose.ui.geometry.Offset(x, h), 0.8f)
             }
+            var y = 18f
+            while (y < h) {
+                var x = 18f
+                while (x < w) {
+                    drawCircle(dotColor, radius = 1.6f, center = androidx.compose.ui.geometry.Offset(x, y))
+                    x += 28f
+                }
+                y += 28f
+            }
+            drawCircle(Color(0xFF173A70).copy(alpha = 0.28f), radius = w * 0.17f,
+                center = androidx.compose.ui.geometry.Offset(0f, h * 0.12f))
+            drawCircle(Color(0xFF173A70).copy(alpha = 0.24f), radius = w * 0.20f,
+                center = androidx.compose.ui.geometry.Offset(w, h * 0.88f))
+            drawCircle(Color(0xFF2D5A94).copy(alpha = 0.18f), radius = w * 0.38f,
+                center = androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.5f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.2f))
+        }
+        Column(
+            Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(Modifier.height(18.dp))
+            Text("Connect•", color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.ExtraBold)
+            Text("SOCIAL", color = Color(0xFF60A5FA), fontSize = 12.sp,
+                fontWeight = FontWeight.Bold, letterSpacing = 5.sp)
+            Spacer(Modifier.height(26.dp))
+            Text(
+                when { isSignup -> "Join Connect Social"; isForgot -> "Reset your password"; else -> "Welcome to" },
+                color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold
+            )
+            if (!isForgot) Text("Connect Social", color = Color(0xFF8DB7FF),
+                fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(12.dp))
+            Text(
+                when { isSignup -> "Create your account and connect with people."; isForgot -> "Enter your email address to reset your password."; else -> "Chat, share and connect with people." },
+                color = Color(0xFFB8C4D8), fontSize = 14.sp
+            )
+            Spacer(Modifier.height(28.dp))
+            if (!isForgot) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Button(
+                        onClick = { onModeChange("login") },
+                        modifier = Modifier.weight(1f).height(52.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = if (!isSignup) ConnectBlue else Color(0xFF17243B)),
+                        shape = RoundedCornerShape(13.dp)
+                    ) { Text("Login", color = Color.White, fontWeight = FontWeight.Bold) }
+                    OutlinedButton(
+                        onClick = { onModeChange("signup") },
+                        modifier = Modifier.weight(1f).height(52.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.5.dp, ConnectBlue),
+                        shape = RoundedCornerShape(13.dp)
+                    ) { Text("Sign up", color = Color(0xFF9FC0FF), fontWeight = FontWeight.Bold) }
+                }
+            }
+            Spacer(Modifier.height(30.dp))
+            if (isSignup) {
+                NativeAuthField(fullName, onFullNameChange, "First and last name")
+                NativeAuthField(birthDate, onBirthDateChange, "Date of birth (YYYY-MM-DD)")
+                NativeAuthField(country, onCountryChange, "Country")
+                Text("Gender", color = Color.White, modifier = Modifier.align(Alignment.Start))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    listOf("female" to "Female", "male" to "Male", "unspecified" to "Prefer not to say").forEach { (value, label) ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = gender == value, onClick = { onGenderChange(value) })
+                            Text(label, color = Color.White, fontSize = 10.sp)
+                        }
+                    }
+                }
+            }
+            NativeAuthField(email, onEmailChange, if (isSignup) "Email address" else "Email / Phone number")
+            if (isSignup) {
+                if (emailCodeSent && !emailCodeVerified) {
+                    NativeAuthField(emailCode, onEmailCodeChange, "6-digit email code")
+                    TextButton(onClick = onVerifyCode, enabled = !loading) {
+                        Text("Verify email code", color = Color(0xFF8DB7FF))
+                    }
+                }
+                if (emailCodeVerified) Text("✓ Email verified", color = Color(0xFF86EFAC))
+                if (!emailCodeVerified) TextButton(onClick = onSendCode, enabled = !loading) {
+                    Text(if (emailCodeSent) "Resend verification code" else "Send 6-digit verification code",
+                        color = Color(0xFF8DB7FF))
+                }
+            }
+            if (!isForgot) {
+                Spacer(Modifier.height(8.dp))
+                NativeAuthField(password, onPasswordChange, "Password", true)
+            }
+            if (!isSignup && !isForgot) {
+                TextButton(onClick = { onModeChange("forgot") }, modifier = Modifier.align(Alignment.End)) {
+                    Text("Forgot password?", color = Color.White, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = { if (isSignup) onCreateAccount() else if (isForgot) onForgotPassword() else onLogin() },
+                modifier = Modifier.fillMaxWidth().height(58.dp),
+                enabled = !loading,
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF637FF5)),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                if (loading) CircularProgressIndicator(color = Color.White)
+                else Text(when { isSignup -> if (emailCodeVerified) "Create account" else "Sign up"; isForgot -> "Send reset link"; else -> "Login" },
+                    color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
+            if (message.isNotBlank()) {
+                Spacer(Modifier.height(12.dp))
+                Text(message, color = if (message.startsWith("Account created")) Color(0xFF86EFAC) else Color(0xFFFFA6A6),
+                    fontSize = 12.sp)
+            }
+            Spacer(Modifier.height(34.dp))
+            Text(
+                when { isForgot -> "Back to log in"; isSignup -> "Already have an account? Log in"; else -> "Don't have an account? Sign up" },
+                color = Color(0xFFB8C4D8),
+                modifier = Modifier.clickable { onModeChange(if (isForgot || isSignup) "login" else "signup") }
+                    .padding(12.dp)
+            )
+            Spacer(Modifier.height(12.dp))
         }
     }
+}
+
+@Composable
+private fun NativeAuthField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    password: Boolean = false
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+        singleLine = true,
+        label = { Text(label, color = Color(0xFFB8C4D8)) },
+        visualTransformation = if (password) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = Color.White,
+            unfocusedTextColor = Color.White,
+            focusedBorderColor = Color(0xFF4388F5),
+            unfocusedBorderColor = Color(0xFF34445F),
+            cursorColor = Color(0xFF8DB7FF),
+            focusedContainerColor = Color(0xFF111D31),
+            unfocusedContainerColor = Color(0xFF111D31)
+        )
+    )
 }
 
 @Composable
