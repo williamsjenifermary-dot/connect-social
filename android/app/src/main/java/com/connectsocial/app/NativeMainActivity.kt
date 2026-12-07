@@ -887,20 +887,24 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier
                         TextButton(onClick = {
                             val postRef = db.collection("posts").document(post.id)
                             val reaction = postRef.collection("reactions").document(uid)
-                            reaction.get().addOnSuccessListener { existing ->
-                                if (existing.exists()) {
-                                    reaction.delete().addOnSuccessListener {
-                                        postRef.update("likeCount", FieldValue.increment(-1))
-                                    }.addOnFailureListener { status = it.localizedMessage ?: "Couldn't remove reaction." }
+                            db.runTransaction { transaction ->
+                                val existing = transaction.get(reaction)
+                                if (existing.exists() && existing.getString("emoji") == "👍") {
+                                    transaction.delete(reaction)
                                 } else {
-                                    reaction.set(mapOf(
+                                    transaction.set(reaction, mapOf(
                                         "uid" to uid, "emoji" to "👍",
                                         "createdAt" to FieldValue.serverTimestamp()
-                                    )).addOnSuccessListener {
-                                        postRef.update("likeCount", FieldValue.increment(1))
-                                    }.addOnFailureListener { status = it.localizedMessage ?: "Couldn't save reaction." }
+                                    ))
                                 }
-                            }.addOnFailureListener { status = it.localizedMessage ?: "Couldn't check your reaction." }
+                            }.addOnSuccessListener {
+                                postRef.collection("reactions").get().addOnSuccessListener { reactions ->
+                                    posts = posts.map { item ->
+                                        if (item.id == post.id) item.copy(likes = reactions.size().toLong()) else item
+                                    }
+                                }
+                                status = ""
+                            }.addOnFailureListener { status = it.localizedMessage ?: "Couldn't save your reaction." }
                         }) { Text("👍 ${post.likes}  Like", color = Color(0xFF93C5FD)) }
                         TextButton(onClick = {
                             commentPost = post
