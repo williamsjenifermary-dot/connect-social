@@ -440,14 +440,25 @@ private fun LoginScreen(
             Spacer(Modifier.height(30.dp))
             if (isSignup) {
                 NativeAuthField(fullName, onFullNameChange, "First and last name")
-                NativeAuthField(birthDate, onBirthDateChange, "Birthday (DD-MM-YYYY)")
+                val birthParts = birthDate.split("-").let { if (it.size == 3) it else listOf("", "", "") }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    OutlinedTextField(
+                        value = birthParts[0], onValueChange = { onBirthDateChange(it.filter(Char::isDigit).take(2) + "-" + birthParts[1] + "-" + birthParts[2]) },
+                        modifier = Modifier.weight(1f), singleLine = true, label = { Text("D") }
+                    )
+                    OutlinedTextField(
+                        value = birthParts[1], onValueChange = { onBirthDateChange(birthParts[0] + "-" + it.filter(Char::isDigit).take(2) + "-" + birthParts[2]) },
+                        modifier = Modifier.weight(1f), singleLine = true, label = { Text("M") }
+                    )
+                    OutlinedTextField(
+                        value = birthParts[2], onValueChange = { onBirthDateChange(birthParts[0] + "-" + birthParts[1] + "-" + it.filter(Char::isDigit).take(4)) },
+                        modifier = Modifier.weight(1.5f), singleLine = true, label = { Text("Y") }
+                    )
+                }
                 var countryExpanded by remember { mutableStateOf(false) }
-                val countryOptions = listOf(
-                    "Nigeria", "Ghana", "Kenya", "South Africa", "United States",
-                    "United Kingdom", "Canada", "India", "Australia", "Germany",
-                    "France", "Brazil", "Uganda", "Tanzania", "Rwanda", "Egypt",
-                    "Ethiopia", "Cameroon", "Sierra Leone", "Liberia", "Other"
-                )
+                val countryOptions = java.util.Locale.getISOCountries()
+                    .map { java.util.Locale("", it).displayCountry }
+                    .filter { it.isNotBlank() }.distinct().sorted()
                 Box(Modifier.fillMaxWidth()) {
                     OutlinedTextField(
                         value = country, onValueChange = { onCountryChange(it); countryExpanded = true },
