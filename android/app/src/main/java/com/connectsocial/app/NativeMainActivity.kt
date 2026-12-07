@@ -986,6 +986,8 @@ private fun NativeProfile(email: String, uid: String) {
     var username by remember { mutableStateOf("") }
     var bio by remember { mutableStateOf("") }
     var country by remember { mutableStateOf("") }
+    var profilePhoto by remember { mutableStateOf("") }
+    var verified by remember { mutableStateOf(false) }
     var showOnlineStatus by remember { mutableStateOf(true) }
     var showCountryPublicly by remember { mutableStateOf(true) }
     var saving by remember { mutableStateOf(false) }
@@ -1000,6 +1002,8 @@ private fun NativeProfile(email: String, uid: String) {
                 username = snap.getString("username") ?: ""
                 bio = snap.getString("bio") ?: ""
                 country = snap.getString("country") ?: ""
+                profilePhoto = snap.getString("photoURL") ?: ""
+                verified = snap.getBoolean("verified") == true || uid == "8Ec4cV787gMZLjlJTCL4CUXh9J03"
                 showOnlineStatus = snap.getBoolean("showOnlineStatus") ?: true
                 showCountryPublicly = snap.getBoolean("showCountryPublicly") ?: true
                 status = ""
@@ -1019,16 +1023,28 @@ private fun NativeProfile(email: String, uid: String) {
         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(name, color = NativePrimaryText, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                    val isVerified = uid == "8Ec4cV787gMZLjlJTCL4CUXh9J03"
-                    if (isVerified) {
-                        Spacer(Modifier.width(6.dp))
-                        Box(Modifier.size(18.dp).background(Color(0xFF1877F2), CircleShape), contentAlignment = Alignment.Center) {
-                            Text("✓", color = NativePrimaryText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    if (profilePhoto.isNotBlank()) {
+                        coil.compose.AsyncImage(model = profilePhoto, contentDescription = "Profile photo",
+                            modifier = Modifier.size(64.dp).background(ConnectBlue, CircleShape), contentScale = ContentScale.Crop)
+                    } else {
+                        Box(Modifier.size(64.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
+                            Text(name.take(1).ifBlank { "C" }.uppercase(), color = NativePrimaryText, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                         }
                     }
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(name, color = NativePrimaryText, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                            if (verified) {
+                                Spacer(Modifier.width(6.dp))
+                                Box(Modifier.size(18.dp).background(Color(0xFF1877F2), CircleShape), contentAlignment = Alignment.Center) {
+                                    Text("✓", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                        Text("@$username", color = MutedText, fontSize = 12.sp)
+                    }
                 }
-                Text("@$username", color = MutedText, fontSize = 12.sp)
                 OutlinedTextField(value = name, onValueChange = { name = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Display name") }, singleLine = true)
                 OutlinedTextField(value = username, onValueChange = { username = it.trim().removePrefix("@") }, modifier = Modifier.fillMaxWidth(), label = { Text("Username") }, singleLine = true, leadingIcon = { Text("@") })
                 OutlinedTextField(value = bio, onValueChange = { bio = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Bio") }, minLines = 2, maxLines = 4)
