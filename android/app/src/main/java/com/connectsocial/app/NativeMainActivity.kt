@@ -51,9 +51,9 @@ import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.ListenerRegistration
 
 private val ConnectBlue = Color(0xFF2563EB)
-private val DeepNavy = Color(0xFFF0F2F5)
-private val Panel = Color(0xFFFFFFFF)
-private val MutedText = Color(0xFF687386)
+private val DeepNavy = Color(0xFF101827)
+private val Panel = Color(0xFF182235)
+private val MutedText = Color(0xFFA5B1C3)
 
 class NativeMainActivity : ComponentActivity() {
     override fun onStart() {
@@ -79,11 +79,13 @@ class NativeMainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme(colorScheme = lightColorScheme(
+            MaterialTheme(colorScheme = darkColorScheme(
                 primary = ConnectBlue,
                 background = DeepNavy,
                 surface = Panel,
-                onSurface = Color(0xFF172033)
+                onSurface = Color(0xFFEDF2FA),
+                onBackground = Color(0xFFEDF2FA),
+                onPrimary = Color.White
             )) {
                 NativeConnectSocial()
             }
@@ -359,20 +361,20 @@ private fun LoginScreen(
     val isForgot = mode == "forgot"
     Box(
         modifier = Modifier.fillMaxSize().background(
-            Brush.verticalGradient(listOf(Color(0xFFF8FBFF), Color(0xFFEDF4FF), Color(0xFFE8F1FF)))
+            Brush.verticalGradient(listOf(Color(0xFF080C18), Color(0xFF111B30), Color(0xFF0C1730)))
         ).padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = Color(0xF2FFFFFF),
+            color = Color(0xEE182235),
             shape = RoundedCornerShape(28.dp)
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("Connect•", color = Color(0xFF172033), fontSize = 36.sp, fontWeight = FontWeight.Bold)
+                Text("Connect•", color = Color(0xFFEDF2FA), fontSize = 36.sp, fontWeight = FontWeight.Bold)
                 Text("SOCIAL", color = Color(0xFF2563EB), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 5.sp)
                 Spacer(Modifier.height(25.dp))
                 Text(
@@ -381,7 +383,7 @@ private fun LoginScreen(
                 )
                 Text(
                     when { isSignup -> "Join your community"; isForgot -> "We'll email you a reset link"; else -> "Log in to Connect Social" },
-                    color = Color(0xFF687386)
+                    color = Color(0xFFA5B1C3)
                 )
                 Spacer(Modifier.height(22.dp))
                 if (isSignup) {
@@ -485,13 +487,13 @@ private fun NativeHome(email: String, uid: String, onSignOut: () -> Unit) {
         containerColor = DeepNavy,
         topBar = {
             Row(
-                modifier = Modifier.fillMaxWidth().background(Color(0xFFFFFFFF)).padding(horizontal = 18.dp, vertical = 14.dp),
+                modifier = Modifier.fillMaxWidth().background(Panel).padding(horizontal = 18.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
-                    Text("Connect•", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("SOCIAL", color = Color(0xFF93C5FD), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
+                    Text("Connect•", color = Color(0xFF2563EB), fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("SOCIAL", color = Color(0xFF60A5FA), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
                 }
                 TextButton(onClick = { selectedTab = "Notifications" }) {
                     Text("🔔", color = Color(0xFFBFDBFE), fontSize = 18.sp)
@@ -499,7 +501,7 @@ private fun NativeHome(email: String, uid: String, onSignOut: () -> Unit) {
             }
         },
         bottomBar = {
-            NavigationBar(containerColor = Color(0xFF0B1D36), contentColor = Color.White) {
+            NavigationBar(containerColor = Color(0xFF111827), contentColor = Color(0xFFEDF2FA)) {
                 val tabs = listOf("Home" to "⌂", "Find" to "⌕", "Friends" to "♧", "Messages" to "✉", "Profile" to "●")
                 tabs.forEach { (name, symbol) ->
                     NavigationBarItem(
@@ -509,7 +511,7 @@ private fun NativeHome(email: String, uid: String, onSignOut: () -> Unit) {
                         label = { Text(name, fontSize = 10.sp) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = Color.White,
-                            selectedTextColor = Color(0xFF93C5FD),
+                            selectedTextColor = Color(0xFFBFDBFE),
                             indicatorColor = ConnectBlue,
                             unselectedIconColor = MutedText,
                             unselectedTextColor = MutedText
