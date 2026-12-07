@@ -226,13 +226,13 @@ private fun NativeConnectSocial(lightTheme: Boolean, onThemeChange: (Boolean) ->
                 }
             },
             onCreateAccount = {
-                val parts = birthDate.trim().split("-")
+                val parts = birthDate.trim().split(Regex("[/.-]"))
                 val validBirth = parts.size == 3 && parts.all { it.toIntOrNull() != null }
                 var age = -1
                 if (validBirth) {
-                    val year = parts[0].toInt()
+                    val day = parts[0].toInt()
                     val month = parts[1].toInt()
-                    val day = parts[2].toInt()
+                    val year = parts[2].toInt()
                     val calendar = java.util.Calendar.getInstance()
                     calendar.clear()
                     calendar.set(year, month - 1, day)
@@ -247,7 +247,7 @@ private fun NativeConnectSocial(lightTheme: Boolean, onThemeChange: (Boolean) ->
                 if (fullName.trim().split(Regex("\\s+")).size < 2 || email.isBlank() || password.length < 6 ||
                     country.isBlank() || age < 13 || age > 120 || gender !in listOf("female", "male", "unspecified") ||
                     !emailCodeVerified) {
-                    message = "Complete your name, birthday (YYYY-MM-DD), gender and country. Verify your email code and use a password with at least 6 characters."
+                    message = "Complete your name, birthday (DD-MM-YYYY), gender and country. Verify your email code and use a password with at least 6 characters."
                 } else {
                     loading = true
                     message = ""
@@ -435,8 +435,35 @@ private fun LoginScreen(
             Spacer(Modifier.height(30.dp))
             if (isSignup) {
                 NativeAuthField(fullName, onFullNameChange, "First and last name")
-                NativeAuthField(birthDate, onBirthDateChange, "Date of birth (YYYY-MM-DD)")
-                NativeAuthField(country, onCountryChange, "Country")
+                NativeAuthField(birthDate, onBirthDateChange, "Birthday (DD-MM-YYYY)")
+                var countryExpanded by remember { mutableStateOf(false) }
+                val countryOptions = listOf(
+                    "Nigeria", "Ghana", "Kenya", "South Africa", "United States",
+                    "United Kingdom", "Canada", "India", "Australia", "Germany",
+                    "France", "Brazil", "Uganda", "Tanzania", "Rwanda", "Egypt",
+                    "Ethiopia", "Cameroon", "Sierra Leone", "Liberia", "Other"
+                )
+                Box(Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = country, onValueChange = { onCountryChange(it); countryExpanded = true },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                        label = { Text("Search your country") },
+                        trailingIcon = { TextButton(onClick = { countryExpanded = !countryExpanded }) { Text("⌄") } }
+                    )
+                    DropdownMenu(
+                        expanded = countryExpanded,
+                        onDismissRequest = { countryExpanded = false },
+                        modifier = Modifier.fillMaxWidth(0.88f).heightIn(max = 250.dp)
+                    ) {
+                        countryOptions.filter { it.contains(country, ignoreCase = true) }
+                            .forEach { option ->
+                                DropdownMenuItem(
+                                    text = { Text(option) },
+                                    onClick = { onCountryChange(option); countryExpanded = false }
+                                )
+                            }
+                    }
+                }
                 Text("Gender", color = Color.White, modifier = Modifier.align(Alignment.Start))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     listOf("female" to "Female", "male" to "Male", "unspecified" to "Prefer not to say").forEach { (value, label) ->
