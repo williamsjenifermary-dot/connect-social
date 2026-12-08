@@ -576,6 +576,7 @@ private fun NativeAuthField(
 @Composable
 private fun NativeHome(email: String, uid: String, lightTheme: Boolean, onThemeChange: (Boolean) -> Unit, onSignOut: () -> Unit) {
     var selectedTab by remember { mutableStateOf("Home") }
+    var viewingProfileUid by remember { mutableStateOf<String?>(null) }
     Scaffold(
         containerColor = DeepNavy,
         topBar = {
@@ -614,9 +615,11 @@ private fun NativeHome(email: String, uid: String, lightTheme: Boolean, onThemeC
             }
         }
     ) { padding ->
-        when (selectedTab) {
-            "Home" -> HomeFeed(email, uid, onSignOut, Modifier.padding(padding))
-            "Find" -> NativeFindPeople(uid)
+        if (viewingProfileUid != null) {
+            NativePublicProfile(profileUid = viewingProfileUid!!, viewerUid = uid, onBack = { viewingProfileUid = null })
+        } else when (selectedTab) {
+            "Home" -> HomeFeed(email, uid, onSignOut, onOpenProfile = { viewingProfileUid = it }, modifier = Modifier.padding(padding))
+            "Find" -> NativeFindPeople(uid, onOpenProfile = { viewingProfileUid = it })
             "Friends" -> NativeFriends(uid)
             "Messages" -> NativeMessages(uid)
             "Profile" -> NativeProfile(email, uid)
@@ -696,7 +699,7 @@ private data class NativePost(
 )
 
 @Composable
-private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier: Modifier = Modifier) {
+private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenProfile: (String) -> Unit, modifier: Modifier = Modifier) {
     val db = remember { FirebaseFirestore.getInstance() }
     var displayName by remember { mutableStateOf(email.substringBefore("@")) }
     var myPhotoURL by remember { mutableStateOf("") }
@@ -913,7 +916,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier
                 shape = RoundedCornerShape(18.dp)
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clickable { onOpenProfile(post.uid) }, verticalAlignment = Alignment.CenterVertically) {
                         if (post.photoURL.isNotBlank()) {
                             coil.compose.AsyncImage(
                                 model = post.photoURL, contentDescription = "Profile photo",
@@ -1247,10 +1250,139 @@ private fun NativeProfile(email: String, uid: String) {
 }
 
 
+private data class NativeProfilePost(val id: String, val text: String, val imageData: String)
+
+@Composable
+private fun NativePublicProfile(profileUid: String, viewerUid: String, onBack: () -> Unit) {
+    val db = remember { FirebaseFirestore.getInstance() }
+    var name by remember { mutableStateOf("Connect Social member") }
+    var username by remember { mutableStateOf("") }
+    var bio by remember { mutableStateOf("") }
+    var country by remember { mutableStateOf("") }
+    var photo by remember { mutableStateOf("") }
+    var cover by remember { mutableStateOf("") }
+    var verified by remember { mutableStateOf(false) }
+    var friendsCount by remember { mutableIntStateOf(0) }
+    var followersCount by remember { mutableIntStateOf(0) }
+    var followingCount by remember { mutableIntStateOf(0) }
+    var profilePosts by remember { mutableStateOf<List<NativeProfilePost>>(emptyList()) }
+    var isFriend by remember { mutableStateOf(false) }
+    var isFollowing by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("Loading profile…") }
+    DisposableEffect(profileUid, viewerUid) {
+        val userListener = db.collection("users").document(profileUid).addSnapshotListener { snap, error ->
+            if (error != null) status = error.localizedMessage ?: "Couldn't load profile."
+            else if (snap != null && snap.exists()) {
+                name = snap.getString("displayName") ?: snap.getString("username") ?: name
+                username = snap.getString("username") ?: ""
+                bio = snap.getString("bio") ?: ""
+                country = if (snap.getBoolean("showCountryPublicly") == false) "" else snap.getString("country") ?: ""
+                photo = snap.getString("photoURL") ?: ""
+                cover = snap.getString("coverPhotoURL") ?: ""
+                verified = snap.getBoolean("verified") == true || profileUid == "8Ec4cV787gMZJ1JTCL4CUXh9J03"
+                status = ""
+            }
+        }
+        val friendListener = db.collection("users").document(viewerUid).collection("friends").document(profileUid)
+            .addSnapshotListener { snap, _ -> isFriend = snap?.exists() == true }
+        val followListener = db.collection("users").document(viewerUid).collection("following").document(profileUid)
+            .addSnapshotListener { snap, _ -> isFollowing = snap?.exists() == true }
+        db.collection("users").document(profileUid).collection("friends").get().addOnSuccessListener { friendsCount = it.size() }
+        db.collection("users").document(profileUid).collection("followers").get().addOnSuccessListener { followersCount = it.size() }
+        db.collection("users").document(profileUid).collection("following").get().addOnSuccessListener { followingCount = it.size() }
+        val postsListener = db.collection("posts").whereEqualTo("uid", profileUid)
+            .addSnapshotListener { snap, _ ->
+                if (snap != null) profilePosts = snap.documents.sortedByDescending {
+                    it.getTimestamp("createdAt")?.toDate()?.time ?: 0L
+                }.map { NativeProfilePost(it.id, it.getString("text") ?: "", it.getString("imageData") ?: "") }
+            }
+        onDispose { userListener.remove(); friendListener.remove(); followListener.remove(); postsListener.remove() }
+    }
+    Column(Modifier.fillMaxSize().background(DeepNavy)) {
+        Row(Modifier.fillMaxWidth().background(Panel).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("‹ Back", color = NativePrimaryText, fontSize = 18.sp) }
+            Text("Profile", color = NativePrimaryText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        }
+        LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
+                    if (cover.isNotBlank()) coil.compose.AsyncImage(
+                        model = cover, contentDescription = "Cover photo",
+                        modifier = Modifier.fillMaxWidth().height(150.dp), contentScale = ContentScale.Crop
+                    ) else Box(Modifier.fillMaxWidth().height(130.dp).background(Brush.linearGradient(listOf(Color(0xFF123C78), Color(0xFF0B1D36)))))
+                    Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (photo.isNotBlank()) coil.compose.AsyncImage(
+                            model = photo, contentDescription = "Profile photo",
+                            modifier = Modifier.size(82.dp).background(ConnectBlue, CircleShape), contentScale = ContentScale.Crop
+                        ) else Box(Modifier.size(82.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
+                            Text(name.take(1).uppercase(), color = Color.White, fontSize = 30.sp)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(name, color = NativePrimaryText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                                if (verified) { Spacer(Modifier.width(5.dp)); Text("✓", color = Color(0xFF60A5FA), fontSize = 20.sp) }
+                            }
+                            Text("@$username", color = MutedText)
+                        }
+                    }
+                    if (bio.isNotBlank()) Text(bio, color = NativePrimaryText, modifier = Modifier.padding(top = 12.dp))
+                    if (country.isNotBlank()) Text("📍 $country", color = MutedText, modifier = Modifier.padding(top = 4.dp))
+                    Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("$friendsCount", color = NativePrimaryText, fontWeight = FontWeight.Bold); Text("Friends", color = MutedText, fontSize = 11.sp) }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("$followersCount", color = NativePrimaryText, fontWeight = FontWeight.Bold); Text("Followers", color = MutedText, fontSize = 11.sp) }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("$followingCount", color = NativePrimaryText, fontWeight = FontWeight.Bold); Text("Following", color = MutedText, fontSize = 11.sp) }
+                    }
+                    if (profileUid != viewerUid) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (!isFriend) Button(onClick = {
+                                db.collection("friendRequests").add(mapOf(
+                                    "from" to viewerUid, "to" to profileUid,
+                                    "fromName" to (FirebaseAuth.getInstance().currentUser?.displayName ?: ""),
+                                    "createdAt" to FieldValue.serverTimestamp(), "status" to "pending"
+                                ))
+                            }, colors = ButtonDefaults.buttonColors(containerColor = ConnectBlue), modifier = Modifier.weight(1f)) { Text("Add Friend") }
+                            else Button(onClick = {}, enabled = false, modifier = Modifier.weight(1f)) { Text("Friends") }
+                            OutlinedButton(onClick = {
+                                val following = db.collection("users").document(viewerUid).collection("following").document(profileUid)
+                                val followers = db.collection("users").document(profileUid).collection("followers").document(viewerUid)
+                                val batch = db.batch()
+                                if (isFollowing) { batch.delete(following); batch.delete(followers) }
+                                else {
+                                    batch.set(following, mapOf("uid" to profileUid, "createdAt" to FieldValue.serverTimestamp()))
+                                    batch.set(followers, mapOf("uid" to viewerUid, "createdAt" to FieldValue.serverTimestamp()))
+                                }
+                                batch.commit()
+                            }, modifier = Modifier.weight(1f)) { Text(if (isFollowing) "Following" else "Follow") }
+                        }
+                    }
+                    Text("Posts", color = NativePrimaryText, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
+                    if (status.isNotBlank()) Text(status, color = MutedText)
+                }
+            }
+            items(profilePosts, key = { it.id }) { item ->
+                Card(Modifier.fillMaxWidth().padding(horizontal = 14.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(name, color = NativePrimaryText, fontWeight = FontWeight.Bold)
+                        if (item.text.isNotBlank()) Text(item.text, color = NativePrimaryText)
+                        if (item.imageData.isNotBlank()) {
+                            val bitmap = remember(item.id) {
+                                try { val bytes = Base64.decode(item.imageData, Base64.DEFAULT); BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }
+                                catch (_: Exception) { null }
+                            }
+                            if (bitmap != null) Image(bitmap, contentDescription = "Post image", modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp), contentScale = ContentScale.Crop)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 private data class NativePerson(val uid: String, val name: String, val username: String)
 
 @Composable
-private fun NativeFindPeople(uid: String) {
+private fun NativeFindPeople(uid: String, onOpenProfile: (String) -> Unit) {
     val db = remember { FirebaseFirestore.getInstance() }
     var search by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<NativePerson>>(emptyList()) }
@@ -1299,7 +1431,7 @@ private fun NativeFindPeople(uid: String) {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
             items(results, key = { it.uid }) { person ->
                 Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
-                    Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clickable { onOpenProfile(person.uid) }.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(42.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
                             Text(person.name.take(1).uppercase(), color = NativePrimaryText, fontWeight = FontWeight.Bold)
                         }
