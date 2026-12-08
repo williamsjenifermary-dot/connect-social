@@ -37,7 +37,22 @@ jobs:
           gradle-version: "8.9"
 
       - name: Build native debug APK
-        run: gradle --no-daemon -p android clean assembleDebug
+        shell: bash
+        run: |
+          gradle --no-daemon -p android clean
+          for attempt in 1 2 3; do
+            echo "APK build attempt $attempt of 3"
+            if gradle --no-daemon -p android assembleDebug; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              delay=$((attempt * 30))
+              echo "Build failed; waiting ${delay}s before retrying transient dependency resolution."
+              sleep "$delay"
+            fi
+          done
+          echo "APK build failed after 3 attempts."
+          exit 1
 
       - name: Verify APK signature, alignment and package metadata
         run: |
