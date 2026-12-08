@@ -26,6 +26,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -678,6 +681,7 @@ private fun NativeThemeScreen(lightTheme: Boolean, onThemeChange: (Boolean) -> U
     }
 }
 
+private data class NativeReaction(val uid: String, val name: String, val photoURL: String, val emoji: String)
 private data class NativePost(
     val id: String,
     val uid: String,
@@ -701,6 +705,9 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier
     var commentPost by remember { mutableStateOf<NativePost?>(null) }
     var commentText by remember { mutableStateOf("") }
     var comments by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var reactionPost by remember { mutableStateOf<NativePost?>(null) }
+    var reactionEntries by remember { mutableStateOf<List<NativeReaction>>(emptyList()) }
+    var selectedReaction by remember { mutableStateOf("👍") }
     var pendingPostPhoto by remember { mutableStateOf("") }
     val context = LocalContext.current
     val postPhotoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -904,27 +911,26 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier
                     Divider(color = Color(0xFF294365))
                     Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = {
-                            val postRef = db.collection("posts").document(post.id)
-                            val reaction = postRef.collection("reactions").document(uid)
-                            db.runTransaction { transaction ->
-                                val existing = transaction.get(reaction)
-                                if (existing.exists() && existing.getString("emoji") == "👍") {
-                                    transaction.delete(reaction)
-                                } else {
-                                    transaction.set(reaction, mapOf(
-                                        "uid" to uid, "emoji" to "👍",
-                                        "createdAt" to FieldValue.serverTimestamp()
-                                    ))
-                                }
-                            }.addOnSuccessListener {
-                                postRef.collection("reactions").get().addOnSuccessListener { reactions ->
-                                    posts = posts.map { item ->
-                                        if (item.id == post.id) item.copy(likes = reactions.size().toLong()) else item
+                            reactionPost = post
+                            selectedReaction = "👍"
+                            reactionEntries = emptyList()
+                            db.collection("posts").document(post.id).collection("reactions").get()
+                                .addOnSuccessListener { snap ->
+                                    snap.documents.forEach { reactionDoc ->
+                                        val reactorUid = reactionDoc.getString("uid") ?: reactionDoc.id
+                                        db.collection("users").document(reactorUid).get().addOnSuccessListener { user ->
+                                            val entry = NativeReaction(
+                                                reactorUid,
+                                                user.getString("displayName") ?: "Connect Social member",
+                                                user.getString("photoURL") ?: "",
+                                                reactionDoc.getString("emoji") ?: "👍"
+                                            )
+                                            reactionEntries = (reactionEntries.filterNot { it.uid == reactorUid } + entry)
+                                                .sortedBy { it.name.lowercase() }
+                                        }
                                     }
-                                }
-                                status = ""
-                            }.addOnFailureListener { status = it.localizedMessage ?: "Couldn't save your reaction." }
-                        }) { Text("👍 ${post.likes}  Like", color = Color(0xFF93C5FD)) }
+                                }.addOnFailureListener { status = it.localizedMessage ?: "Couldn't load reactions." }
+                        }) { Text("👍 ❤️ 😆  ${post.likes}", color = Color(0xFF93C5FD)) }
                         TextButton(onClick = {
                             commentPost = post
                             commentText = ""
@@ -946,35 +952,119 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier
     }
 
     commentPost?.let { post ->
-        AlertDialog(
-            onDismissRequest = { commentPost = null },
-            title = { Text("Comments") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (comments.isEmpty()) Text("No comments yet.", color = MutedText)
-                    comments.forEach { (name, body) ->
-                        Text("$name: $body", color = NativePrimaryText)
-                    }
-                    OutlinedTextField(value = commentText, onValueChange = { commentText = it }, label = { Text("Write a comment") })
+        Dialog(onDismissRequest = { commentPost = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+            Column(Modifier.fillMaxSize().background(DeepNavy)) {
+                Row(Modifier.fillMaxWidth().background(Panel).padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { commentPost = null }) { Text("‹", fontSize = 28.sp, color = NativePrimaryText) }
+                    Text("Comments", color = NativePrimaryText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    if (commentText.isNotBlank()) {
-                        db.collection("posts").document(post.id).collection("comments").add(
-                            mapOf("uid" to uid, "displayName" to displayName, "text" to commentText.trim(), "createdAt" to FieldValue.serverTimestamp())
-                        ).addOnSuccessListener {
-                            comments = comments + (displayName to commentText.trim())
-                            commentText = ""
-                        }.addOnFailureListener { status = it.localizedMessage ?: "Comment failed." }
+                Column(Modifier.fillMaxWidth().background(Panel).padding(16.dp)) {
+                    Text(post.name, color = NativePrimaryText, fontWeight = FontWeight.Bold)
+                    if (post.text.isNotBlank()) Text(post.text, color = NativePrimaryText, maxLines = 3)
+                }
+                if (comments.isEmpty()) {
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Text("No comments yet. Be the first to comment.", color = MutedText)
                     }
-                }) { Text("Send") }
-            },
-            dismissButton = { TextButton(onClick = { commentPost = null }) { Text("Close") } },
-            containerColor = Panel,
-            titleContentColor = Color.White,
-            textContentColor = Color.White
-        )
+                } else {
+                    LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
+                        contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        items(comments.size) { index ->
+                            val (name, body) = comments[index]
+                            Row(verticalAlignment = Alignment.Top) {
+                                Box(Modifier.size(38.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
+                                    Text(name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
+                                }
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f).background(Panel, RoundedCornerShape(14.dp)).padding(12.dp)) {
+                                    Text(name, color = NativePrimaryText, fontWeight = FontWeight.Bold)
+                                    Text(body, color = NativePrimaryText)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                        Text("Like", color = MutedText, fontSize = 12.sp)
+                                        Text("Reply", color = MutedText, fontSize = 12.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth().background(Panel).navigationBarsPadding().imePadding().padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(value = commentText, onValueChange = { commentText = it },
+                        modifier = Modifier.weight(1f), placeholder = { Text("Write a comment…") }, maxLines = 3)
+                    Spacer(Modifier.width(8.dp))
+                    IconButton(onClick = {
+                        if (commentText.isNotBlank()) {
+                            val body = commentText.trim()
+                            db.collection("posts").document(post.id).collection("comments").add(
+                                mapOf("uid" to uid, "displayName" to displayName, "text" to body, "createdAt" to FieldValue.serverTimestamp())
+                            ).addOnSuccessListener {
+                                comments = comments + (displayName to body)
+                                commentText = ""
+                            }.addOnFailureListener { status = it.localizedMessage ?: "Comment failed." }
+                        }
+                    }, enabled = commentText.isNotBlank()) { Text("➤", color = ConnectBlue, fontSize = 24.sp) }
+                }
+            }
+        }
+    }
+    reactionPost?.let { post ->
+        Dialog(onDismissRequest = { reactionPost = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+            Column(Modifier.fillMaxSize().background(DeepNavy)) {
+                Row(Modifier.fillMaxWidth().background(Panel).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { reactionPost = null }) { Text("‹", fontSize = 28.sp, color = NativePrimaryText) }
+                    Text("Reactions", color = NativePrimaryText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    listOf("👍", "❤️", "😆", "😮", "😢", "😡").forEach { emoji ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            TextButton(onClick = {
+                                selectedReaction = emoji
+                                db.collection("posts").document(post.id).collection("reactions").document(uid)
+                                    .set(mapOf("uid" to uid, "emoji" to emoji, "createdAt" to FieldValue.serverTimestamp()))
+                                    .addOnSuccessListener {
+                                        reactionEntries = reactionEntries.filterNot { it.uid == uid } +
+                                            NativeReaction(uid, displayName, myPhotoURL, emoji)
+                                        db.collection("posts").document(post.id).collection("reactions").get()
+                                            .addOnSuccessListener { snap ->
+                                                posts = posts.map { item -> if (item.id == post.id) item.copy(likes = snap.size().toLong()) else item }
+                                            }
+                                    }.addOnFailureListener { status = it.localizedMessage ?: "Couldn't react." }
+                            }) { Text(emoji, fontSize = 27.sp) }
+                            Text(if (selectedReaction == emoji) "Selected" else emoji, color = MutedText, fontSize = 10.sp)
+                        }
+                    }
+                }
+                Divider(color = Color(0xFF294365))
+                Text("People who reacted", color = NativePrimaryText, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+                if (reactionEntries.isEmpty()) {
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Text("No reactions yet.", color = MutedText)
+                    }
+                } else {
+                    LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp)) {
+                        items(reactionEntries, key = { it.uid }) { entry ->
+                            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                if (entry.photoURL.isNotBlank()) coil.compose.AsyncImage(
+                                    model = entry.photoURL, contentDescription = null,
+                                    modifier = Modifier.size(44.dp).background(ConnectBlue, CircleShape), contentScale = ContentScale.Crop
+                                ) else Box(Modifier.size(44.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
+                                    Text(entry.name.take(1).uppercase(), color = Color.White)
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Text(entry.name, color = NativePrimaryText, modifier = Modifier.weight(1f))
+                                Text(entry.emoji, fontSize = 24.sp)
+                            }
+                            Divider(color = Color(0xFF20324C))
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
