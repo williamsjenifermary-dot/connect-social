@@ -1140,6 +1140,11 @@ private fun NativeProfile(email: String, uid: String) {
     var verified by remember { mutableStateOf(false) }
     var showOnlineStatus by remember { mutableStateOf(true) }
     var showCountryPublicly by remember { mutableStateOf(true) }
+    var coverPhoto by remember { mutableStateOf("") }
+    var friendsCount by remember { mutableIntStateOf(0) }
+    var followersCount by remember { mutableIntStateOf(0) }
+    var followingCount by remember { mutableIntStateOf(0) }
+    var ownPosts by remember { mutableStateOf<List<NativeProfilePost>>(emptyList()) }
     var saving by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Loading profile…") }
 
@@ -1153,6 +1158,7 @@ private fun NativeProfile(email: String, uid: String) {
                 bio = snap.getString("bio") ?: ""
                 country = snap.getString("country") ?: ""
                 profilePhoto = snap.getString("photoURL") ?: ""
+                coverPhoto = snap.getString("coverPhotoURL") ?: ""
                 verified = snap.getBoolean("verified") == true || uid == "8Ec4cV787gMZLjlJTCL4CUXh9J03"
                 showOnlineStatus = snap.getBoolean("showOnlineStatus") ?: true
                 showCountryPublicly = snap.getBoolean("showCountryPublicly") ?: true
@@ -1161,15 +1167,31 @@ private fun NativeProfile(email: String, uid: String) {
                 status = "Your profile is not available yet."
             }
         }
-        onDispose { listener.remove() }
+        val friendsListener = db.collection("users").document(uid).collection("friends").addSnapshotListener { snap, _ -> friendsCount = snap?.size() ?: 0 }
+        val followersListener = db.collection("users").document(uid).collection("followers").addSnapshotListener { snap, _ -> followersCount = snap?.size() ?: 0 }
+        val followingListener = db.collection("users").document(uid).collection("following").addSnapshotListener { snap, _ -> followingCount = snap?.size() ?: 0 }
+        val postsListener = db.collection("posts").whereEqualTo("uid", uid).addSnapshotListener { snap, _ ->
+            if (snap != null) ownPosts = snap.documents.sortedByDescending { it.getTimestamp("createdAt")?.toDate()?.time ?: 0L }
+                .map { NativeProfilePost(it.id, it.getString("text") ?: "", it.getString("imageData") ?: "") }
+        }
+        onDispose { listener.remove(); friendsListener.remove(); followersListener.remove(); followingListener.remove(); postsListener.remove() }
     }
 
     Column(
-        Modifier.fillMaxSize().background(DeepNavy).padding(18.dp),
+        Modifier.fillMaxSize().background(DeepNavy).verticalScroll(rememberScrollState()).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text("Your profile", color = NativePrimaryText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
         Text(email, color = MutedText, fontSize = 13.sp)
+        if (coverPhoto.isNotBlank()) coil.compose.AsyncImage(
+            model = coverPhoto, contentDescription = "Cover photo",
+            modifier = Modifier.fillMaxWidth().height(120.dp), contentScale = ContentScale.Crop
+        ) else Box(Modifier.fillMaxWidth().height(90.dp).background(Brush.linearGradient(listOf(Color(0xFF123C78), Color(0xFF0B1D36)))))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("$friendsCount", color = NativePrimaryText, fontWeight = FontWeight.Bold); Text("Friends", color = MutedText, fontSize = 11.sp) }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("$followersCount", color = NativePrimaryText, fontWeight = FontWeight.Bold); Text("Followers", color = MutedText, fontSize = 11.sp) }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("$followingCount", color = NativePrimaryText, fontWeight = FontWeight.Bold); Text("Following", color = MutedText, fontSize = 11.sp) }
+        }
         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1246,8 +1268,23 @@ private fun NativeProfile(email: String, uid: String) {
                 if (status.isNotBlank()) Text(status, color = if (status == "Profile saved.") Color(0xFF86EFAC) else MutedText, fontSize = 13.sp)
             }
         }
+        Text("Your posts", color = NativePrimaryText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        ownPosts.forEach { item ->
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(name.ifBlank { "You" }, color = NativePrimaryText, fontWeight = FontWeight.Bold)
+                    if (item.text.isNotBlank()) Text(item.text, color = NativePrimaryText)
+                    if (item.imageData.isNotBlank()) {
+                        val bitmap = remember(item.id) {
+                            try { val bytes = Base64.decode(item.imageData, Base64.DEFAULT); BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }
+                            catch (_: Exception) { null }
+                        }
+                        if (bitmap != null) Image(bitmap, contentDescription = "Your post photo", modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp), contentScale = ContentScale.Crop)
+                    }
+                }
+            }
+        }
     }
-}
 
 
 private data class NativeProfilePost(val id: String, val text: String, val imageData: String)
