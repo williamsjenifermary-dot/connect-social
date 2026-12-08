@@ -606,22 +606,36 @@ private fun NativeHome(email: String, uid: String, lightTheme: Boolean, onThemeC
             }
         },
         bottomBar = {
-            NavigationBar(containerColor = Panel, contentColor = NativePrimaryText, tonalElevation = 10.dp) {
-                val tabs = listOf("Home" to "⌂", "Find" to "⌕", "Friends" to "♧", "Messages" to "✉", "More" to "⋯")
-                tabs.forEach { (name, symbol) ->
-                    NavigationBarItem(
-                        selected = selectedTab == name,
-                        onClick = { selectedTab = name },
-                        icon = { Text(symbol, fontSize = 23.sp, fontWeight = FontWeight.SemiBold) },
-                        label = { Text(name, fontSize = 10.sp, fontWeight = if (selectedTab == name) FontWeight.Bold else FontWeight.Medium) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Color.White,
-                            selectedTextColor = Color(0xFFBFDBFE),
-                            indicatorColor = ConnectBlue.copy(alpha = 0.18f),
-                            unselectedIconColor = MutedText,
-                            unselectedTextColor = MutedText
-                        )
-                    )
+            Surface(color = Panel, shadowElevation = 14.dp) {
+                val tabs = listOf("Home" to "⌂", "Find" to "⌕", "Friends" to "♧", "Messages" to "✉", "More" to "•••")
+                Row(
+                    Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 7.dp, vertical = 7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    tabs.forEach { (name, symbol) ->
+                        val active = selectedTab == name
+                        Column(
+                            Modifier.weight(1f)
+                                .background(if (active) ConnectBlue.copy(alpha = 0.16f) else Color.Transparent, RoundedCornerShape(16.dp))
+                                .clickable { selectedTab = name }
+                                .padding(vertical = 7.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Box(
+                                Modifier.size(if (active) 34.dp else 30.dp)
+                                    .background(if (active) ConnectBlue else Color.Transparent, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(symbol, color = if (active) Color.White else MutedText,
+                                    fontSize = if (active) 20.sp else 19.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Text(name, color = if (active) Color(0xFF93C5FD) else MutedText,
+                                fontSize = 10.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1)
+                        }
+                    }
                 }
             }
         }
@@ -999,8 +1013,8 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
 
     commentPost?.let { post ->
         Dialog(onDismissRequest = { commentPost = null },
-            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-            Column(Modifier.fillMaxSize().background(DeepNavy)) {
+            properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Column(Modifier.fillMaxSize().background(DeepNavy).windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
                 Row(Modifier.fillMaxWidth().background(Panel).padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { commentPost = null }) { Text("‹", fontSize = 28.sp, color = NativePrimaryText) }
@@ -1036,22 +1050,32 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth().background(Panel).navigationBarsPadding().imePadding().padding(10.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(value = commentText, onValueChange = { commentText = it },
-                        modifier = Modifier.weight(1f), placeholder = { Text("Write a comment…") }, maxLines = 3)
-                    Spacer(Modifier.width(8.dp))
-                    IconButton(onClick = {
-                        if (commentText.isNotBlank()) {
-                            val body = commentText.trim()
-                            db.collection("posts").document(post.id).collection("comments").add(
-                                mapOf("uid" to uid, "displayName" to displayName, "text" to body, "createdAt" to FieldValue.serverTimestamp())
-                            ).addOnSuccessListener {
-                                comments = comments + (displayName to body)
-                                commentText = ""
-                            }.addOnFailureListener { status = it.localizedMessage ?: "Comment failed." }
+                Surface(color = Panel, shadowElevation = 8.dp) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(value = commentText, onValueChange = { commentText = it },
+                            modifier = Modifier.weight(1f), placeholder = { Text("Write a comment…") },
+                            maxLines = 4, shape = RoundedCornerShape(24.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = ConnectBlue, unfocusedBorderColor = MutedText.copy(alpha = 0.35f)
+                            ))
+                        Spacer(Modifier.width(8.dp))
+                        IconButton(onClick = {
+                            if (commentText.isNotBlank()) {
+                                val body = commentText.trim()
+                                db.collection("posts").document(post.id).collection("comments").add(
+                                    mapOf("uid" to uid, "displayName" to displayName, "text" to body, "createdAt" to FieldValue.serverTimestamp())
+                                ).addOnSuccessListener {
+                                    comments = comments + (displayName to body)
+                                    commentText = ""
+                                }.addOnFailureListener { status = it.localizedMessage ?: "Comment failed." }
+                            }
+                        }, enabled = commentText.isNotBlank()) {
+                            Box(Modifier.size(44.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
+                                Text("➤", color = Color.White, fontSize = 20.sp)
+                            }
                         }
-                    }, enabled = commentText.isNotBlank()) { Text("➤", color = ConnectBlue, fontSize = 24.sp) }
+                    }
                 }
             }
         }
@@ -1738,53 +1762,93 @@ private fun NativeMessages(uid: String, modifier: Modifier = Modifier) {
             }
         }
         menuPerson?.let { friend ->
-            AlertDialog(
-                onDismissRequest = { menuPerson = null },
-                title = { Text(friend.name) },
-                text = { Text("Choose what to do with this conversation.") },
-                confirmButton = {
-                    Column {
-                        TextButton(onClick = { selected = friend; menuPerson = null }) { Text("Open chat") }
-                        TextButton(onClick = {
+            Dialog(onDismissRequest = { menuPerson = null },
+                properties = DialogProperties(usePlatformDefaultWidth = false)) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .background(Panel, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                            .navigationBarsPadding()
+                            .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 14.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                            if (friend.photoURL.isNotBlank()) coil.compose.AsyncImage(
+                                model = friend.photoURL, contentDescription = null,
+                                modifier = Modifier.size(48.dp).background(ConnectBlue, CircleShape), contentScale = ContentScale.Crop
+                            ) else Box(Modifier.size(48.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
+                                Text(friend.name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(friend.name, color = NativePrimaryText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                Text("@${friend.username}", color = MutedText, fontSize = 12.sp)
+                            }
+                            TextButton(onClick = { menuPerson = null }) { Text("Close", color = MutedText) }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Text("Conversation options", color = MutedText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(7.dp))
+                        @Composable
+                        fun MenuAction(symbol: String, label: String, destructive: Boolean = false, action: () -> Unit) {
+                            Row(
+                                Modifier.fillMaxWidth().background(
+                                    if (destructive) Color(0xFFEF4444).copy(alpha = 0.08f) else Color.Transparent,
+                                    RoundedCornerShape(14.dp)
+                                ).clickable { action() }.padding(horizontal = 12.dp, vertical = 13.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(Modifier.size(36.dp).background(
+                                    if (destructive) Color(0xFFEF4444).copy(alpha = 0.14f) else ConnectBlue.copy(alpha = 0.14f),
+                                    CircleShape
+                                ), contentAlignment = Alignment.Center) {
+                                    Text(symbol, color = if (destructive) Color(0xFFF87171) else Color(0xFF93C5FD), fontSize = 17.sp)
+                                }
+                                Spacer(Modifier.width(13.dp))
+                                Text(label, color = if (destructive) Color(0xFFF87171) else NativePrimaryText,
+                                    fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            }
+                        }
+                        MenuAction("✉", "Open chat") { selected = friend; menuPerson = null }
+                        MenuAction("⌖", if (settings[friend.uid]?.get("pinned") == true) "Unpin conversation" else "Pin conversation") {
                             val key = nativeChatId(uid, friend.uid)
                             val pin = settings[friend.uid]?.get("pinned") != true
                             db.collection("users").document(uid).collection("chatSettings").document(key)
                                 .set(mapOf("pinned" to pin), com.google.firebase.firestore.SetOptions.merge())
                             settings = settings + (friend.uid to (settings[friend.uid].orEmpty() + ("pinned" to pin)))
                             menuPerson = null
-                        }) { Text(if (settings[friend.uid]?.get("pinned") == true) "Unpin" else "Pin") }
-                        TextButton(onClick = {
+                        }
+                        MenuAction("▣", if (settings[friend.uid]?.get("archived") == true) "Unarchive conversation" else "Archive conversation") {
                             val key = nativeChatId(uid, friend.uid)
                             val archived = settings[friend.uid]?.get("archived") == true
                             db.collection("users").document(uid).collection("chatSettings").document(key)
                                 .set(mapOf("archived" to !archived), com.google.firebase.firestore.SetOptions.merge())
                             settings = settings + (friend.uid to (settings[friend.uid].orEmpty() + ("archived" to !archived)))
                             menuPerson = null
-                        }) { Text(if (settings[friend.uid]?.get("archived") == true) "Unarchive" else "Archive") }
-                        TextButton(onClick = {
+                        }
+                        MenuAction("⌫", "Delete conversation", true) {
                             val key = nativeChatId(uid, friend.uid)
                             db.collection("users").document(uid).collection("chatSettings").document(key)
                                 .set(mapOf("deleted" to true), com.google.firebase.firestore.SetOptions.merge())
                             settings = settings + (friend.uid to (settings[friend.uid].orEmpty() + ("deleted" to true)))
                             menuPerson = null
-                        }) { Text("Delete conversation") }
-                        TextButton(onClick = {
+                        }
+                        MenuAction("⊘", "Block", true) {
                             db.collection("users").document(uid).collection("chatSettings").document(nativeChatId(uid, friend.uid))
                                 .set(mapOf("blocked" to true), com.google.firebase.firestore.SetOptions.merge())
                             settings = settings + (friend.uid to (settings[friend.uid].orEmpty() + ("blocked" to true)))
                             db.collection("users").document(uid).collection("blocked").document(friend.uid)
                                 .set(mapOf("uid" to friend.uid, "createdAt" to FieldValue.serverTimestamp()))
                             menuPerson = null
-                        }) { Text("Block") }
-                        TextButton(onClick = {
+                        }
+                        MenuAction("⚑", "Report") {
                             db.collection("reports").add(mapOf("reporterUid" to uid, "reportedUid" to friend.uid,
                                 "type" to "user", "createdAt" to FieldValue.serverTimestamp(), "status" to "open"))
                             menuPerson = null
-                        }) { Text("Report") }
-                        TextButton(onClick = { menuPerson = null }) { Text("Cancel") }
+                        }
+                        Spacer(Modifier.height(4.dp))
                     }
                 }
-            )
+            }
         }
     } else {
         NativeChat(uid = uid, friend = person, onBack = { selected = null }, modifier = modifier)
