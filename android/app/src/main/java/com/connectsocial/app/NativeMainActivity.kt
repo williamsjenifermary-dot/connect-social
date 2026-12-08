@@ -1,5 +1,7 @@
 package com.connectsocial.app
 
+// Native preview: chat safe-area, feed refresh, and lower Firestore read overhead.
+
 import android.os.Bundle
 import android.Manifest
 import android.media.MediaRecorder
