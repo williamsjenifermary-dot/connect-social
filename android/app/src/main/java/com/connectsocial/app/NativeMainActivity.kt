@@ -1313,7 +1313,7 @@ private fun NativePublicProfile(profileUid: String, viewerUid: String, onBack: (
                 country = if (snap.getBoolean("showCountryPublicly") == false) "" else snap.getString("country") ?: ""
                 photo = snap.getString("photoURL") ?: ""
                 cover = snap.getString("coverPhotoURL") ?: ""
-                verified = snap.getBoolean("verified") == true || profileUid == "8Ec4cV787gMZJ1JTCL4CUXh9J03"
+                verified = snap.getBoolean("verified") == true || snap.getBoolean("isVerified") == true || profileUid == CONNECT_ADMIN_UID
                 status = ""
             }
         }
