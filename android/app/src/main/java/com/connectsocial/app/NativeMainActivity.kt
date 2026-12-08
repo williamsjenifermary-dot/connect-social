@@ -619,9 +619,9 @@ private fun NativeHome(email: String, uid: String, lightTheme: Boolean, onThemeC
             NativePublicProfile(profileUid = viewingProfileUid!!, viewerUid = uid, onBack = { viewingProfileUid = null })
         } else when (selectedTab) {
             "Home" -> HomeFeed(email, uid, onSignOut, onOpenProfile = { viewingProfileUid = it }, modifier = Modifier.padding(padding))
-            "Find" -> NativeFindPeople(uid, onOpenProfile = { viewingProfileUid = it })
+            "Find" -> NativeFindPeople(uid, onOpenProfile = { viewingProfileUid = it }, modifier = Modifier.padding(padding))
             "Friends" -> NativeFriends(uid)
-            "Messages" -> NativeMessages(uid)
+            "Messages" -> NativeMessages(uid, modifier = Modifier.padding(padding))
             "Profile" -> NativeProfile(email, uid)
             "Notifications" -> NativeNotifications(uid)
             "More" -> NativeMoreMenu(
@@ -1419,7 +1419,7 @@ private fun NativePublicProfile(profileUid: String, viewerUid: String, onBack: (
 private data class NativePerson(val uid: String, val name: String, val username: String)
 
 @Composable
-private fun NativeFindPeople(uid: String, onOpenProfile: (String) -> Unit) {
+private fun NativeFindPeople(uid: String, onOpenProfile: (String) -> Unit, modifier: Modifier = Modifier) {
     val db = remember { FirebaseFirestore.getInstance() }
     var search by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<NativePerson>>(emptyList()) }
@@ -1460,7 +1460,7 @@ private fun NativeFindPeople(uid: String, onOpenProfile: (String) -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().background(DeepNavy).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().background(DeepNavy).then(modifier).padding(top = 22.dp, start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Find people", color = NativePrimaryText, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(),
             singleLine = true, label = { Text("Search username") }, placeholder = { Text("Type at least 2 letters") })
@@ -1637,7 +1637,7 @@ private fun nativeChatId(a: String, b: String): String = listOf(a, b).sorted().j
 
 @Composable
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-private fun NativeMessages(uid: String) {
+private fun NativeMessages(uid: String, modifier: Modifier = Modifier) {
     val db = remember { FirebaseFirestore.getInstance() }
     var people by remember { mutableStateOf<List<NativeConversationPerson>>(emptyList()) }
     var selected by remember { mutableStateOf<NativeConversationPerson?>(null) }
@@ -1702,7 +1702,7 @@ private fun NativeMessages(uid: String) {
 
     val person = selected
     if (person == null) {
-        Column(Modifier.fillMaxSize().background(DeepNavy).padding(16.dp)) {
+        Column(Modifier.fillMaxSize().background(DeepNavy).then(modifier).padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Messages", color = NativePrimaryText, fontSize = 25.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 TextButton(onClick = { showArchived = !showArchived }) {
@@ -1790,13 +1790,13 @@ private fun NativeMessages(uid: String) {
             )
         }
     } else {
-        NativeChat(uid = uid, friend = person, onBack = { selected = null })
+        NativeChat(uid = uid, friend = person, onBack = { selected = null }, modifier = modifier)
     }
 }
 
 @Composable
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: () -> Unit) {
+private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val db = remember { FirebaseFirestore.getInstance() }
     val context = LocalContext.current
     val chatId = remember(uid, friend.uid) { nativeChatId(uid, friend.uid) }
@@ -2007,7 +2007,7 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
         }
     }
 
-    Column(Modifier.fillMaxSize().background(DeepNavy)) {
+    Column(Modifier.fillMaxSize().background(DeepNavy).then(modifier).imePadding()) {
         Row(
             Modifier.fillMaxWidth().background(Color(0xFF0B1D36)).padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
