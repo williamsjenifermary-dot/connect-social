@@ -1285,7 +1285,7 @@ private fun NativeProfile(email: String, uid: String) {
             }
         }
     }
-
+}
 
 private data class NativeProfilePost(val id: String, val text: String, val imageData: String)
 
