@@ -1584,7 +1584,7 @@ private fun NativeFriends(uid: String) {
 }
 
 
-private data class NativeConversationPerson(val uid: String, val name: String, val username: String)
+private data class NativeConversationPerson(val uid: String, val name: String, val username: String, val photoURL: String = "")
 private data class NativeChatMessage(
     val id: String,
     val uid: String,
@@ -1598,10 +1598,13 @@ private data class NativeChatMessage(
 private fun nativeChatId(a: String, b: String): String = listOf(a, b).sorted().joinToString("_")
 
 @Composable
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 private fun NativeMessages(uid: String) {
     val db = remember { FirebaseFirestore.getInstance() }
     var people by remember { mutableStateOf<List<NativeConversationPerson>>(emptyList()) }
     var selected by remember { mutableStateOf<NativeConversationPerson?>(null) }
+    var menuPerson by remember { mutableStateOf<NativeConversationPerson?>(null) }
+    var settings by remember { mutableStateOf<Map<String, Map<String, Boolean>>>(emptyMap()) }
     var status by remember { mutableStateOf("Loading conversations…") }
 
     DisposableEffect(uid) {
@@ -1620,16 +1623,27 @@ private fun NativeMessages(uid: String) {
                         ids.forEach { friendId ->
                             db.collection("users").document(friendId).get()
                                 .addOnSuccessListener { user ->
-                                    if (user.exists()) loaded.add(
-                                        NativeConversationPerson(
+                                    if (user.exists()) {
+                                        loaded.add(NativeConversationPerson(
                                             friendId,
                                             user.getString("displayName") ?: "Connect Social member",
-                                            user.getString("username") ?: ""
-                                        )
-                                    )
+                                            user.getString("username") ?: "",
+                                            user.getString("photoURL") ?: ""
+                                        ))
+                                        val chatKey = nativeChatId(uid, friendId)
+                                        db.collection("users").document(uid).collection("chatSettings").document(chatKey).get()
+                                            .addOnSuccessListener { setting ->
+                                                settings = settings + (friendId to mapOf(
+                                                    "pinned" to (setting.getBoolean("pinned") ?: false),
+                                                    "archived" to (setting.getBoolean("archived") ?: false),
+                                                    "deleted" to (setting.getBoolean("deleted") ?: false),
+                                                    "blocked" to (setting.getBoolean("blocked") ?: false)
+                                                ))
+                                            }
+                                    }
                                     remaining--
                                     if (remaining == 0) {
-                                        people = loaded.sortedBy { it.name.lowercase() }
+                                        people = loaded.sortedWith(compareByDescending<NativeConversationPerson> { settings[it.uid]?.get("pinned") == true }.thenBy { it.name.lowercase() })
                                         status = if (people.isEmpty()) "No conversations yet." else ""
                                     }
                                 }
@@ -1654,27 +1668,35 @@ private fun NativeMessages(uid: String) {
             Spacer(Modifier.height(12.dp))
             if (status.isNotBlank()) Text(status, color = MutedText, fontSize = 13.sp)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                items(people, key = { it.uid }) { friend ->
+                items(people.filter { settings[it.uid]?.get("archived") != true && settings[it.uid]?.get("deleted") != true && settings[it.uid]?.get("blocked") != true }
+                    .sortedWith(compareByDescending<NativeConversationPerson> { settings[it.uid]?.get("pinned") == true }.thenBy { it.name.lowercase() }), key = { it.uid }) { friend ->
                     Card(
-                        modifier = Modifier.fillMaxWidth().clickable { selected = friend },
+                        modifier = Modifier.fillMaxWidth().combinedClickable(
+                            onClick = { selected = friend },
+                            onLongClick = { menuPerson = friend }
+                        ),
                         colors = CardDefaults.cardColors(containerColor = Panel),
                         shape = RoundedCornerShape(15.dp)
                     ) {
                         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(46.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
+                            if (friend.photoURL.isNotBlank()) coil.compose.AsyncImage(
+                                model = friend.photoURL, contentDescription = null,
+                                modifier = Modifier.size(46.dp).background(ConnectBlue, CircleShape), contentScale = ContentScale.Crop
+                            ) else Box(Modifier.size(46.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
                                 Text(friend.name.take(1).uppercase(), color = NativePrimaryText, fontWeight = FontWeight.Bold)
                             }
                             Spacer(Modifier.width(12.dp))
                             Column {
                                 Text(friend.name, color = NativePrimaryText, fontWeight = FontWeight.Bold)
                                 Text("@${friend.username}", color = MutedText, fontSize = 12.sp)
+                                if (settings[friend.uid]?.get("pinned") == true) Text("📌 Pinned", color = MutedText, fontSize = 10.sp)
                             }
                         }
                     }
                 }
             }
         }
-    } else {
+        $menu    } else {
         NativeChat(uid = uid, friend = person, onBack = { selected = null })
     }
 }
