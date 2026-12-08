@@ -64,6 +64,7 @@ import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.ListenerRegistration
 
 private var nativeLightMode by mutableStateOf(false)
+private const val CONNECT_ADMIN_UID = "8Ec4cV787gMZLjlJTCL4CUXh9J03"
 private val ConnectBlue = Color(0xFF2563EB)
 private val DeepNavy: Color get() = if (nativeLightMode) Color(0xFFF3F6FC) else Color(0xFF101827)
 private val Panel: Color get() = if (nativeLightMode) Color.White else Color(0xFF182235)
@@ -593,8 +594,11 @@ private fun NativeHome(email: String, uid: String, lightTheme: Boolean, onThemeC
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
-                    Text("Connect•", color = Color(0xFF2563EB), fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("SOCIAL", color = Color(0xFF60A5FA), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Connect", color = NativePrimaryText, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.7).sp)
+                        Text("•", color = ConnectBlue, fontSize = 29.sp, fontWeight = FontWeight.Black)
+                    }
+                    Text("YOUR PEOPLE. YOUR SPACE.", color = MutedText, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
                 }
                 TextButton(onClick = { selectedTab = "Notifications" }) {
                     Text("🔔", color = Color(0xFFBFDBFE), fontSize = 18.sp)
@@ -602,18 +606,18 @@ private fun NativeHome(email: String, uid: String, lightTheme: Boolean, onThemeC
             }
         },
         bottomBar = {
-            NavigationBar(containerColor = Color(0xFF111827), contentColor = Color(0xFFEDF2FA)) {
-                val tabs = listOf("Home" to "⌂", "Find" to "⌕", "Friends" to "♧", "Messages" to "✉", "More" to "•••")
+            NavigationBar(containerColor = Panel, contentColor = NativePrimaryText, tonalElevation = 10.dp) {
+                val tabs = listOf("Home" to "⌂", "Find" to "⌕", "Friends" to "♧", "Messages" to "✉", "More" to "⋯")
                 tabs.forEach { (name, symbol) ->
                     NavigationBarItem(
                         selected = selectedTab == name,
                         onClick = { selectedTab = name },
-                        icon = { Text(symbol, fontSize = 22.sp, fontWeight = FontWeight.Bold) },
-                        label = { Text(name, fontSize = 10.sp) },
+                        icon = { Text(symbol, fontSize = 23.sp, fontWeight = FontWeight.SemiBold) },
+                        label = { Text(name, fontSize = 10.sp, fontWeight = if (selectedTab == name) FontWeight.Bold else FontWeight.Medium) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = Color.White,
                             selectedTextColor = Color(0xFFBFDBFE),
-                            indicatorColor = ConnectBlue,
+                            indicatorColor = ConnectBlue.copy(alpha = 0.18f),
                             unselectedIconColor = MutedText,
                             unselectedTextColor = MutedText
                         )
@@ -793,8 +797,8 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                             likes = doc.getLong("likeCount") ?: 0L,
                             imageData = doc.getString("imageData") ?: "",
                             photoURL = doc.getString("photoURL") ?: "",
-                            verified = doc.getBoolean("verified") == true ||
-                                (doc.getString("uid") == "8Ec4cV787gMZLjlJTCL4CUXh9J03")
+                            verified = doc.getBoolean("verified") == true || doc.getBoolean("isVerified") == true ||
+                                (doc.getString("uid") == CONNECT_ADMIN_UID)
                         )
                     }
                     status = if (posts.isEmpty()) "No posts yet. Be the first to share something." else ""
@@ -1152,7 +1156,7 @@ private fun NativeProfile(email: String, uid: String) {
                 country = snap.getString("country") ?: ""
                 profilePhoto = snap.getString("photoURL") ?: ""
                 coverPhoto = snap.getString("coverPhotoURL") ?: ""
-                verified = snap.getBoolean("verified") == true || uid == "8Ec4cV787gMZLjlJTCL4CUXh9J03"
+                verified = snap.getBoolean("verified") == true || snap.getBoolean("isVerified") == true || uid == CONNECT_ADMIN_UID
                 showOnlineStatus = snap.getBoolean("showOnlineStatus") ?: true
                 showCountryPublicly = snap.getBoolean("showCountryPublicly") ?: true
                 status = ""
@@ -1460,7 +1464,7 @@ private fun NativeFindPeople(uid: String, onOpenProfile: (String) -> Unit, modif
         if (status.isNotBlank()) Text(status, color = MutedText, fontSize = 13.sp)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
             items(results, key = { it.uid }) { person ->
-                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
                     Row(Modifier.fillMaxWidth().clickable { onOpenProfile(person.uid) }.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(42.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
                             Text(person.name.take(1).uppercase(), color = NativePrimaryText, fontWeight = FontWeight.Bold)
