@@ -29,6 +29,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -708,6 +710,10 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier
     var reactionPost by remember { mutableStateOf<NativePost?>(null) }
     var reactionEntries by remember { mutableStateOf<List<NativeReaction>>(emptyList()) }
     var selectedReaction by remember { mutableStateOf("👍") }
+    var pullDistance by remember { mutableFloatStateOf(0f) }
+    var refreshing by remember { mutableStateOf(false) }
+    var refreshToken by remember { mutableIntStateOf(0) }
+    val feedListState = androidx.compose.foundation.lazy.rememberLazyListState()
     var pendingPostPhoto by remember { mutableStateOf("") }
     val context = LocalContext.current
     val postPhotoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -730,6 +736,26 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier
                 pendingPostPhoto = Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
                 status = "Photo ready to publish."
             } catch (e: Exception) { status = e.localizedMessage ?: "Couldn't prepare that photo." }
+        }
+    }
+
+    LaunchedEffect(refreshToken) {
+        if (refreshToken > 0) {
+            refreshing = true
+            db.collection("posts").orderBy("createdAt", Query.Direction.DESCENDING).limit(50).get()
+                .addOnSuccessListener { snap ->
+                    posts = snap.documents.map { doc ->
+                        NativePost(doc.id, doc.getString("uid") ?: "",
+                            doc.getString("displayName") ?: "Connect Social member",
+                            doc.getString("text") ?: "", doc.getLong("likeCount") ?: 0L,
+                            doc.getString("imageData") ?: "", doc.getString("photoURL") ?: "")
+                    }
+                    status = ""
+                    refreshing = false
+                }.addOnFailureListener {
+                    status = it.localizedMessage ?: "Couldn't refresh the feed."
+                    refreshing = false
+                }
         }
     }
 
@@ -791,10 +817,30 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, modifier
     }
 
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        state = feedListState,
+        modifier = modifier.fillMaxSize().pointerInput(Unit) {
+            detectVerticalDragGestures(
+                onVerticalDrag = { change, dragAmount ->
+                    if (feedListState.firstVisibleItemIndex == 0 && dragAmount > 0) {
+                        pullDistance = (pullDistance + dragAmount).coerceAtMost(180f)
+                        change.consume()
+                    } else if (dragAmount < 0) pullDistance = 0f
+                },
+                onDragEnd = {
+                    if (pullDistance > 72f && !refreshing) refreshToken++
+                    pullDistance = 0f
+                }
+            )
+        },
         contentPadding = PaddingValues(bottom = 22.dp, top = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (refreshing || pullDistance > 0f) {
+            item {
+                Text(if (refreshing) "Refreshing…" else "↓ Pull to refresh",
+                    color = MutedText, modifier = Modifier.fillMaxWidth().padding(10.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+        }
         item { NativeStories(uid = uid, displayName = displayName) }
         item {
             Card(
