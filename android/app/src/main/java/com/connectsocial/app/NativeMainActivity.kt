@@ -1643,6 +1643,7 @@ private fun NativeMessages(uid: String) {
     var selected by remember { mutableStateOf<NativeConversationPerson?>(null) }
     var menuPerson by remember { mutableStateOf<NativeConversationPerson?>(null) }
     var settings by remember { mutableStateOf<Map<String, Map<String, Boolean>>>(emptyMap()) }
+    var showArchived by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Loading conversations…") }
 
     DisposableEffect(uid) {
@@ -1702,11 +1703,16 @@ private fun NativeMessages(uid: String) {
     val person = selected
     if (person == null) {
         Column(Modifier.fillMaxSize().background(DeepNavy).padding(16.dp)) {
-            Text("Messages", color = NativePrimaryText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Messages", color = NativePrimaryText, fontSize = 25.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                TextButton(onClick = { showArchived = !showArchived }) {
+                    Text(if (showArchived) "Inbox" else "Archived", color = Color(0xFF93C5FD))
+                }
+            }
             Spacer(Modifier.height(12.dp))
             if (status.isNotBlank()) Text(status, color = MutedText, fontSize = 13.sp)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                items(people.filter { settings[it.uid]?.get("archived") != true && settings[it.uid]?.get("deleted") != true && settings[it.uid]?.get("blocked") != true }
+                items(people.filter { (settings[it.uid]?.get("archived") == true) == showArchived && settings[it.uid]?.get("deleted") != true && settings[it.uid]?.get("blocked") != true }
                     .sortedWith(compareByDescending<NativeConversationPerson> { settings[it.uid]?.get("pinned") == true }.thenBy { it.name.lowercase() }), key = { it.uid }) { friend ->
                     Card(
                         modifier = Modifier.fillMaxWidth().combinedClickable(
@@ -1752,11 +1758,12 @@ private fun NativeMessages(uid: String) {
                         }) { Text(if (settings[friend.uid]?.get("pinned") == true) "Unpin" else "Pin") }
                         TextButton(onClick = {
                             val key = nativeChatId(uid, friend.uid)
+                            val archived = settings[friend.uid]?.get("archived") == true
                             db.collection("users").document(uid).collection("chatSettings").document(key)
-                                .set(mapOf("archived" to true), com.google.firebase.firestore.SetOptions.merge())
-                            settings = settings + (friend.uid to (settings[friend.uid].orEmpty() + ("archived" to true)))
+                                .set(mapOf("archived" to !archived), com.google.firebase.firestore.SetOptions.merge())
+                            settings = settings + (friend.uid to (settings[friend.uid].orEmpty() + ("archived" to !archived)))
                             menuPerson = null
-                        }) { Text("Archive") }
+                        }) { Text(if (settings[friend.uid]?.get("archived") == true) "Unarchive" else "Archive") }
                         TextButton(onClick = {
                             val key = nativeChatId(uid, friend.uid)
                             db.collection("users").document(uid).collection("chatSettings").document(key)
