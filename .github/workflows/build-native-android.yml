@@ -6,6 +6,7 @@ on:
       - native-android-foundation
     paths:
       - 'android/**'
+      - '.github/workflows/build-native-android.yml'
   workflow_dispatch:
 
 permissions:
@@ -36,13 +37,37 @@ jobs:
           gradle-version: "8.9"
 
       - name: Build native debug APK
-        run: gradle --no-daemon -p android assembleDebug
+        run: gradle --no-daemon -p android clean assembleDebug
 
-      - name: Upload native preview APK
+      - name: Verify APK signature, alignment and package metadata
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          ZIPALIGN="$ANDROID_HOME/build-tools/35.0.0/zipalign"
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          test -s "$APK"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          "$ZIPALIGN" -c -P 16 -v 4 "$APK"
+          "$AAPT" dump badging "$APK" | tee apk-metadata.txt
+          grep -q "package: name='com.connectsocial.app.nativepreview'" apk-metadata.txt
+          grep -q "sdkVersion:'23'" apk-metadata.txt
+
+      - name: Install APK on Android 15 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_2
+          script: |
+            adb install android/app/build/outputs/apk/debug/app-debug.apk
+            adb shell pm path com.connectsocial.app.nativepreview
+
+      - name: Upload verified native preview APK
         uses: actions/upload-artifact@v4
         with:
-          name: Connect-Social-Native-Preview
-          path: android/app/build/outputs/apk/debug/*.apk
+          name: Connect-Social-Native-Preview-Verified
+          path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -52,4 +77,4 @@ jobs:
           tag_name: native-preview-${{ github.run_number }}
           name: Connect Social Native Preview ${{ github.run_number }}
           prerelease: true
-          files: android/app/build/outputs/apk/debug/*.apk
+          files: android/app/build/outputs/apk/debug/app-debug.apk
