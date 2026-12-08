@@ -31,6 +31,11 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -785,30 +790,10 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                             text = doc.getString("text") ?: "",
                             likes = doc.getLong("likeCount") ?: 0L,
                             imageData = doc.getString("imageData") ?: "",
-                            photoURL = doc.getString("photoURL") ?: ""
+                            photoURL = doc.getString("photoURL") ?: "",
+                            verified = doc.getBoolean("verified") == true ||
+                                (doc.getString("uid") == "8Ec4cV787gMZLjlJTCL4CUXh9J03")
                         )
-                    }
-                    posts.forEach { post ->
-                        db.collection("posts").document(post.id).collection("reactions").get()
-                            .addOnSuccessListener { reactions ->
-                                posts = posts.map { item ->
-                                    if (item.id == post.id) item.copy(likes = reactions.size().toLong()) else item
-                                }
-                            }
-                    }
-                    posts.map { it.uid }.filter { it.isNotBlank() }.distinct().forEach { authorUid ->
-                        db.collection("users").document(authorUid).get().addOnSuccessListener { profileSnap ->
-                            if (profileSnap.exists()) {
-                                val photo = profileSnap.getString("photoURL") ?: ""
-                                val verified = profileSnap.getBoolean("verified") == true ||
-                                    authorUid == "8Ec4cV787gMZLjlJTCL4CUXh9J03"
-                                posts = posts.map { post ->
-                                    if (post.uid == authorUid) post.copy(
-                                        photoURL = photo.ifBlank { post.photoURL }, verified = verified
-                                    ) else post
-                                }
-                            }
-                        }
                     }
                     status = if (posts.isEmpty()) "No posts yet. Be the first to share something." else ""
                 }
@@ -819,22 +804,28 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
         }
     }
 
+    val refreshConnection = remember(feedListState, refreshing) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y > 0f && feedListState.firstVisibleItemIndex == 0 &&
+                    (feedListState.firstVisibleItemScrollOffset == 0 || pullDistance > 0f)) {
+                    pullDistance = (pullDistance + available.y).coerceAtMost(180f)
+                    return Offset(0f, available.y)
+                }
+                if (available.y < 0f) pullDistance = 0f
+                return Offset.Zero
+            }
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                if (pullDistance > 64f && !refreshing) refreshToken++
+                pullDistance = 0f
+                return Velocity.Zero
+            }
+        }
+    }
+
     LazyColumn(
         state = feedListState,
-        modifier = modifier.fillMaxSize().pointerInput(Unit) {
-            detectVerticalDragGestures(
-                onVerticalDrag = { change, dragAmount ->
-                    if (feedListState.firstVisibleItemIndex == 0 && dragAmount > 0) {
-                        pullDistance = (pullDistance + dragAmount).coerceAtMost(180f)
-                        change.consume()
-                    } else if (dragAmount < 0) pullDistance = 0f
-                },
-                onDragEnd = {
-                    if (pullDistance > 72f && !refreshing) refreshToken++
-                    pullDistance = 0f
-                }
-            )
-        },
+        modifier = modifier.fillMaxSize().nestedScroll(refreshConnection),
         contentPadding = PaddingValues(bottom = 22.dp, top = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
