@@ -38,7 +38,7 @@ android {
 
     signingConfigs {
         if (hasReleaseSigning) {
-            release {
+            permanent {
                 storeFile file(releaseStoreFile)
                 storePassword releaseStorePassword
                 keyAlias releaseKeyAlias
@@ -48,9 +48,14 @@ android {
     }
 
     buildTypes {
+        debug {
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.permanent
+            }
+        }
         release {
             if (hasReleaseSigning) {
-                signingConfig signingConfigs.release
+                signingConfig signingConfigs.permanent
             }
             minifyEnabled false
         }
