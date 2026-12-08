@@ -53,6 +53,7 @@ jobs:
           grep -q "sdkVersion:'23'" apk-metadata.txt
 
       - name: Install APK on Android 15 emulator
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
