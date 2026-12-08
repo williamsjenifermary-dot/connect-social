@@ -1592,7 +1592,8 @@ private data class NativeChatMessage(
     val photoData: String,
     val readBy: String,
     val voiceId: String,
-    val voiceDuration: Int
+    val voiceDuration: Int,
+    val hiddenFor: List<String> = emptyList()
 )
 
 private fun nativeChatId(a: String, b: String): String = listOf(a, b).sorted().joinToString("_")
@@ -1702,6 +1703,7 @@ private fun NativeMessages(uid: String) {
 }
 
 @Composable
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: () -> Unit) {
     val db = remember { FirebaseFirestore.getInstance() }
     val context = LocalContext.current
@@ -1720,6 +1722,9 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
     var voiceRecorder by remember { mutableStateOf<MediaRecorder?>(null) }
     var previewPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
     var previewPlaying by remember { mutableStateOf(false) }
+    var selectedMessage by remember { mutableStateOf<NativeChatMessage?>(null) }
+    var selectionMode by remember { mutableStateOf(false) }
+    var selectedMessageIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
 
     val startVoiceRecording: () -> Unit = {
@@ -1856,15 +1861,17 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
                 if (error != null) {
                     status = error.localizedMessage ?: "Couldn't load messages."
                 } else if (snap != null) {
-                    messages = snap.documents.map { doc ->
-                        NativeChatMessage(
+                    messages = snap.documents.mapNotNull { doc ->
+                        val hiddenFor = doc.get("hiddenFor") as? List<String> ?: emptyList()
+                        if (uid in hiddenFor) null else NativeChatMessage(
                             doc.id,
                             doc.getString("uid") ?: "",
                             doc.getString("text") ?: "",
                             doc.getString("photoData") ?: "",
                             doc.getString("readBy") ?: "",
                             doc.getString("voiceNoteId") ?: "",
-                            (doc.getLong("voiceDurationSeconds") ?: 0L).toInt()
+                            (doc.getLong("voiceDurationSeconds") ?: 0L).toInt(),
+                            hiddenFor
                         )
                     }
                     snap.documents.filter { doc ->
@@ -1915,9 +1922,12 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
         ) {
             TextButton(onClick = onBack) { Text("‹ Back", color = Color(0xFF93C5FD)) }
             Spacer(Modifier.width(8.dp))
-            Column {
-                Text(friend.name, color = NativePrimaryText, fontWeight = FontWeight.Bold)
-                Text("@${friend.username}", color = MutedText, fontSize = 11.sp)
+            Column(Modifier.weight(1f)) {
+                Text(if (selectionMode) "${selectedMessageIds.size} selected" else friend.name, color = NativePrimaryText, fontWeight = FontWeight.Bold)
+                Text(if (selectionMode) "Choose messages to manage" else "@${friend.username}", color = MutedText, fontSize = 11.sp)
+            }
+            if (selectionMode) {
+                TextButton(onClick = { selectionMode = false; selectedMessageIds = emptySet() }) { Text("Cancel") }
             }
         }
         LazyColumn(
@@ -1930,7 +1940,14 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
                 val mine = msg.uid == uid
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = if (mine) Color(0xFF174EA6) else Panel),
+                        modifier = Modifier.combinedClickable(
+                            onClick = {
+                                if (selectionMode) selectedMessageIds =
+                                    if (selectedMessageIds.contains(msg.id)) selectedMessageIds - msg.id else selectedMessageIds + msg.id
+                            },
+                            onLongClick = { selectedMessage = msg }
+                        ),
+                        colors = CardDefaults.cardColors(containerColor = if (selectedMessageIds.contains(msg.id)) Color(0xFF285A9E) else if (mine) Color(0xFF174EA6) else Panel),
                         shape = RoundedCornerShape(16.dp)
                     ) {
                         Column(Modifier.widthIn(max = 280.dp).padding(11.dp)) {
@@ -1957,6 +1974,31 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
                         }
                     }
                 }
+            }
+        }
+        if (selectionMode) {
+            Row(Modifier.fillMaxWidth().background(Panel).padding(8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                TextButton(onClick = {
+                    val batch = db.batch()
+                    selectedMessageIds.forEach { id ->
+                        batch.update(db.collection("chats").document(chatId).collection("messages").document(id),
+                            "hiddenFor", FieldValue.arrayUnion(uid))
+                    }
+                    batch.commit().addOnSuccessListener {
+                        messages = messages.filterNot { selectedMessageIds.contains(it.id) }
+                        selectedMessageIds = emptySet(); selectionMode = false
+                    }.addOnFailureListener { status = it.localizedMessage ?: "Couldn't delete selected messages." }
+                }) { Text("Delete for me") }
+                TextButton(onClick = {
+                    val batch = db.batch()
+                    selectedMessageIds.filter { id -> messages.firstOrNull { it.id == id }?.uid == uid }.forEach { id ->
+                        batch.delete(db.collection("chats").document(chatId).collection("messages").document(id))
+                    }
+                    batch.commit().addOnSuccessListener {
+                        messages = messages.filterNot { selectedMessageIds.contains(it.id) && it.uid == uid }
+                        selectedMessageIds = emptySet(); selectionMode = false
+                    }.addOnFailureListener { status = it.localizedMessage ?: "Couldn't delete selected messages." }
+                }) { Text("Delete for everyone") }
             }
         }
         if (status.isNotBlank()) Text(status, color = MutedText, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 12.dp))
@@ -2055,6 +2097,36 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
     }
+    selectedMessage?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { selectedMessage = null },
+            title = { Text("Message options") },
+            text = { Text(if (msg.uid == uid) "Choose an action for this message." else "Choose an action for this message.") },
+            confirmButton = {
+                Column {
+                    TextButton(onClick = {
+                        selectedMessageIds = setOf(msg.id)
+                        selectionMode = true
+                        selectedMessage = null
+                    }) { Text("Select") }
+                    TextButton(onClick = {
+                        db.collection("chats").document(chatId).collection("messages").document(msg.id)
+                            .update("hiddenFor", FieldValue.arrayUnion(uid))
+                            .addOnSuccessListener { messages = messages.filterNot { it.id == msg.id }; selectedMessage = null }
+                            .addOnFailureListener { status = it.localizedMessage ?: "Couldn't delete message for you." }
+                    }) { Text("Delete for me") }
+                    if (msg.uid == uid) TextButton(onClick = {
+                        db.collection("chats").document(chatId).collection("messages").document(msg.id).delete()
+                            .addOnSuccessListener { messages = messages.filterNot { it.id == msg.id }; selectedMessage = null }
+                            .addOnFailureListener { status = it.localizedMessage ?: "Couldn't delete for everyone." }
+                    }) { Text("Delete for everyone") }
+                    TextButton(onClick = { selectedMessage = null }) { Text("Cancel") }
+                }
+            }
+        )
+    }
+
+ 
 }
 
 
