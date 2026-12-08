@@ -1697,7 +1697,55 @@ private fun NativeMessages(uid: String) {
                 }
             }
         }
-        $menu    } else {
+        menuPerson?.let { friend ->
+            AlertDialog(
+                onDismissRequest = { menuPerson = null },
+                title = { Text(friend.name) },
+                text = { Text("Choose what to do with this conversation.") },
+                confirmButton = {
+                    Column {
+                        TextButton(onClick = { selected = friend; menuPerson = null }) { Text("Open chat") }
+                        TextButton(onClick = {
+                            val key = nativeChatId(uid, friend.uid)
+                            val pin = settings[friend.uid]?.get("pinned") != true
+                            db.collection("users").document(uid).collection("chatSettings").document(key)
+                                .set(mapOf("pinned" to pin), com.google.firebase.firestore.SetOptions.merge())
+                            settings = settings + (friend.uid to (settings[friend.uid].orEmpty() + ("pinned" to pin)))
+                            menuPerson = null
+                        }) { Text(if (settings[friend.uid]?.get("pinned") == true) "Unpin" else "Pin") }
+                        TextButton(onClick = {
+                            val key = nativeChatId(uid, friend.uid)
+                            db.collection("users").document(uid).collection("chatSettings").document(key)
+                                .set(mapOf("archived" to true), com.google.firebase.firestore.SetOptions.merge())
+                            settings = settings + (friend.uid to (settings[friend.uid].orEmpty() + ("archived" to true)))
+                            menuPerson = null
+                        }) { Text("Archive") }
+                        TextButton(onClick = {
+                            val key = nativeChatId(uid, friend.uid)
+                            db.collection("users").document(uid).collection("chatSettings").document(key)
+                                .set(mapOf("deleted" to true), com.google.firebase.firestore.SetOptions.merge())
+                            settings = settings + (friend.uid to (settings[friend.uid].orEmpty() + ("deleted" to true)))
+                            menuPerson = null
+                        }) { Text("Delete conversation") }
+                        TextButton(onClick = {
+                            db.collection("users").document(uid).collection("chatSettings").document(nativeChatId(uid, friend.uid))
+                                .set(mapOf("blocked" to true), com.google.firebase.firestore.SetOptions.merge())
+                            settings = settings + (friend.uid to (settings[friend.uid].orEmpty() + ("blocked" to true)))
+                            db.collection("users").document(uid).collection("blocked").document(friend.uid)
+                                .set(mapOf("uid" to friend.uid, "createdAt" to FieldValue.serverTimestamp()))
+                            menuPerson = null
+                        }) { Text("Block") }
+                        TextButton(onClick = {
+                            db.collection("reports").add(mapOf("reporterUid" to uid, "reportedUid" to friend.uid,
+                                "type" to "user", "createdAt" to FieldValue.serverTimestamp(), "status" to "open"))
+                            menuPerson = null
+                        }) { Text("Report") }
+                        TextButton(onClick = { menuPerson = null }) { Text("Cancel") }
+                    }
+                }
+            )
+        }
+    } else {
         NativeChat(uid = uid, friend = person, onBack = { selected = null })
     }
 }
