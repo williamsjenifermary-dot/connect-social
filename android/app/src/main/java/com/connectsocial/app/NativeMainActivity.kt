@@ -1013,7 +1013,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
 
     commentPost?.let { post ->
         Dialog(onDismissRequest = { commentPost = null },
-            properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
             Column(Modifier.fillMaxSize().background(DeepNavy).windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
                 Row(Modifier.fillMaxWidth().background(Panel).padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically) {
@@ -2156,7 +2156,9 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
         }
         if (status.isNotBlank()) Text(status, color = MutedText, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 12.dp))
         Row(
-            Modifier.fillMaxWidth().background(Color(0xFF0B1D36)).padding(10.dp),
+            Modifier.fillMaxWidth().background(Color(0xFF0B1D36))
+                .navigationBarsPadding()
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             TextButton(onClick = { photoPicker.launch(arrayOf("image/*")) }, enabled = !sending && !uploadingVoice && !recording) {
