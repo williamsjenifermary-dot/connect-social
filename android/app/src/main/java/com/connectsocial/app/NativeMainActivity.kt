@@ -606,34 +606,38 @@ private fun NativeHome(email: String, uid: String, lightTheme: Boolean, onThemeC
             }
         },
         bottomBar = {
-            Surface(color = Panel, shadowElevation = 14.dp) {
-                val tabs = listOf("Home" to "⌂", "Find" to "⌕", "Friends" to "♧", "Messages" to "✉", "More" to "•••")
-                Row(
-                    Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 7.dp, vertical = 7.dp),
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            Surface(color = Panel, shadowElevation = 16.dp) {
+                Column(
+                    Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars)
                 ) {
-                    tabs.forEach { (name, symbol) ->
-                        val active = selectedTab == name
-                        Column(
-                            Modifier.weight(1f)
-                                .background(if (active) ConnectBlue.copy(alpha = 0.16f) else Color.Transparent, RoundedCornerShape(16.dp))
-                                .clickable { selectedTab = name }
-                                .padding(vertical = 7.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Box(
-                                Modifier.size(if (active) 34.dp else 30.dp)
-                                    .background(if (active) ConnectBlue else Color.Transparent, CircleShape),
-                                contentAlignment = Alignment.Center
+                    val tabs = listOf("Home" to "⌂", "Find" to "⌕", "Friends" to "♧", "Messages" to "✉", "More" to "•••")
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        tabs.forEach { (name, symbol) ->
+                            val active = selectedTab == name
+                            Column(
+                                Modifier.weight(1f)
+                                    .background(if (active) ConnectBlue.copy(alpha = 0.16f) else Color.Transparent, RoundedCornerShape(15.dp))
+                                    .clickable { selectedTab = name }
+                                    .padding(vertical = 6.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
-                                Text(symbol, color = if (active) Color.White else MutedText,
-                                    fontSize = if (active) 20.sp else 19.sp, fontWeight = FontWeight.Bold)
+                                Box(
+                                    Modifier.size(if (active) 32.dp else 29.dp)
+                                        .background(if (active) ConnectBlue else Color.Transparent, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(symbol, color = if (active) Color.White else MutedText,
+                                        fontSize = if (active) 20.sp else 18.sp, fontWeight = FontWeight.Bold)
+                                }
+                                Text(name, color = if (active) Color(0xFF93C5FD) else MutedText,
+                                    fontSize = 10.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1)
                             }
-                            Text(name, color = if (active) Color(0xFF93C5FD) else MutedText,
-                                fontSize = 10.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                maxLines = 1)
                         }
                     }
                 }
@@ -2155,46 +2159,67 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
             }
         }
         if (status.isNotBlank()) Text(status, color = MutedText, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 12.dp))
-        Row(
-            Modifier.fillMaxWidth().background(Color(0xFF0B1D36))
-                .navigationBarsPadding()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Surface(
+            modifier = Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars),
+            color = Color(0xFF0B1D36),
+            shadowElevation = 12.dp
         ) {
-            TextButton(onClick = { photoPicker.launch(arrayOf("image/*")) }, enabled = !sending && !uploadingVoice && !recording) {
-                Text("+", color = Color(0xFF93C5FD), fontSize = 23.sp)
-            }
-            OutlinedTextField(
-                value = draft, onValueChange = { draft = it },
-                modifier = Modifier.weight(1f),
-                placeholder = { Text("Message…") },
-                maxLines = 4,
-                enabled = !recording && voiceFile == null
-            )
-            Spacer(Modifier.width(4.dp))
-            TextButton(
-                onClick = {
-                    if (recording) stopVoiceRecording()
-                    else if (voiceFile != null) {
-                        try {
-                            if (previewPlaying) {
-                                previewPlayer?.pause()
-                                previewPlaying = false
-                            } else {
-                                previewPlayer?.release()
-                                previewPlayer = MediaPlayer.create(context, Uri.fromFile(voiceFile)).apply {
-                                    setOnCompletionListener { previewPlaying = false }
-                                    start()
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                IconButton(
+                    onClick = { photoPicker.launch(arrayOf("image/*")) },
+                    enabled = !sending && !uploadingVoice && !recording,
+                    modifier = Modifier.size(42.dp).background(Color(0xFF18365B), CircleShape)
+                ) {
+                    Text("+", color = Color(0xFF93C5FD), fontSize = 25.sp, fontWeight = FontWeight.Medium)
+                }
+                OutlinedTextField(
+                    value = draft, onValueChange = { draft = it },
+                    modifier = Modifier.weight(1f),
+                    placeholder = { Text("Message…", maxLines = 1) },
+                    singleLine = true,
+                    enabled = !recording && voiceFile == null,
+                    shape = RoundedCornerShape(26.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = ConnectBlue,
+                        unfocusedBorderColor = Color(0xFF355071),
+                        focusedContainerColor = Color(0xFF142944),
+                        unfocusedContainerColor = Color(0xFF142944),
+                        focusedTextColor = NativePrimaryText,
+                        unfocusedTextColor = NativePrimaryText,
+                        cursorColor = ConnectBlue
+                    )
+                )
+                IconButton(
+                    onClick = {
+                        if (recording) stopVoiceRecording()
+                        else if (voiceFile != null) {
+                            try {
+                                if (previewPlaying) {
+                                    previewPlayer?.pause()
+                                    previewPlaying = false
+                                } else {
+                                    previewPlayer?.release()
+                                    previewPlayer = MediaPlayer.create(context, Uri.fromFile(voiceFile)).apply {
+                                        setOnCompletionListener { previewPlaying = false }
+                                        start()
+                                    }
+                                    previewPlaying = true
                                 }
-                                previewPlaying = true
-                            }
-                        } catch (_: Exception) { status = "Couldn't play the preview." }
-                    } else microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
-                },
-                enabled = !sending && !uploadingVoice
-            ) { Text(if (recording) "■" else if (voiceFile != null) if (previewPlaying) "Ⅱ" else "▶" else "🎙", color = Color(0xFF93C5FD)) }
-            Button(
-                onClick = {
+                            } catch (_: Exception) { status = "Couldn't play the preview." }
+                        } else microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
+                    },
+                    enabled = !sending && !uploadingVoice,
+                    modifier = Modifier.size(42.dp).background(Color(0xFF18365B), CircleShape)
+                ) {
+                    Text(if (recording) "■" else if (voiceFile != null) if (previewPlaying) "Ⅱ" else "▶" else "🎙",
+                        color = Color(0xFF93C5FD), fontSize = 17.sp)
+                }
+                IconButton(
+                    onClick = {
                     if (voiceFile != null && !recording) sendVoiceNote()
                     else if (!sending && (draft.isNotBlank() || pendingPhoto.isNotBlank())) {
                         sending = true
@@ -2226,10 +2251,16 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
                         }
                     }
                 },
-                enabled = !sending && !uploadingVoice && (draft.isNotBlank() || pendingPhoto.isNotBlank() || voiceFile != null),
-                colors = ButtonDefaults.buttonColors(containerColor = ConnectBlue),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
-            ) { Text(if (uploadingVoice) "…" else if (voiceFile != null) "Send voice" else if (sending) "…" else "Send") }
+                    enabled = !sending && !uploadingVoice && (draft.isNotBlank() || pendingPhoto.isNotBlank() || voiceFile != null),
+                    modifier = Modifier.size(46.dp).background(
+                        if (!sending && !uploadingVoice && (draft.isNotBlank() || pendingPhoto.isNotBlank() || voiceFile != null)) ConnectBlue else Color(0xFF29415F),
+                        CircleShape
+                    ),
+                    colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White)
+                ) {
+                    Text(if (sending || uploadingVoice) "…" else "➤", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                }
+            }
         }
         if (voiceFile != null && !recording) {
             TextButton(onClick = {
