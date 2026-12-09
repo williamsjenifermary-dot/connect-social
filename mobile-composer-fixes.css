@@ -1,0 +1,202 @@
+/* Connect Social mobile layout fixes: keep comment composer above Android system navigation. */
+@media (max-width: 760px) {
+  #socialPostOverlay {
+    position: fixed !important;
+    inset: 0 0 max(28px, env(safe-area-inset-bottom, 0px)) 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    display: flex !important;
+    align-items: stretch !important;
+  }
+  #socialPostOverlay.hidden { display: none !important; }
+  #socialPostOverlay .social-overlay-panel {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+  }
+  #socialPostOverlay .social-overlay-header {
+    flex: 0 0 56px !important;
+    height: 56px !important;
+    min-height: 56px !important;
+  }
+  #socialPostOverlay .social-overlay-body {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+    padding-bottom: 18px !important;
+  }
+  #socialPostOverlay .social-overlay-composer {
+    position: relative !important;
+    z-index: 5 !important;
+    display: flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    width: 100% !important;
+    min-height: 70px !important;
+    margin: 0 !important;
+    padding: 10px 12px 12px !important;
+    gap: 9px !important;
+    border-top: 1px solid var(--line) !important;
+    background: var(--surface) !important;
+    box-shadow: 0 -5px 18px rgba(15, 23, 42, .06) !important;
+  }
+  #socialPostOverlay .social-overlay-composer input {
+    flex: 1 1 auto !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    height: 46px !important;
+    margin: 0 !important;
+    padding: 0 16px !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 24px !important;
+    background: var(--surface-2) !important;
+    color: var(--text) !important;
+    font-size: 14px !important;
+  }
+  #socialPostOverlay .social-overlay-composer button {
+    flex: 0 0 auto !important;
+    min-width: 58px !important;
+    height: 44px !important;
+    margin: 0 !important;
+    padding: 0 16px !important;
+    border: 0 !important;
+    border-radius: 22px !important;
+    background: #1877f2 !important;
+    color: #fff !important;
+    font-weight: 750 !important;
+    box-shadow: 0 3px 10px rgba(24, 119, 242, .22) !important;
+  }
+}
+
+/* Modern, balanced private-message composer. Preserve the existing form and voice-note handlers. */
+#chatConversationView #messageForm,
+.chat-box #messageForm {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  padding: 10px 12px max(10px, env(safe-area-inset-bottom, 0px)) !important;
+  border-top: 1px solid var(--chat-line, var(--line)) !important;
+  background: var(--chat-bg, var(--surface)) !important;
+}
+#chatConversationView #messageForm #messageInput,
+.chat-box #messageForm #messageInput {
+  flex: 1 1 0 !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  height: 46px !important;
+  min-height: 46px !important;
+  margin: 0 !important;
+  padding: 0 16px !important;
+  border: 1px solid var(--chat-line, var(--line)) !important;
+  border-radius: 24px !important;
+  background: var(--chat-panel, var(--surface-2)) !important;
+  color: var(--chat-text, var(--text)) !important;
+  font-size: 14px !important;
+  box-shadow: none !important;
+}
+#chatConversationView #messageForm .message-attach-btn,
+#chatConversationView #messageForm .message-mic-btn,
+#chatConversationView #messageForm .message-send-btn,
+.chat-box #messageForm .message-attach-btn,
+.chat-box #messageForm .message-mic-btn,
+.chat-box #messageForm .message-send-btn {
+  display: inline-flex !important;
+  flex: 0 0 42px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 42px !important;
+  min-width: 42px !important;
+  max-width: 42px !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  max-height: 42px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  line-height: 1 !important;
+}
+#chatConversationView #messageForm .message-attach-btn,
+.chat-box #messageForm .message-attach-btn {
+  background: var(--brand-soft, #eaf1ff) !important;
+  color: var(--brand, #1877f2) !important;
+  font-size: 25px !important;
+  font-weight: 500 !important;
+}
+#chatConversationView #messageForm .message-mic-btn,
+.chat-box #messageForm .message-mic-btn {
+  background: #eaf1ff !important;
+  color: #1769e8 !important;
+  box-shadow: none !important;
+}
+#chatConversationView #messageForm .message-mic-btn svg,
+.chat-box #messageForm .message-mic-btn svg { display: none !important; }
+#chatConversationView #messageForm .message-mic-btn::before,
+.chat-box #messageForm .message-mic-btn::before {
+  content: "▂▅▇▅▂";
+  display: block;
+  color: currentColor;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: -2px;
+  white-space: nowrap;
+}
+#chatConversationView #messageForm .message-send-btn,
+.chat-box #messageForm .message-send-btn {
+  background: #1877f2 !important;
+  color: #fff !important;
+  font-size: 20px !important;
+  box-shadow: 0 4px 11px rgba(24, 119, 242, .24) !important;
+}
+#chatConversationView #messageForm .message-attach-btn:active,
+#chatConversationView #messageForm .message-mic-btn:active,
+#chatConversationView #messageForm .message-send-btn:active,
+.chat-box #messageForm .message-attach-btn:active,
+.chat-box #messageForm .message-mic-btn:active,
+.chat-box #messageForm .message-send-btn:active { transform: scale(.94) !important; }
+#chatConversationView #messageForm.is-recording .message-mic-btn,
+.chat-box #messageForm.is-recording .message-mic-btn {
+  background: #dc2626 !important;
+  color: #fff !important;
+}
+#chatConversationView #messageForm.is-recording .message-mic-btn::before,
+.chat-box #messageForm.is-recording .message-mic-btn::before {
+  content: "●" !important;
+  font-size: 18px !important;
+  letter-spacing: 0 !important;
+}
+#chatConversationView #messageForm.has-voice-preview .message-send-btn,
+.chat-box #messageForm.has-voice-preview .message-send-btn {
+  margin-left: auto !important;
+}
+@media (max-width: 380px) {
+  #chatConversationView #messageForm,
+  .chat-box #messageForm { gap: 6px !important; padding-left: 8px !important; padding-right: 8px !important; }
+  #chatConversationView #messageForm .message-attach-btn,
+  #chatConversationView #messageForm .message-mic-btn,
+  #chatConversationView #messageForm .message-send-btn,
+  .chat-box #messageForm .message-attach-btn,
+  .chat-box #messageForm .message-mic-btn,
+  .chat-box #messageForm .message-send-btn {
+    flex-basis: 38px !important; width: 38px !important; min-width: 38px !important;
+    max-width: 38px !important; height: 38px !important; min-height: 38px !important; max-height: 38px !important;
+  }
+}
+body.dark #socialPostOverlay .social-overlay-composer input {
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+}
