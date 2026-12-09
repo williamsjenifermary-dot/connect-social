@@ -81,12 +81,12 @@ jobs:
           ZIPALIGN="$ANDROID_HOME/build-tools/35.0.0/zipalign"
           AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
           test -s "$APK"
-          EXPECTED="$(keytool -list -v -keystore "$ANDROID_KEYSTORE_FILE" -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" 2>&1 | awk -F': ' '/SHA256:/{print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          EXPECTED="$(keytool -exportcert -rfc -keystore "$ANDROID_KEYSTORE_FILE" -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" 2>/dev/null | openssl x509 -noout -fingerprint -sha256 | sed 's/.*=//' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
           APKSIGNER_OUTPUT="$("$APKSIGNER" verify --verbose --print-certs "$APK" 2>&1)"
           printf '%s\\n' "$APKSIGNER_OUTPUT"
-          ACTUAL="$(printf '%s\\n' "$APKSIGNER_OUTPUT" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/{print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
-          if [ -z "$EXPECTED" ]; then echo "ERROR: Could not read SHA-256 fingerprint from keystore."; exit 1; fi
-          if [ -z "$ACTUAL" ]; then echo "ERROR: Could not read SHA-256 fingerprint from APK."; exit 1; fi
+          ACTUAL="$(printf '%s\\n' "$APKSIGNER_OUTPUT" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          if [ -z "$EXPECTED" ]; then echo "ERROR: Could not export/read SHA-256 certificate fingerprint from keystore."; exit 1; fi
+          if [ -z "$ACTUAL" ]; then echo "ERROR: Could not read SHA-256 signer fingerprint from APK."; exit 1; fi
           echo "Keystore SHA-256: $EXPECTED"
           echo "APK SHA-256:      $ACTUAL"
           if [ "$EXPECTED" != "$ACTUAL" ]; then echo "ERROR: APK certificate does not match permanent keystore."; exit 1; fi
