@@ -6,6 +6,11 @@ on:
       - native-android-foundation
     paths:
       - 'android/**'
+      - 'index.html'
+      - 'style.css'
+      - 'chat-fullscreen.css'
+      - 'mobile-composer-fixes.css'
+      - 'app.js'
       - '.github/workflows/build-native-android.yml'
   workflow_dispatch:
 
