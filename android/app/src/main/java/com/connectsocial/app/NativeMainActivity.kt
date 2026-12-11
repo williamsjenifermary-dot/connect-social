@@ -1017,8 +1017,12 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
 
     commentPost?.let { post ->
         Dialog(onDismissRequest = { commentPost = null },
-            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)) {
-            Column(Modifier.fillMaxSize().background(DeepNavy).imePadding()) {
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+            Column(
+                Modifier.fillMaxSize()
+                    .background(DeepNavy)
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+            ) {
                 Row(Modifier.fillMaxWidth().background(Panel).padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { commentPost = null }) { Text("‹", fontSize = 28.sp, color = NativePrimaryText) }
