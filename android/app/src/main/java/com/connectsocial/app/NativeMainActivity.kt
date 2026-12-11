@@ -1055,7 +1055,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                     }
                 }
                 Surface(
-                    modifier = Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars),
+                    modifier = Modifier.fillMaxWidth(),
                     color = Panel,
                     shadowElevation = 8.dp
                 ) {
