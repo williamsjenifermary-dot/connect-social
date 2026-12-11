@@ -1017,8 +1017,8 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
 
     commentPost?.let { post ->
         Dialog(onDismissRequest = { commentPost = null },
-            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-            Column(Modifier.fillMaxSize().background(DeepNavy).windowInsetsPadding(WindowInsets.statusBars).imePadding()) {
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)) {
+            Column(Modifier.fillMaxSize().background(DeepNavy).imePadding()) {
                 Row(Modifier.fillMaxWidth().background(Panel).padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { commentPost = null }) { Text("‹", fontSize = 28.sp, color = NativePrimaryText) }
@@ -1054,7 +1054,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                         }
                     }
                 }
-                Surface(modifier = Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars), color = Panel, shadowElevation = 8.dp) {
+                Surface(modifier = Modifier.fillMaxWidth(), color = Panel, shadowElevation = 8.dp) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         OutlinedTextField(value = commentText, onValueChange = { commentText = it },
