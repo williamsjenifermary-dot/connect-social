@@ -1054,7 +1054,11 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                         }
                     }
                 }
-                Surface(modifier = Modifier.fillMaxWidth(), color = Panel, shadowElevation = 8.dp) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars),
+                    color = Panel,
+                    shadowElevation = 8.dp
+                ) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         OutlinedTextField(value = commentText, onValueChange = { commentText = it },
