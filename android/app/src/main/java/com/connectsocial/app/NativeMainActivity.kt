@@ -23,6 +23,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -49,9 +50,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -150,6 +153,15 @@ private fun requestNativeEmailCode(endpoint: String, email: String, code: String
 
 @Composable
 private fun NativeConnectSocial(lightTheme: Boolean, onThemeChange: (Boolean) -> Unit) {
+    var splashVisible by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        delay(7000)
+        splashVisible = false
+    }
+    if (splashVisible) {
+        SignatureConnectSplash(lightTheme = lightTheme)
+        return
+    }
     val auth = remember { FirebaseAuth.getInstance() }
     var fullName by remember { mutableStateOf("") }
     var country by remember { mutableStateOf("") }
@@ -348,6 +360,126 @@ private fun NativeConnectSocial(lightTheme: Boolean, onThemeChange: (Boolean) ->
                     }
                 }
             }
+        )
+    }
+}
+
+
+@Composable
+private fun SignatureConnectSplash(lightTheme: Boolean) {
+    val backgroundStart = if (lightTheme) Color(0xFFFFFFFF) else Color(0xFF080C18)
+    val backgroundEnd = if (lightTheme) Color(0xFFEFF6FF) else Color(0xFF111B30)
+    val logoColor = if (lightTheme) Color(0xFF172554) else Color.White
+    val textureColor = if (lightTheme) Color(0xFF2563EB).copy(alpha = 0.13f)
+        else Color(0xFF60A5FA).copy(alpha = 0.18f)
+
+    Box(
+        modifier = Modifier.fillMaxSize()
+            .background(Brush.linearGradient(listOf(backgroundStart, backgroundEnd))),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val spacing = 34.dp.toPx()
+            var x = -h
+            while (x < w) {
+                drawLine(textureColor.copy(alpha = 0.65f), androidx.compose.ui.geometry.Offset(x, 0f),
+                    androidx.compose.ui.geometry.Offset(x + h, h), strokeWidth = 1.2f)
+                x += spacing
+            }
+            val dotSpacing = 22.dp.toPx()
+            var dx = 18.dp.toPx()
+            while (dx < w) {
+                var dy = 18.dp.toPx()
+                while (dy < h) {
+                    drawCircle(textureColor, radius = 1.1.dp.toPx(),
+                        center = androidx.compose.ui.geometry.Offset(dx, dy))
+                    dy += dotSpacing
+                }
+                dx += dotSpacing
+            }
+            drawCircle(
+                brush = Brush.radialGradient(listOf(Color(0xFF2563EB).copy(alpha = 0.22f), Color.Transparent)),
+                radius = w * 0.25f, center = androidx.compose.ui.geometry.Offset(w * 0.08f, h * 0.12f)
+            )
+            drawCircle(
+                brush = Brush.radialGradient(listOf(Color(0xFF2563EB).copy(alpha = 0.18f), Color.Transparent)),
+                radius = w * 0.34f, center = androidx.compose.ui.geometry.Offset(w * 0.94f, h * 0.88f)
+            )
+            for (band in 0 until 5) {
+                val baseY = h * (0.17f + band * 0.018f)
+                val wave = Path().apply {
+                    moveTo(-20.dp.toPx(), baseY)
+                    for (step in 0..80) {
+                        val px = w * step / 80f
+                        val py = baseY + kotlin.math.sin((step / 80f * Math.PI * 2.0) + band * 0.42f).toFloat() * 17.dp.toPx()
+                        lineTo(px, py)
+                    }
+                }
+                drawPath(wave, textureColor.copy(alpha = 0.72f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.35.dp.toPx()))
+            }
+            for (band in 0 until 4) {
+                val baseY = h * (0.79f + band * 0.018f)
+                val wave = Path().apply {
+                    moveTo(-20.dp.toPx(), baseY)
+                    for (step in 0..80) {
+                        val px = w * step / 80f
+                        val py = baseY + kotlin.math.sin((step / 80f * Math.PI * 2.0) + band * 0.5f).toFloat() * 13.dp.toPx()
+                        lineTo(px, py)
+                    }
+                }
+                drawPath(wave, textureColor.copy(alpha = 0.58f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.2.dp.toPx()))
+            }
+            val diamondCenters = listOf(
+                androidx.compose.ui.geometry.Offset(w * 0.13f, h * 0.25f),
+                androidx.compose.ui.geometry.Offset(w * 0.87f, h * 0.25f),
+                androidx.compose.ui.geometry.Offset(w * 0.13f, h * 0.72f),
+                androidx.compose.ui.geometry.Offset(w * 0.87f, h * 0.72f)
+            )
+            diamondCenters.forEachIndexed { index, center ->
+                val radius = 18.dp.toPx() * (1f + (index % 2) * 0.35f)
+                val diamond = Path().apply {
+                    moveTo(center.x, center.y - radius)
+                    lineTo(center.x + radius, center.y)
+                    lineTo(center.x, center.y + radius)
+                    lineTo(center.x - radius, center.y)
+                    close()
+                }
+                drawPath(diamond, textureColor, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()))
+                drawCircle(textureColor, radius = radius * 1.65f, center = center,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()))
+            }
+        }
+
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Connect", color = logoColor, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold)
+                Text("•", color = ConnectBlue, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold)
+            }
+            Spacer(Modifier.height(18.dp))
+            Box(
+                Modifier.width(92.dp).height(4.dp).background(
+                    Brush.horizontalGradient(listOf(Color(0xFF93C5FD), ConnectBlue, Color(0xFF93C5FD))),
+                    RoundedCornerShape(4.dp)
+                )
+            )
+            Spacer(Modifier.height(18.dp))
+            Text(
+                "Chat, share and connect with people.",
+                color = if (lightTheme) Color(0xFF475569) else Color(0xFFB8C7DD),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
+
+        Text(
+            "CONNECT SOCIAL",
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 34.dp),
+            color = if (lightTheme) Color(0xFF64748B) else Color(0xFF8295B2),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 3.sp
         )
     }
 }
