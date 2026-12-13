@@ -76,6 +76,32 @@ private val Panel: Color get() = if (nativeLightMode) Color.White else Color(0xF
 private val MutedText: Color get() = if (nativeLightMode) Color(0xFF66758B) else Color(0xFFA5B1C3)
 private val NativePrimaryText: Color get() = if (nativeLightMode) Color(0xFF172033) else Color.White
 
+@Composable
+private fun ConnectVerifiedBadge(modifier: Modifier = Modifier.size(18.dp)) {
+    Canvas(modifier = modifier) {
+        val sx = size.width / 20f
+        val sy = size.height / 20f
+        val p = Path().apply {
+            moveTo(10f*sx, 0.8f*sy)
+            lineTo(12.1f*sx, 2f*sy); lineTo(14.5f*sx, 1.8f*sy)
+            lineTo(15.7f*sx, 3.9f*sy); lineTo(17.8f*sx, 5.1f*sy)
+            lineTo(17.6f*sx, 7.5f*sy); lineTo(18.8f*sx, 9.6f*sy)
+            lineTo(17.6f*sx, 11.7f*sy); lineTo(17.8f*sx, 14.1f*sy)
+            lineTo(15.7f*sx, 15.3f*sy); lineTo(14.5f*sx, 17.4f*sy)
+            lineTo(12.1f*sx, 17.2f*sy); lineTo(10f*sx, 19.2f*sy)
+            lineTo(7.9f*sx, 18f*sy); lineTo(5.5f*sx, 18.2f*sy)
+            lineTo(4.3f*sx, 16.1f*sy); lineTo(2.2f*sx, 14.9f*sy)
+            lineTo(2.4f*sx, 12.5f*sy); lineTo(1.2f*sx, 10f*sy)
+            lineTo(2.4f*sx, 7.9f*sy); lineTo(2.2f*sx, 5.5f*sy)
+            lineTo(4.3f*sx, 4.3f*sy); lineTo(5.5f*sx, 2.2f*sy)
+            lineTo(7.9f*sx, 2.4f*sy); close()
+        }
+        drawPath(p, Color(0xFF1877F2))
+        drawLine(Color.White, Offset(5.8f*sx, 10.2f*sy), Offset(8.5f*sx, 12.8f*sy), strokeWidth = 1.9f*sx, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(Color.White, Offset(8.5f*sx, 12.8f*sy), Offset(14.2f*sx, 7f*sy), strokeWidth = 1.9f*sx, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+    }
+}
+
 class NativeMainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
@@ -1090,9 +1116,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                                 Text(post.name, color = NativePrimaryText, fontWeight = FontWeight.Bold)
                                 if (post.verified) {
                                     Spacer(Modifier.width(5.dp))
-                                    Box(Modifier.size(16.dp).background(Color(0xFF1877F2), CircleShape), contentAlignment = Alignment.Center) {
-                                        Text("✓", color = NativePrimaryText, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                    }
+                                    ConnectVerifiedBadge(Modifier.size(17.dp))
                                 }
                             }
                             Text(if (post.uid == uid) "You" else "Connect Social member", color = MutedText, fontSize = 10.sp)
@@ -1217,9 +1241,10 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
 
                 // Full post card: the post body scrolls internally instead of being shortened.
                 Column(
-                    Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp)
+                    Modifier.fillMaxWidth().weight(0.42f).verticalScroll(rememberScrollState())
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
                         .background(postBlue, RoundedCornerShape(24.dp))
-                        .padding(16.dp)
+                        .padding(12.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(48.dp).background(electricBlue, CircleShape), contentAlignment = Alignment.Center) {
@@ -1231,9 +1256,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                                 Text(post.name, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                                 if (post.verified) {
                                     Spacer(Modifier.width(5.dp))
-                                    Box(Modifier.size(17.dp).background(Color(0xFF1877F2), CircleShape), contentAlignment = Alignment.Center) {
-                                        Text("✓", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Black)
-                                    }
+                                    ConnectVerifiedBadge(Modifier.size(18.dp))
                                 }
                             }
                             Text("Connect Social post", color = Color(0xFFBBD7FF), fontSize = 12.sp)
@@ -1246,13 +1269,10 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                         val postBitmap = remember(post.id, post.imageData) {
                             try { val bytes = Base64.decode(post.imageData, Base64.DEFAULT); BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() } catch (_: Exception) { null }
                         }
-                        if (postBitmap != null) Image(bitmap = postBitmap, contentDescription = "Original post photo", modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop)
+                        if (postBitmap != null) Image(bitmap = postBitmap, contentDescription = "Original post photo", modifier = Modifier.fillMaxWidth().heightIn(max = 170.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop)
                     }
                     Spacer(Modifier.height(14.dp))
-                    Column(
-                        Modifier.fillMaxWidth().heightIn(max = 300.dp)
-                            .verticalScroll(rememberScrollState())
-                    ) {
+                    Column(Modifier.fillMaxWidth()) {
                         Text(
                             post.text.ifBlank { " " },
                             color = Color.White,
@@ -1743,7 +1763,7 @@ private fun NativePublicProfile(profileUid: String, viewerUid: String, onBack: (
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(name, color = NativePrimaryText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                                if (verified) { Spacer(Modifier.width(5.dp)); Text("✓", color = Color(0xFF60A5FA), fontSize = 20.sp) }
+                                if (verified) { Spacer(Modifier.width(5.dp)); ConnectVerifiedBadge(Modifier.size(20.dp)) }
                             }
                             Text("@$username", color = MutedText)
                         }
