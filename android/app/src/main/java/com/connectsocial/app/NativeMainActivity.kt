@@ -1182,6 +1182,15 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                     }
                     Text("Comments", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.weight(1f))
+                    TextButton(onClick = {
+                        val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "${post.name}: ${post.text}") }
+                        context.startActivity(Intent.createChooser(send, "Share post"))
+                    }) { Text("↗", color = Color.White, fontSize = 20.sp) }
+                    TextButton(onClick = {
+                        db.collection("posts").document(post.id).collection("comments").orderBy("createdAt", Query.Direction.DESCENDING).limit(50).get()
+                            .addOnSuccessListener { snap -> comments = snap.documents.map { doc -> NativeComment(doc.id, doc.getString("uid") ?: "", doc.getString("displayName") ?: "Member", doc.getString("text") ?: "", doc.getLong("likes") ?: 0L, (doc.get("likedBy") as? List<*>)?.filterIsInstance<String>() ?: emptyList(), doc.getLong("replyCount") ?: 0L) } }
+                            .addOnFailureListener { commentStatus = it.localizedMessage ?: "Couldn’t refresh comments." }
+                    }) { Text("↻", color = Color.White, fontSize = 20.sp) }
                     Box {
                         IconButton(onClick = { commentMenuExpanded = true }) { Text("⋮", color = Color.White, fontSize = 25.sp) }
                         DropdownMenu(expanded = commentMenuExpanded, onDismissRequest = { commentMenuExpanded = false }) {
@@ -1218,7 +1227,15 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                         }
                         Spacer(Modifier.width(12.dp))
                         Column {
-                            Text(post.name, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(post.name, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                if (post.verified) {
+                                    Spacer(Modifier.width(5.dp))
+                                    Box(Modifier.size(17.dp).background(Color(0xFF1877F2), CircleShape), contentAlignment = Alignment.Center) {
+                                        Text("✓", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                                    }
+                                }
+                            }
                             Text("Connect Social post", color = Color(0xFFBBD7FF), fontSize = 12.sp)
                         }
                         Spacer(Modifier.weight(1f))
@@ -1311,6 +1328,11 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                             val body = comment.text
                             val commentRef = db.collection("posts").document(post.id).collection("comments").document(comment.id)
                             val liked = uid in comment.likedBy
+                            var visibleReplies by remember(comment.id) { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+                            LaunchedEffect(comment.id) {
+                                commentRef.collection("replies").orderBy("createdAt", Query.Direction.ASCENDING).limit(20).get()
+                                    .addOnSuccessListener { snap -> visibleReplies = snap.documents.map { (it.getString("displayName") ?: "Member") to (it.getString("text") ?: "") } }
+                            }
                             Row(verticalAlignment = Alignment.Top) {
                                 Box(Modifier.size(38.dp).background(electricBlue, CircleShape), contentAlignment = Alignment.Center) {
                                     Text(name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
@@ -1333,6 +1355,14 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                                         }, color = if (liked) Color(0xFF69B7FF) else Color(0xFF8CC8FF), fontSize = 12.sp)
                                         Text("Reply", modifier = Modifier.clickable { replyTarget = comment; replyText = "" }, color = Color(0xFF8CC8FF), fontSize = 12.sp)
                                         Text("${comment.likes} likes · ${comment.replyCount} replies", color = Color(0xFFBBD7FF), fontSize = 11.sp)
+                                    }
+                                    visibleReplies.forEach { (replyName, replyBody) ->
+                                        Surface(modifier = Modifier.fillMaxWidth().padding(top = 7.dp), color = Color(0xFF17447E), shape = RoundedCornerShape(12.dp)) {
+                                            Column(Modifier.padding(9.dp)) {
+                                                Text(replyName, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                                Text(replyBody, color = Color(0xFFE0EDFF), fontSize = 13.sp)
+                                            }
+                                        }
                                     }
                                 }
                             }
