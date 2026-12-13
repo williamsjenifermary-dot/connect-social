@@ -1161,9 +1161,18 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                     TextButton(onClick = { commentPost = null; onCommentsOpenChange(false) }) { Text("‹", fontSize = 28.sp, color = NativePrimaryText) }
                     Text("Comments", color = NativePrimaryText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                 }
-                Column(Modifier.fillMaxWidth().background(Panel).padding(16.dp)) {
+                Column(
+                    Modifier.fillMaxWidth()
+                        .background(Panel)
+                        .heightIn(max = 240.dp)
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp)
+                ) {
                     Text(post.name, color = NativePrimaryText, fontWeight = FontWeight.Bold)
-                    if (post.text.isNotBlank()) Text(post.text, color = NativePrimaryText, maxLines = 3)
+                    if (post.text.isNotBlank()) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(post.text, color = NativePrimaryText)
+                    }
                 }
                 if (comments.isEmpty()) {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
