@@ -872,6 +872,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
     var commentPost by remember { mutableStateOf<NativePost?>(null) }
     var commentText by remember { mutableStateOf("") }
     var comments by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var commentSort by remember { mutableStateOf("Newest First") }
     var reactionPost by remember { mutableStateOf<NativePost?>(null) }
     var reactionEntries by remember { mutableStateOf<List<NativeReaction>>(emptyList()) }
     var selectedReaction by remember { mutableStateOf("👍") }
@@ -1133,7 +1134,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                             onCommentsOpenChange(true)
                             commentText = ""
                             db.collection("posts").document(post.id).collection("comments")
-                                .orderBy("createdAt", Query.Direction.ASCENDING).limit(50).get()
+                                .orderBy("createdAt", Query.Direction.DESCENDING).limit(50).get()
                                 .addOnSuccessListener { snap ->
                                     comments = snap.documents.map { (it.getString("displayName") ?: "Member") to (it.getString("text") ?: "") }
                                 }
@@ -1150,83 +1151,186 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
     }
 
     commentPost?.let { post ->
-        Box(Modifier.fillMaxSize().background(DeepNavy)) {
+        val royalBlue = Color(0xFF0636A8)
+        val electricBlue = Color(0xFF087BFF)
+        val postBlue = Brush.linearGradient(
+            colors = listOf(Color(0xFF031B58), Color(0xFF063A9E), Color(0xFF0759D6))
+        )
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF020D2C), Color(0xFF052B78), Color(0xFF031744))))) {
             Column(
                 Modifier.fillMaxSize()
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
                     .imePadding()
             ) {
-                Row(Modifier.fillMaxWidth().background(Panel).padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { commentPost = null; onCommentsOpenChange(false) }) { Text("‹", fontSize = 28.sp, color = NativePrimaryText) }
-                    Text("Comments", color = NativePrimaryText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                Row(
+                    Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF062B83), Color(0xFF075BE4), Color(0xFF031B58))))
+                        .padding(horizontal = 16.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = { commentPost = null; onCommentsOpenChange(false) }) {
+                        Text("‹", fontSize = 30.sp, color = Color.White)
+                    }
+                    Text("Comments", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.weight(1f))
+                    Text("⋮", color = Color.White, fontSize = 25.sp)
                 }
+
+                // Full post card: the post body scrolls internally instead of being shortened.
                 Column(
-                    Modifier.fillMaxWidth()
-                        .background(Panel)
-                        .heightIn(max = 240.dp)
-                        .verticalScroll(rememberScrollState())
+                    Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp)
+                        .background(postBlue, RoundedCornerShape(24.dp))
                         .padding(16.dp)
                 ) {
-                    Text(post.name, color = NativePrimaryText, fontWeight = FontWeight.Bold)
-                    if (post.text.isNotBlank()) {
-                        Spacer(Modifier.height(6.dp))
-                        Text(post.text, color = NativePrimaryText)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(48.dp).background(electricBlue, CircleShape), contentAlignment = Alignment.Center) {
+                            Text("C", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(post.name, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            Text("Connect Social post", color = Color(0xFFBBD7FF), fontSize = 12.sp)
+                        }
+                        Spacer(Modifier.weight(1f))
+                        Text("•••", color = Color.White, fontSize = 20.sp)
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Column(
+                        Modifier.fillMaxWidth().heightIn(max = 300.dp)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        Text(
+                            post.text.ifBlank { " " },
+                            color = Color.White,
+                            fontSize = 16.sp,
+                            lineHeight = 24.sp
+                        )
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Divider(color = Color.White.copy(alpha = 0.22f))
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("👍 ❤️ 😍   ${post.likes}", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.weight(1f))
+                        Text("Share post  ↗", color = Color(0xFFBBD7FF), fontWeight = FontWeight.SemiBold)
                     }
                 }
+
+                // Sorting controls
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf("Newest First", "Oldest First", "Most Liked").forEach { option ->
+                        val selected = commentSort == option
+                        Surface(
+                            modifier = Modifier.clickable {
+                                commentSort = option
+                                val direction = if (option == "Oldest First") Query.Direction.ASCENDING else Query.Direction.DESCENDING
+                                val query = db.collection("posts").document(post.id).collection("comments")
+                                val ordered = if (option == "Most Liked") query.orderBy("likes", Query.Direction.DESCENDING) else query.orderBy("createdAt", direction)
+                                ordered.limit(50).get().addOnSuccessListener { snap ->
+                                    comments = snap.documents.map { (it.getString("displayName") ?: "Member") to (it.getString("text") ?: "") }
+                                }.addOnFailureListener { status = it.localizedMessage ?: "Couldn't sort comments." }
+                            },
+                            color = if (selected) electricBlue else Color(0xFF0A2C70),
+                            shape = RoundedCornerShape(24.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) Color(0xFF69C0FF) else Color(0xFF3978D8))
+                        ) {
+                            Text(
+                                option,
+                                modifier = Modifier.padding(horizontal = 15.dp, vertical = 11.dp),
+                                color = Color.White,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+
                 if (comments.isEmpty()) {
-                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Text("No comments yet. Be the first to comment.", color = MutedText)
+                    Box(Modifier.weight(1f).fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("●  ●  ●", color = Color(0xFF55B9FF), fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(12.dp))
+                            Text("Be the first to comment", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                            Text("Start a conversation on this post", color = Color(0xFFBBD7FF), fontSize = 14.sp)
+                        }
                     }
                 } else {
-                    LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
-                        contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    LazyColumn(
+                        Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp),
+                        contentPadding = PaddingValues(vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         items(comments.size) { index ->
                             val (name, body) = comments[index]
                             Row(verticalAlignment = Alignment.Top) {
-                                Box(Modifier.size(38.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(38.dp).background(electricBlue, CircleShape), contentAlignment = Alignment.Center) {
                                     Text(name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
                                 }
                                 Spacer(Modifier.width(10.dp))
-                                Column(Modifier.weight(1f).background(Panel, RoundedCornerShape(14.dp)).padding(12.dp)) {
-                                    Text(name, color = NativePrimaryText, fontWeight = FontWeight.Bold)
-                                    Text(body, color = NativePrimaryText)
+                                Column(
+                                    Modifier.weight(1f).background(Color(0xFF0A2C70), RoundedCornerShape(17.dp))
+                                        .padding(12.dp)
+                                ) {
+                                    Text(name, color = Color.White, fontWeight = FontWeight.Bold)
+                                    Spacer(Modifier.height(3.dp))
+                                    Text(body, color = Color(0xFFEAF3FF), lineHeight = 21.sp)
                                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                        Text("Like", color = MutedText, fontSize = 12.sp)
-                                        Text("Reply", color = MutedText, fontSize = 12.sp)
+                                        Text("Like", color = Color(0xFF8CC8FF), fontSize = 12.sp)
+                                        Text("Reply", color = Color(0xFF8CC8FF), fontSize = 12.sp)
                                     }
                                 }
                             }
                         }
                     }
                 }
+
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    color = Panel,
-                    shadowElevation = 8.dp
+                    color = Color(0xFF031B58),
+                    shadowElevation = 12.dp
                 ) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(value = commentText, onValueChange = { commentText = it },
-                            modifier = Modifier.weight(1f), placeholder = { Text("Write a comment…") },
-                            maxLines = 4, shape = RoundedCornerShape(24.dp),
+                    Row(
+                        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = commentText,
+                            onValueChange = { commentText = it },
+                            modifier = Modifier.weight(1f),
+                            placeholder = { Text("Write a comment…", color = Color(0xFFBBD7FF)) },
+                            maxLines = 3,
+                            shape = RoundedCornerShape(26.dp),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = ConnectBlue, unfocusedBorderColor = MutedText.copy(alpha = 0.35f)
-                            ))
-                        Spacer(Modifier.width(8.dp))
-                        IconButton(onClick = {
-                            if (commentText.isNotBlank()) {
-                                val body = commentText.trim()
-                                db.collection("posts").document(post.id).collection("comments").add(
-                                    mapOf("uid" to uid, "displayName" to displayName, "text" to body, "createdAt" to FieldValue.serverTimestamp())
-                                ).addOnSuccessListener {
-                                    comments = comments + (displayName to body)
-                                    commentText = ""
-                                }.addOnFailureListener { status = it.localizedMessage ?: "Comment failed." }
-                            }
-                        }, enabled = commentText.isNotBlank()) {
-                            Box(Modifier.size(44.dp).background(ConnectBlue, CircleShape), contentAlignment = Alignment.Center) {
-                                Text("➤", color = Color.White, fontSize = 20.sp)
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White,
+                                focusedContainerColor = Color(0xFF0A347D),
+                                unfocusedContainerColor = Color(0xFF0A347D),
+                                focusedBorderColor = electricBlue,
+                                unfocusedBorderColor = Color(0xFF3978D8),
+                                cursorColor = Color.White
+                            )
+                        )
+                        Spacer(Modifier.width(9.dp))
+                        IconButton(
+                            onClick = {
+                                if (commentText.isNotBlank()) {
+                                    val body = commentText.trim()
+                                    db.collection("posts").document(post.id).collection("comments").add(
+                                        mapOf("uid" to uid, "displayName" to displayName, "text" to body, "createdAt" to FieldValue.serverTimestamp(), "likes" to 0)
+                                    ).addOnSuccessListener {
+                                        comments = listOf(displayName to body) + comments
+                                        commentText = ""
+                                    }.addOnFailureListener { status = it.localizedMessage ?: "Comment failed." }
+                                }
+                            },
+                            enabled = commentText.isNotBlank()
+                        ) {
+                            Box(Modifier.size(46.dp).background(electricBlue, CircleShape), contentAlignment = Alignment.Center) {
+                                Text("➤", color = Color.White, fontSize = 21.sp)
                             }
                         }
                     }
