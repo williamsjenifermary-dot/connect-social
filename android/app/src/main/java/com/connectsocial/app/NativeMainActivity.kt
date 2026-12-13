@@ -585,10 +585,11 @@ private fun NativeAuthField(
 private fun NativeHome(email: String, uid: String, lightTheme: Boolean, onThemeChange: (Boolean) -> Unit, onSignOut: () -> Unit) {
     var selectedTab by remember { mutableStateOf("Home") }
     var viewingProfileUid by remember { mutableStateOf<String?>(null) }
+    var commentsOpen by remember { mutableStateOf(false) }
     Scaffold(
         containerColor = DeepNavy,
         topBar = {
-            Row(
+            if (!commentsOpen) Row(
                 modifier = Modifier.fillMaxWidth().statusBarsPadding().background(Panel).padding(horizontal = 18.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -606,7 +607,7 @@ private fun NativeHome(email: String, uid: String, lightTheme: Boolean, onThemeC
             }
         },
         bottomBar = {
-            Surface(color = Panel, shadowElevation = 16.dp) {
+            if (!commentsOpen) Surface(color = Panel, shadowElevation = 16.dp) {
                 Column(
                     Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars)
                 ) {
@@ -647,7 +648,7 @@ private fun NativeHome(email: String, uid: String, lightTheme: Boolean, onThemeC
         if (viewingProfileUid != null) {
             NativePublicProfile(profileUid = viewingProfileUid!!, viewerUid = uid, onBack = { viewingProfileUid = null })
         } else when (selectedTab) {
-            "Home" -> HomeFeed(email, uid, onSignOut, onOpenProfile = { viewingProfileUid = it }, modifier = Modifier.padding(padding))
+            "Home" -> HomeFeed(email, uid, onSignOut, onOpenProfile = { viewingProfileUid = it }, onCommentsOpenChange = { commentsOpen = it }, modifier = if (commentsOpen) Modifier.fillMaxSize() else Modifier.padding(padding))
             "Find" -> NativeFindPeople(uid, onOpenProfile = { viewingProfileUid = it }, modifier = Modifier.padding(padding))
             "Friends" -> NativeFriends(uid)
             "Messages" -> NativeMessages(uid, modifier = Modifier.padding(padding))
@@ -728,7 +729,7 @@ private data class NativePost(
 )
 
 @Composable
-private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenProfile: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenProfile: (String) -> Unit, onCommentsOpenChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val db = remember { FirebaseFirestore.getInstance() }
     var displayName by remember { mutableStateOf(email.substringBefore("@")) }
     var myPhotoURL by remember { mutableStateOf("") }
@@ -997,6 +998,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                         }) { Text("👍 ❤️ 😆  ${post.likes}", color = Color(0xFF93C5FD)) }
                         TextButton(onClick = {
                             commentPost = post
+                            onCommentsOpenChange(true)
                             commentText = ""
                             db.collection("posts").document(post.id).collection("comments")
                                 .orderBy("createdAt", Query.Direction.ASCENDING).limit(50).get()
@@ -1016,16 +1018,14 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
     }
 
     commentPost?.let { post ->
-        Dialog(onDismissRequest = { commentPost = null },
-            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Box(Modifier.fillMaxSize().background(DeepNavy)) {
             Column(
                 Modifier.fillMaxSize()
-                    .background(DeepNavy)
                     .windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.ime))
             ) {
                 Row(Modifier.fillMaxWidth().background(Panel).padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { commentPost = null }) { Text("‹", fontSize = 28.sp, color = NativePrimaryText) }
+                    TextButton(onClick = { commentPost = null; onCommentsOpenChange(false) }) { Text("‹", fontSize = 28.sp, color = NativePrimaryText) }
                     Text("Comments", color = NativePrimaryText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                 }
                 Column(Modifier.fillMaxWidth().background(Panel).padding(16.dp)) {
