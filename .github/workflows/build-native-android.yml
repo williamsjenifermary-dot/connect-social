@@ -1,4 +1,5 @@
 name: Build Connect Social Native Android Preview
+# Combined verification build: Signature splash, comments keyboard positioning, and full post content.
 
 on:
   push:
