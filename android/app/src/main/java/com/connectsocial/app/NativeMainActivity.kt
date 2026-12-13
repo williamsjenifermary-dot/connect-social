@@ -589,7 +589,7 @@ private fun NativeHome(email: String, uid: String, lightTheme: Boolean, onThemeC
         containerColor = DeepNavy,
         topBar = {
             Row(
-                modifier = Modifier.fillMaxWidth().background(Panel).padding(horizontal = 18.dp, vertical = 14.dp),
+                modifier = Modifier.fillMaxWidth().statusBarsPadding().background(Panel).padding(horizontal = 18.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -1021,7 +1021,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
             Column(
                 Modifier.fillMaxSize()
                     .background(DeepNavy)
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .statusBarsPadding()
             ) {
                 Row(Modifier.fillMaxWidth().background(Panel).padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically) {
@@ -1059,7 +1059,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                     }
                 }
                 Surface(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding(),
                     color = Panel,
                     shadowElevation = 8.dp
                 ) {
