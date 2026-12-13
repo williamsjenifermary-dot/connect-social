@@ -1021,7 +1021,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
             Column(
                 Modifier.fillMaxSize()
                     .background(DeepNavy)
-                    .statusBarsPadding()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.ime))
             ) {
                 Row(Modifier.fillMaxWidth().background(Panel).padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically) {
@@ -1059,7 +1059,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                     }
                 }
                 Surface(
-                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding(),
+                    modifier = Modifier.fillMaxWidth(),
                     color = Panel,
                     shadowElevation = 8.dp
                 ) {
