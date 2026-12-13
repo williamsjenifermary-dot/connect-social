@@ -16,6 +16,7 @@ import org.json.JSONObject
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.content.Intent
 import android.util.Base64
 import java.io.ByteArrayOutputStream
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -27,6 +28,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -849,6 +851,7 @@ private fun NativeThemeScreen(lightTheme: Boolean, onThemeChange: (Boolean) -> U
 }
 
 private data class NativeReaction(val uid: String, val name: String, val photoURL: String, val emoji: String)
+private data class NativeComment(val id: String, val uid: String, val name: String, val text: String, val likes: Long = 0L, val likedBy: List<String> = emptyList(), val replyCount: Long = 0L)
 private data class NativePost(
     val id: String,
     val uid: String,
@@ -871,7 +874,11 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
     var sending by remember { mutableStateOf(false) }
     var commentPost by remember { mutableStateOf<NativePost?>(null) }
     var commentText by remember { mutableStateOf("") }
-    var comments by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var comments by remember { mutableStateOf<List<NativeComment>>(emptyList()) }
+    var replyTarget by remember { mutableStateOf<NativeComment?>(null) }
+    var replyText by remember { mutableStateOf("") }
+    var commentMenuExpanded by remember { mutableStateOf(false) }
+    var commentStatus by remember { mutableStateOf("") }
     var commentSort by remember { mutableStateOf("Newest First") }
     var reactionPost by remember { mutableStateOf<NativePost?>(null) }
     var reactionEntries by remember { mutableStateOf<List<NativeReaction>>(emptyList()) }
@@ -1133,10 +1140,13 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                             commentPost = post
                             onCommentsOpenChange(true)
                             commentText = ""
+                            replyTarget = null
+                            replyText = ""
+                            commentStatus = ""
                             db.collection("posts").document(post.id).collection("comments")
                                 .orderBy("createdAt", Query.Direction.DESCENDING).limit(50).get()
                                 .addOnSuccessListener { snap ->
-                                    comments = snap.documents.map { (it.getString("displayName") ?: "Member") to (it.getString("text") ?: "") }
+                                    comments = snap.documents.map { doc -> NativeComment(doc.id, doc.getString("uid") ?: "", doc.getString("displayName") ?: "Member", doc.getString("text") ?: "", doc.getLong("likes") ?: 0L, (doc.get("likedBy") as? List<*>)?.filterIsInstance<String>() ?: emptyList(), doc.getLong("replyCount") ?: 0L) }
                                 }
                         }) { Text("Comment", color = Color(0xFF93C5FD)) }
                     }
@@ -1156,7 +1166,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
         val postBlue = Brush.linearGradient(
             colors = listOf(Color(0xFF031B58), Color(0xFF063A9E), Color(0xFF0759D6))
         )
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF020D2C), Color(0xFF052B78), Color(0xFF031744))))) {
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0A2D68), Color(0xFF104CA8), Color(0xFF1767CE))))) {
             Column(
                 Modifier.fillMaxSize()
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
@@ -1172,7 +1182,28 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                     }
                     Text("Comments", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.weight(1f))
-                    Text("⋮", color = Color.White, fontSize = 25.sp)
+                    Box {
+                        IconButton(onClick = { commentMenuExpanded = true }) { Text("⋮", color = Color.White, fontSize = 25.sp) }
+                        DropdownMenu(expanded = commentMenuExpanded, onDismissRequest = { commentMenuExpanded = false }) {
+                            DropdownMenuItem(text = { Text("Share post") }, onClick = {
+                                commentMenuExpanded = false
+                                val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "${post.name}: ${post.text}") }
+                                context.startActivity(Intent.createChooser(send, "Share post"))
+                            })
+                            DropdownMenuItem(text = { Text("Refresh comments") }, onClick = {
+                                commentMenuExpanded = false
+                                db.collection("posts").document(post.id).collection("comments").orderBy("createdAt", Query.Direction.DESCENDING).limit(50).get()
+                                    .addOnSuccessListener { snap -> comments = snap.documents.map { doc -> NativeComment(doc.id, doc.getString("uid") ?: "", doc.getString("displayName") ?: "Member", doc.getString("text") ?: "", doc.getLong("likes") ?: 0L, (doc.get("likedBy") as? List<*>)?.filterIsInstance<String>() ?: emptyList(), doc.getLong("replyCount") ?: 0L) } }
+                                    .addOnFailureListener { commentStatus = it.localizedMessage ?: "Couldn’t refresh comments." }
+                            })
+                            DropdownMenuItem(text = { Text("Report post") }, onClick = {
+                                commentMenuExpanded = false
+                                db.collection("reports").add(mapOf("reporterUid" to uid, "targetType" to "post", "targetId" to post.id, "createdAt" to FieldValue.serverTimestamp()))
+                                    .addOnSuccessListener { commentStatus = "Report submitted." }
+                                    .addOnFailureListener { commentStatus = it.localizedMessage ?: "Couldn’t submit report." }
+                            })
+                        }
+                    }
                 }
 
                 // Full post card: the post body scrolls internally instead of being shortened.
@@ -1194,6 +1225,13 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                         Text("•••", color = Color.White, fontSize = 20.sp)
                     }
                     Spacer(Modifier.height(14.dp))
+                    if (post.imageData.isNotBlank()) {
+                        val postBitmap = remember(post.id, post.imageData) {
+                            try { val bytes = Base64.decode(post.imageData, Base64.DEFAULT); BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() } catch (_: Exception) { null }
+                        }
+                        if (postBitmap != null) Image(bitmap = postBitmap, contentDescription = "Original post photo", modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop)
+                    }
+                    Spacer(Modifier.height(14.dp))
                     Column(
                         Modifier.fillMaxWidth().heightIn(max = 300.dp)
                             .verticalScroll(rememberScrollState())
@@ -1213,7 +1251,10 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                     ) {
                         Text("👍 ❤️ 😍   ${post.likes}", color = Color.White, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.weight(1f))
-                        Text("Share post  ↗", color = Color(0xFFBBD7FF), fontWeight = FontWeight.SemiBold)
+                        TextButton(onClick = {
+                            val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "${post.name}: ${post.text}") }
+                            context.startActivity(Intent.createChooser(send, "Share post"))
+                        }) { Text("Share post  ↗", color = Color(0xFFBBD7FF), fontWeight = FontWeight.SemiBold) }
                     }
                 }
 
@@ -1231,7 +1272,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                                 val query = db.collection("posts").document(post.id).collection("comments")
                                 val ordered = if (option == "Most Liked") query.orderBy("likes", Query.Direction.DESCENDING) else query.orderBy("createdAt", direction)
                                 ordered.limit(50).get().addOnSuccessListener { snap ->
-                                    comments = snap.documents.map { (it.getString("displayName") ?: "Member") to (it.getString("text") ?: "") }
+                                    comments = snap.documents.map { doc -> NativeComment(doc.id, doc.getString("uid") ?: "", doc.getString("displayName") ?: "Member", doc.getString("text") ?: "", doc.getLong("likes") ?: 0L, (doc.get("likedBy") as? List<*>)?.filterIsInstance<String>() ?: emptyList(), doc.getLong("replyCount") ?: 0L) }
                                 }.addOnFailureListener { status = it.localizedMessage ?: "Couldn't sort comments." }
                             },
                             color = if (selected) electricBlue else Color(0xFF0A2C70),
@@ -1265,7 +1306,11 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(comments.size) { index ->
-                            val (name, body) = comments[index]
+                            val comment = comments[index]
+                            val name = comment.name
+                            val body = comment.text
+                            val commentRef = db.collection("posts").document(post.id).collection("comments").document(comment.id)
+                            val liked = uid in comment.likedBy
                             Row(verticalAlignment = Alignment.Top) {
                                 Box(Modifier.size(38.dp).background(electricBlue, CircleShape), contentAlignment = Alignment.Center) {
                                     Text(name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
@@ -1279,8 +1324,15 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                                     Spacer(Modifier.height(3.dp))
                                     Text(body, color = Color(0xFFEAF3FF), lineHeight = 21.sp)
                                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                        Text("Like", color = Color(0xFF8CC8FF), fontSize = 12.sp)
-                                        Text("Reply", color = Color(0xFF8CC8FF), fontSize = 12.sp)
+                                        Text(if (liked) "Liked" else "Like", modifier = Modifier.clickable {
+                                            val next = if (liked) FieldValue.arrayRemove(uid) else FieldValue.arrayUnion(uid)
+                                            val delta = if (liked) -1L else 1L
+                                            commentRef.update(mapOf("likedBy" to next, "likes" to FieldValue.increment(delta)))
+                                                .addOnSuccessListener { comments = comments.map { c -> if (c.id == comment.id) c.copy(likes = (c.likes + delta).coerceAtLeast(0), likedBy = if (liked) c.likedBy - uid else c.likedBy + uid) else c } }
+                                                .addOnFailureListener { commentStatus = it.localizedMessage ?: "Couldn’t update like." }
+                                        }, color = if (liked) Color(0xFF69B7FF) else Color(0xFF8CC8FF), fontSize = 12.sp)
+                                        Text("Reply", modifier = Modifier.clickable { replyTarget = comment; replyText = "" }, color = Color(0xFF8CC8FF), fontSize = 12.sp)
+                                        Text("${comment.likes} likes · ${comment.replyCount} replies", color = Color(0xFFBBD7FF), fontSize = 11.sp)
                                     }
                                 }
                             }
@@ -1288,6 +1340,30 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                     }
                 }
 
+                if (replyTarget != null) {
+                    Surface(modifier = Modifier.fillMaxWidth(), color = Color(0xFF123C78)) {
+                        Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Replying to ${replyTarget?.name}", color = Color.White, modifier = Modifier.weight(1f), fontSize = 12.sp)
+                                TextButton(onClick = { replyTarget = null; replyText = "" }) { Text("Cancel", color = Color(0xFFBBD7FF)) }
+                            }
+                            OutlinedTextField(value = replyText, onValueChange = { replyText = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Write a reply…") }, maxLines = 2)
+                            Button(onClick = {
+                                val target = replyTarget
+                                if (target != null && replyText.isNotBlank()) {
+                                    val body = replyText.trim()
+                                    db.collection("posts").document(post.id).collection("comments").document(target.id).collection("replies").add(mapOf("uid" to uid, "displayName" to displayName, "text" to body, "createdAt" to FieldValue.serverTimestamp()))
+                                        .addOnSuccessListener {
+                                            db.collection("posts").document(post.id).collection("comments").document(target.id).update("replyCount", FieldValue.increment(1))
+                                            comments = comments.map { c -> if (c.id == target.id) c.copy(replyCount = c.replyCount + 1) else c }
+                                            replyTarget = null; replyText = ""; commentStatus = "Reply posted."
+                                        }.addOnFailureListener { commentStatus = it.localizedMessage ?: "Reply failed." }
+                                }
+                            }, enabled = replyText.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = electricBlue)) { Text("Send reply") }
+                        }
+                    }
+                }
+                if (commentStatus.isNotBlank()) Text(commentStatus, color = Color.White, modifier = Modifier.padding(horizontal = 14.dp, vertical = 3.dp), fontSize = 12.sp)
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     color = Color(0xFF031B58),
@@ -1322,7 +1398,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                                     db.collection("posts").document(post.id).collection("comments").add(
                                         mapOf("uid" to uid, "displayName" to displayName, "text" to body, "createdAt" to FieldValue.serverTimestamp(), "likes" to 0)
                                     ).addOnSuccessListener {
-                                        comments = listOf(displayName to body) + comments
+                                        comments = listOf(NativeComment(it.id, uid, displayName, body)) + comments
                                         commentText = ""
                                     }.addOnFailureListener { status = it.localizedMessage ?: "Comment failed." }
                                 }
