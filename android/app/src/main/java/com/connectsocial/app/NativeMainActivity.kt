@@ -1153,7 +1153,8 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
         Box(Modifier.fillMaxSize().background(DeepNavy)) {
             Column(
                 Modifier.fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.ime))
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+                    .imePadding()
             ) {
                 Row(Modifier.fillMaxWidth().background(Panel).padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically) {
