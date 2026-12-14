@@ -745,6 +745,7 @@ private fun NativeAuthField(
 
 @Composable
 private fun NativeHome(email: String, uid: String, lightTheme: Boolean, onThemeChange: (Boolean) -> Unit, onSignOut: () -> Unit) {
+    LaunchedEffect(lightTheme) { nativeLightMode = lightTheme }
     var selectedTab by remember { mutableStateOf("Home") }
     var viewingProfileUid by remember { mutableStateOf<String?>(null) }
     var commentsOpen by remember { mutableStateOf(false) }
