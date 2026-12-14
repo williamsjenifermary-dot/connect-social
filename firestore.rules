@@ -47,6 +47,50 @@ service cloud.firestore {
       match /comments/{commentId} {
         allow read: if activeUser();
         allow create: if activeUser() && request.resource.data.uid == request.auth.uid;
+
+        // Members may only change their own reaction fields or increment
+        // the reply counter; the original comment text/author stay protected.
+        allow update: if activeUser()
+          && (
+            (
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likedBy', 'likes'])
+              && request.resource.data.likedBy is list
+              && request.resource.data.likes is number
+              && (
+                (
+                  request.auth.uid in request.resource.data.likedBy
+                  && !(request.auth.uid in resource.data.get('likedBy', []))
+                  && request.resource.data.likedBy.size() == resource.data.get('likedBy', []).size() + 1
+                  && request.resource.data.likes == resource.data.get('likes', 0) + 1
+                )
+                ||
+                (
+                  !(request.auth.uid in request.resource.data.likedBy)
+                  && request.auth.uid in resource.data.get('likedBy', [])
+                  && request.resource.data.likedBy.size() == resource.data.get('likedBy', []).size() - 1
+                  && request.resource.data.likes == resource.data.get('likes', 0) - 1
+                )
+              )
+            )
+            ||
+            (
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replyCount'])
+              && request.resource.data.replyCount is number
+              && request.resource.data.replyCount == resource.data.get('replyCount', 0) + 1
+            )
+          );
+
+        match /replies/{replyId} {
+          allow read: if activeUser();
+          allow create: if activeUser()
+            && request.resource.data.uid == request.auth.uid
+            && request.resource.data.displayName is string
+            && request.resource.data.text is string
+            && request.resource.data.text.size() > 0
+            && request.resource.data.text.size() <= 1000
+            && request.resource.data.createdAt == request.time;
+          allow update, delete: if false;
+        }
       }
     }
 match /stories/{storyId} {
