@@ -126,7 +126,8 @@ class NativeMainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            var lightTheme by remember { mutableStateOf(false) }
+            val themePrefs = remember { getSharedPreferences("connect_social_theme", MODE_PRIVATE) }
+            var lightTheme by remember { mutableStateOf(themePrefs.getBoolean("lightTheme", false)) }
             MaterialTheme(colorScheme = if (lightTheme) lightColorScheme(
                 primary = ConnectBlue, background = Color(0xFFF3F6FC),
                 surface = Color.White, onSurface = Color(0xFF172033),
@@ -139,6 +140,7 @@ class NativeMainActivity : ComponentActivity() {
                 NativeConnectSocial(lightTheme = lightTheme, onThemeChange = {
                     lightTheme = it
                     nativeLightMode = it
+                    themePrefs.edit().putBoolean("lightTheme", it).apply()
                 })
             }
         }
@@ -820,10 +822,10 @@ private fun NativeHome(email: String, uid: String, lightTheme: Boolean, onThemeC
                 onSelect = { selectedTab = it }, onSignOut = onSignOut
             )
             "Theme" -> NativeThemeScreen(lightTheme = lightTheme, onThemeChange = onThemeChange)
-            "Report Center" -> NativeComingSoon("Report Center", "Review and manage reports.")
-            "Live Support" -> NativeComingSoon("Live Support", "Connect with the Connect Social support team.")
-            "Admin" -> NativeComingSoon("Admin", "Administration tools are available to authorized admins.")
-            "Premium Verification" -> NativeComingSoon("Premium Verification", "View your verification status and premium options.")
+            "Report Center" -> NativeReportCenter(uid = uid, email = email)
+            "Live Support" -> NativeLiveSupport(uid = uid)
+            "Admin" -> NativeAdminDashboard(uid = uid)
+            "Premium Verification" -> NativePremiumVerification(uid = uid)
         }
     }
 }
@@ -857,6 +859,248 @@ private fun NativeMoreMenu(
         }
     }
 }
+
+
+private data class NativeReportItem(val id:String,val category:String,val details:String,val target:String,val status:String,val reporter:String)
+private data class NativeSupportItem(val id:String,val text:String,val senderUid:String)
+
+@Composable
+private fun NativeReportCenter(uid:String,email:String) {
+    val db=remember { FirebaseFirestore.getInstance() }
+    var category by remember { mutableStateOf("Account") }
+    var target by remember { mutableStateOf("") }
+    var details by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("") }
+    var sending by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().background(DeepNavy).imePadding().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        Text("Report Center",color=NativePrimaryText,fontSize=25.sp,fontWeight=FontWeight.Bold)
+        Text("Tell the Connect Social team about a problem. Reports are private and reviewed by an administrator.",color=MutedText)
+        Text("What are you reporting?",color=NativePrimaryText,fontWeight=FontWeight.SemiBold)
+        listOf("Account","Post","Message","Harassment or bullying","Other problem").forEach { option ->
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if(category==option) ConnectBlue.copy(alpha=0.18f) else Panel).clickable { category=option }.padding(10.dp),verticalAlignment=Alignment.CenterVertically) {
+                RadioButton(selected=category==option,onClick={category=option}); Text(option,color=NativePrimaryText)
+            }
+        }
+        OutlinedTextField(value=target,onValueChange={target=it.take(160)},modifier=Modifier.fillMaxWidth(),label={Text("Username or link (optional)")},singleLine=true)
+        OutlinedTextField(value=details,onValueChange={details=it.take(1500)},modifier=Modifier.fillMaxWidth().heightIn(min=130.dp),label={Text("Tell us what happened")},minLines=4)
+        Button(enabled=!sending && details.isNotBlank(),modifier=Modifier.fillMaxWidth(),onClick={
+            sending=true; status="Submitting report…"
+            db.collection("reports").add(mapOf("uid" to uid,"email" to email,"category" to category,"target" to target.trim(),"details" to details.trim(),"status" to "open","createdAt" to FieldValue.serverTimestamp()))
+                .addOnSuccessListener { details="";target="";status="Your report was submitted. Thank you for helping keep Connect Social safe.";sending=false }
+                .addOnFailureListener { status="Could not submit report: "+(it.localizedMessage ?: "Please try again.");sending=false }
+        }) { Text(if(sending) "Submitting…" else "Submit report") }
+        if(status.isNotBlank()) Text(status,color=Color(0xFF93C5FD))
+    }
+}
+
+@Composable
+private fun NativeLiveSupport(uid:String) {
+    val db=remember { FirebaseFirestore.getInstance() }
+    val thread=remember(uid) { db.collection("supportThreads").document(uid) }
+    var messages by remember { mutableStateOf<List<NativeSupportItem>>(emptyList()) }
+    var draft by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("Connecting to Connect Support…") }
+    var sending by remember { mutableStateOf(false) }
+    DisposableEffect(uid) {
+        thread.get().addOnSuccessListener { snap ->
+            if(!snap.exists()) thread.set(mapOf("uid" to uid,"members" to listOf(uid,CONNECT_ADMIN_UID),"createdAt" to FieldValue.serverTimestamp()))
+                .addOnFailureListener { status="Could not start support: "+(it.localizedMessage ?: "Try again.") }
+        }.addOnFailureListener { status="Could not open support: "+(it.localizedMessage ?: "Try again.") }
+        val listener=thread.collection("messages").orderBy("createdAt",Query.Direction.ASCENDING).limit(100)
+            .addSnapshotListener { snap,error ->
+                if(error!=null) status="Support chat unavailable: "+(error.localizedMessage ?: "Try again.")
+                else { messages=snap?.documents?.map { d -> NativeSupportItem(d.id,d.getString("text").orEmpty(),d.getString("uid").orEmpty()) }.orEmpty(); status=if(messages.isEmpty()) "Send a message to start a conversation." else "" }
+            }
+        onDispose { listener.remove() }
+    }
+    Column(Modifier.fillMaxSize().background(DeepNavy).padding(16.dp)) {
+        Text("Live Support",color=NativePrimaryText,fontSize=25.sp,fontWeight=FontWeight.Bold)
+        Text("Message the Connect Social support team. Replies appear here.",color=MutedText)
+        Spacer(Modifier.height(10.dp))
+        Column(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(Panel).verticalScroll(rememberScrollState()).padding(12.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
+            messages.forEach { m ->
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=if(m.senderUid==uid) Arrangement.End else Arrangement.Start) {
+                    Column(Modifier.widthIn(max=290.dp).clip(RoundedCornerShape(13.dp)).background(if(m.senderUid==uid) ConnectBlue else DeepNavy).padding(11.dp)) {
+                        Text(m.text,color=Color.White); Text(if(m.senderUid==uid) "You" else "Connect Support",color=Color.White.copy(alpha=0.7f),fontSize=10.sp)
+                    }
+                }
+            }
+            if(status.isNotBlank()) Text(status,color=MutedText,fontSize=12.sp)
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+            OutlinedTextField(value=draft,onValueChange={draft=it.take(1200)},modifier=Modifier.weight(1f),placeholder={Text("Write a message…")},maxLines=4)
+            Spacer(Modifier.width(7.dp))
+            Button(enabled=draft.isNotBlank() && !sending,onClick={
+                val body=draft.trim();sending=true
+                thread.get().addOnSuccessListener { snap ->
+                    val createThread:()->Unit = {
+                        thread.collection("messages").add(mapOf("uid" to uid,"text" to body,"createdAt" to FieldValue.serverTimestamp()))
+                            .addOnSuccessListener { draft="";sending=false }
+                            .addOnFailureListener { status="Message failed: "+(it.localizedMessage ?: "Try again.");sending=false }
+                    }
+                    if(snap.exists()) createThread() else thread.set(mapOf("uid" to uid,"members" to listOf(uid,CONNECT_ADMIN_UID),"createdAt" to FieldValue.serverTimestamp()))
+                        .addOnSuccessListener { createThread() }.addOnFailureListener { status="Could not open support: "+(it.localizedMessage ?: "Try again.");sending=false }
+                }.addOnFailureListener { status="Could not send: "+(it.localizedMessage ?: "Try again.");sending=false }
+            }) { Text(if(sending) "…" else "Send") }
+        }
+    }
+}
+
+@Composable
+private fun NativeAdminDashboard(uid:String) {
+    val db=remember { FirebaseFirestore.getInstance() }
+    val authorized=uid==CONNECT_ADMIN_UID
+    var reports by remember { mutableStateOf<List<NativeReportItem>>(emptyList()) }
+    var threads by remember { mutableStateOf<List<String>>(emptyList()) }
+    var selected by remember { mutableStateOf<String?>(null) }
+    var messages by remember { mutableStateOf<List<NativeSupportItem>>(emptyList()) }
+    var reply by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("") }
+    var members by remember { mutableStateOf("—") }
+    var posts by remember { mutableStateOf("—") }
+    var sending by remember { mutableStateOf(false) }
+    LaunchedEffect(uid) {
+        if(!authorized) return@LaunchedEffect
+        db.collection("users").limit(100).get().addOnSuccessListener { members=it.size().toString() }
+        db.collection("posts").limit(100).get().addOnSuccessListener { posts=it.size().toString() }
+        db.collection("reports").orderBy("createdAt",Query.Direction.DESCENDING).limit(50).get().addOnSuccessListener { snap ->
+            reports=snap.documents.map { d -> NativeReportItem(d.id,d.getString("category").orEmpty(),d.getString("details").orEmpty(),d.getString("target").orEmpty(),d.getString("status").orEmpty(),d.getString("email") ?: d.getString("uid").orEmpty()) }
+        }.addOnFailureListener { status="Could not load reports: "+(it.localizedMessage ?: "Try again.") }
+        db.collection("supportThreads").limit(100).get().addOnSuccessListener { threads=it.documents.map { d -> d.id } }
+            .addOnFailureListener { status="Could not load support inbox: "+(it.localizedMessage ?: "Try again.") }
+    }
+    DisposableEffect(selected,authorized) {
+        if(!authorized || selected==null) onDispose { }
+        else {
+            val reg=db.collection("supportThreads").document(selected!!).collection("messages").orderBy("createdAt",Query.Direction.ASCENDING).limit(100)
+                .addSnapshotListener { snap,error ->
+                    if(error!=null) status="Could not load conversation: "+(error.localizedMessage ?: "Try again.")
+                    else messages=snap?.documents?.map { d -> NativeSupportItem(d.id,d.getString("text").orEmpty(),d.getString("uid").orEmpty()) }.orEmpty()
+                }
+            onDispose { reg.remove() }
+        }
+    }
+    if(!authorized) {
+        Column(Modifier.fillMaxSize().background(DeepNavy).padding(24.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+            Text("Admin",color=NativePrimaryText,fontSize=25.sp,fontWeight=FontWeight.Bold)
+            Text("This area is restricted to the authorized Connect Social administrator.",color=MutedText)
+        }
+        return
+    }
+    Column(Modifier.fillMaxSize().background(DeepNavy).verticalScroll(rememberScrollState()).padding(15.dp),verticalArrangement=Arrangement.spacedBy(11.dp)) {
+        Text("Admin Dashboard",color=NativePrimaryText,fontSize=25.sp,fontWeight=FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            Card(Modifier.weight(1f),colors=CardDefaults.cardColors(containerColor=Panel)) { Column(Modifier.padding(13.dp)) { Text(members,color=NativePrimaryText,fontSize=22.sp,fontWeight=FontWeight.Bold);Text("Members (max 100)",color=MutedText) } }
+            Card(Modifier.weight(1f),colors=CardDefaults.cardColors(containerColor=Panel)) { Column(Modifier.padding(13.dp)) { Text(posts,color=NativePrimaryText,fontSize=22.sp,fontWeight=FontWeight.Bold);Text("Posts (max 100)",color=MutedText) } }
+        }
+        Text("Member reports",color=NativePrimaryText,fontSize=19.sp,fontWeight=FontWeight.Bold)
+        if(reports.isEmpty()) Text("No reports found.",color=MutedText)
+        reports.forEach { r ->
+            Card(colors=CardDefaults.cardColors(containerColor=Panel)) {
+                Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                    Text(r.category+" · "+r.status,color=NativePrimaryText,fontWeight=FontWeight.Bold)
+                    Text(r.reporter,color=MutedText,fontSize=11.sp)
+                    if(r.target.isNotBlank()) Text("Target: "+r.target,color=MutedText,fontSize=12.sp)
+                    Text(r.details,color=NativePrimaryText)
+                    if(r.status=="open") Button(onClick={
+                        db.collection("reports").document(r.id).update(mapOf("status" to "reviewed","reviewedAt" to FieldValue.serverTimestamp(),"reviewedBy" to uid))
+                            .addOnSuccessListener { reports=reports.map { old -> if(old.id==r.id) old.copy(status="reviewed") else old } }
+                            .addOnFailureListener { status="Could not update report: "+(it.localizedMessage ?: "Try again.") }
+                    }) { Text("Mark reviewed") }
+                }
+            }
+        }
+        Text("Support inbox",color=NativePrimaryText,fontSize=19.sp,fontWeight=FontWeight.Bold)
+        if(selected==null) {
+            if(threads.isEmpty()) Text("No support conversations yet.",color=MutedText)
+            threads.forEach { threadId ->
+                Card(Modifier.fillMaxWidth().clickable { selected=threadId },colors=CardDefaults.cardColors(containerColor=Panel)) {
+                    Text("Member conversation · "+threadId.take(12),color=NativePrimaryText,modifier=Modifier.padding(14.dp))
+                }
+            }
+        } else {
+            TextButton(onClick={selected=null;messages=emptyList()}) { Text("← Back to inbox") }
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Panel).padding(12.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+                messages.forEach { m -> Text((if(m.senderUid==uid) "Admin: " else "Member: ")+m.text,color=NativePrimaryText) }
+            }
+            OutlinedTextField(value=reply,onValueChange={reply=it.take(1200)},modifier=Modifier.fillMaxWidth(),label={Text("Reply to member")})
+            Button(enabled=reply.isNotBlank() && !sending,onClick={
+                sending=true
+                db.collection("supportThreads").document(selected!!).collection("messages")
+                    .add(mapOf("uid" to uid,"text" to reply.trim(),"createdAt" to FieldValue.serverTimestamp()))
+                    .addOnSuccessListener { reply="";sending=false }
+                    .addOnFailureListener { status="Reply failed: "+(it.localizedMessage ?: "Try again.");sending=false }
+            }) { Text(if(sending) "Sending…" else "Send reply") }
+        }
+        if(status.isNotBlank()) Text(status,color=Color(0xFF93C5FD))
+    }
+}
+
+@Composable
+private fun NativePremiumVerification(uid:String) {
+    val db=remember { FirebaseFirestore.getInstance() }
+    var plan by remember { mutableStateOf("monthly") }
+    var kind by remember { mutableStateOf("Creator") }
+    var link by remember { mutableStateOf("") }
+    var reason by remember { mutableStateOf("") }
+    var username by remember { mutableStateOf("") }
+    var displayName by remember { mutableStateOf("Connect Social member") }
+    var status by remember { mutableStateOf("Checking your verification status…") }
+    var loading by remember { mutableStateOf(true) }
+    var submitted by remember { mutableStateOf(false) }
+    var sending by remember { mutableStateOf(false) }
+    LaunchedEffect(uid) {
+        db.collection("users").document(uid).get().addOnSuccessListener { p ->
+            username=p.getString("username").orEmpty();displayName=p.getString("displayName") ?: "Connect Social member"
+        }
+        db.collection("verificationRequests").document(uid).get().addOnSuccessListener { r ->
+            loading=false
+            if(r.exists()) { submitted=true;status=when(r.getString("status")) {
+                "awaiting_payment" -> "Application received — awaiting secure payment setup."
+                "approved" -> "Your verification application has been approved."
+                "rejected" -> "Your previous application was not approved. Contact Connect Support for help."
+                else -> "Application status: "+r.getString("status").orEmpty()
+            } } else status="No application submitted yet."
+        }.addOnFailureListener { loading=false;status="Could not check status: "+(it.localizedMessage ?: "Try again.") }
+    }
+    Column(Modifier.fillMaxSize().background(DeepNavy).imePadding().verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(11.dp)) {
+        Text("Premium Verification",color=NativePrimaryText,fontSize=25.sp,fontWeight=FontWeight.Bold)
+        Text("Apply for Connect Social's blue verification badge. Applications are reviewed by the team.",color=MutedText)
+        Card(colors=CardDefaults.cardColors(containerColor=Panel)) {
+            Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                Text("Application status",color=NativePrimaryText,fontWeight=FontWeight.Bold)
+                Text(status,color=Color(0xFF93C5FD))
+                Text("Payments are not connected. Applying does not charge you or activate Premium.",color=MutedText,fontSize=12.sp)
+            }
+        }
+        Text("Choose a plan",color=NativePrimaryText,fontWeight=FontWeight.SemiBold)
+        listOf("weekly" to "Weekly · ₦1,000","monthly" to "Monthly · ₦3,000","yearly" to "Yearly · ₦25,000").forEach { (key,label) ->
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(11.dp)).background(if(plan==key) ConnectBlue.copy(alpha=0.18f) else Panel).clickable { plan=key }.padding(9.dp),verticalAlignment=Alignment.CenterVertically) {
+                RadioButton(selected=plan==key,onClick={plan=key});Text(label,color=NativePrimaryText)
+            }
+        }
+        Text("Application type",color=NativePrimaryText,fontWeight=FontWeight.SemiBold)
+        listOf("Creator","Business","Organization","Other").forEach { option ->
+            Row(Modifier.fillMaxWidth().clickable { kind=option },verticalAlignment=Alignment.CenterVertically) {
+                RadioButton(selected=kind==option,onClick={kind=option});Text(option,color=NativePrimaryText)
+            }
+        }
+        OutlinedTextField(value=link,onValueChange={link=it.take(300)},modifier=Modifier.fillMaxWidth(),label={Text("Public website or profile link (optional)")},singleLine=true)
+        OutlinedTextField(value=reason,onValueChange={reason=it.take(800)},modifier=Modifier.fillMaxWidth().heightIn(min=120.dp),label={Text("Why should your account be verified?")},minLines=4)
+        Button(enabled=!loading && !submitted && !sending && reason.isNotBlank(),modifier=Modifier.fillMaxWidth(),onClick={
+            sending=true
+            val cleanLink=link.trim().let { v -> if(v.isBlank() || v.startsWith("https://") || v.startsWith("http://")) v else "https://"+v }
+            val price=when(plan) { "weekly" -> "₦1,000"; "yearly" -> "₦25,000"; else -> "₦3,000" }
+            val payload=mapOf("uid" to uid,"username" to username,"displayName" to displayName,"plan" to plan,"currency" to "NGN","country" to "NG","price" to price,"applicationType" to kind,"publicLink" to cleanLink,"reason" to reason.trim(),"status" to "awaiting_payment","paymentStatus" to "not_connected","createdAt" to FieldValue.serverTimestamp())
+            db.collection("verificationRequests").document(uid).set(payload)
+                .addOnSuccessListener { submitted=true;sending=false;status="Application received — awaiting secure payment setup." }
+                .addOnFailureListener { sending=false;status="Could not submit application: "+(it.localizedMessage ?: "Try again.") }
+        }) { Text(if(sending) "Submitting…" else "Submit application") }
+        if(loading) CircularProgressIndicator(color=ConnectBlue)
+    }
+}
+
 
 @Composable
 private fun NativeThemeScreen(lightTheme: Boolean, onThemeChange: (Boolean) -> Unit) {
