@@ -1188,7 +1188,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
         val royalBlue = Color(0xFF0636A8)
         val electricBlue = Color(0xFF087BFF)
         val postBlue = Brush.linearGradient(
-            colors = listOf(Color(0xFF031B58), Color(0xFF063A9E), Color(0xFF0759D6))
+            colors = listOf(Color(0xFF0A2D68), Color(0xFF104CA8), Color(0xFF1767CE))
         )
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0A2D68), Color(0xFF104CA8), Color(0xFF1767CE))))) {
             Column(
@@ -1264,21 +1264,32 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                         Spacer(Modifier.weight(1f))
                         Text("•••", color = Color.White, fontSize = 20.sp)
                     }
-                    Spacer(Modifier.height(14.dp))
-                    if (post.imageData.isNotBlank()) {
-                        val postBitmap = remember(post.id, post.imageData) {
-                            try { val bytes = Base64.decode(post.imageData, Base64.DEFAULT); BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() } catch (_: Exception) { null }
-                        }
-                        if (postBitmap != null) Image(bitmap = postBitmap, contentDescription = "Original post photo", modifier = Modifier.fillMaxWidth().heightIn(max = 170.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop)
-                    }
-                    Spacer(Modifier.height(14.dp))
-                    Column(Modifier.fillMaxWidth()) {
+                    Spacer(Modifier.height(12.dp))
+                    // Full caption and hashtags appear above the photo, as approved.
+                    if (post.text.isNotBlank()) {
                         Text(
-                            post.text.ifBlank { " " },
+                            post.text,
+                            modifier = Modifier.fillMaxWidth(),
                             color = Color.White,
                             fontSize = 16.sp,
                             lineHeight = 24.sp
                         )
+                        Spacer(Modifier.height(14.dp))
+                    }
+                    if (post.imageData.isNotBlank()) {
+                        val postBitmap = remember(post.id, post.imageData) {
+                            try { val bytes = Base64.decode(post.imageData, Base64.DEFAULT); BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() } catch (_: Exception) { null }
+                        }
+                        if (postBitmap != null) {
+                            Image(
+                                bitmap = postBitmap,
+                                contentDescription = "Original post photo",
+                                modifier = Modifier.fillMaxWidth()
+                                    .heightIn(max = 280.dp)
+                                    .clip(RoundedCornerShape(16.dp)),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
                     }
                     Spacer(Modifier.height(14.dp))
                     Divider(color = Color.White.copy(alpha = 0.22f))
