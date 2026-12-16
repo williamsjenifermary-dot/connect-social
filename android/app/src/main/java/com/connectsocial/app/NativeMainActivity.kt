@@ -2714,7 +2714,7 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
         }
     }
 
-    Column(Modifier.fillMaxSize().background(DeepNavy).then(modifier).imePadding()) {
+    Column(Modifier.fillMaxSize().background(DeepNavy).then(modifier)) {
         Row(
             Modifier.fillMaxWidth().background(if (nativeLightMode) Color(0xFFE7EEF9) else Color(0xFF0B1D36)).padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -2802,7 +2802,7 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
         }
         if (status.isNotBlank()) Text(status, color = MutedText, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 12.dp))
         Surface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().imePadding(),
             color = if (nativeLightMode) Color(0xFFE7EEF9) else Color(0xFF0B1D36),
             shadowElevation = 12.dp
         ) {
@@ -2922,7 +2922,9 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
         }
     }
 
-    LaunchedEffect(messages.size) {
+    val density = LocalDensity.current
+    val imeBottom = WindowInsets.ime.getBottom(density)
+    LaunchedEffect(messages.size, imeBottom) {
         if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
     }
     selectedMessage?.let { msg ->
