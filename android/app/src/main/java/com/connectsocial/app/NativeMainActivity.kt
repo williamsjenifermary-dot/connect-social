@@ -2764,7 +2764,7 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
                                 )
                             }
                             if (msg.text.isNotBlank()) Text(msg.text, color = NativePrimaryText)
-                            if (msg.voiceId.isNotBlank()) NativeVoiceNote(msg.voiceId, msg.voiceDuration)
+                            if (msg.voiceId.isNotBlank()) NativeVoiceNote(msg.voiceId, msg.voiceDuration, mine)
                             if (mine) Text(
                                 if (msg.readBy == friend.uid) "✓✓ Seen" else "✓ Sent",
                                 color = Color(0xFFBFDBFE), fontSize = 10.sp,
@@ -3142,7 +3142,7 @@ private fun NativeNotifications(uid: String) {
 }
 
 @Composable
-private fun NativeVoiceNote(voiceId: String, duration: Int) {
+private fun NativeVoiceNote(voiceId: String, duration: Int, mine: Boolean) {
     val context = LocalContext.current
     var player by remember(voiceId) { mutableStateOf<MediaPlayer?>(null) }
     var cachedFile by remember(voiceId) { mutableStateOf<File?>(null) }
@@ -3154,73 +3154,103 @@ private fun NativeVoiceNote(voiceId: String, duration: Int) {
         onDispose { player?.release(); player = null }
     }
 
-    Button(
-        onClick = {
-            if (player?.isPlaying == true) {
-                player?.pause()
-                playing = false
-            } else if (player != null) {
-                player?.start()
-                playing = true
-            } else if (!loading) {
-                val local = cachedFile
-                if (local != null && local.exists()) {
-                    player = MediaPlayer().apply {
-                        setDataSource(local.absolutePath)
-                        setOnPreparedListener { it.start(); playing = true }
-                        setOnCompletionListener { playing = false; it.seekTo(0) }
-                        prepareAsync()
-                    }
-                } else {
-                    loading = true
-                    FirebaseAuth.getInstance().currentUser?.getIdToken(true)?.addOnSuccessListener { token ->
-                        Thread {
-                            var connection: HttpURLConnection? = null
-                            var failure: String? = null
-                            var downloaded: File? = null
-                            try {
-                                connection = (URL("https://polished-haze-40d5.williamsjenifermary.workers.dev/listen?id=" + java.net.URLEncoder.encode(voiceId, "UTF-8")).openConnection() as HttpURLConnection).apply {
-                                    requestMethod = "GET"
-                                    connectTimeout = 30000
-                                    readTimeout = 30000
-                                    setRequestProperty("Authorization", "Bearer ${token.token}")
-                                }
-                                if (connection.responseCode !in 200..299) throw IllegalStateException("Voice note could not be loaded.")
-                                val file = File(context.cacheDir, "voice-play-${voiceId}.m4a")
-                                connection.inputStream.use { input -> file.outputStream().use { output -> input.copyTo(output) } }
-                                downloaded = file
-                            } catch (e: Exception) { failure = e.localizedMessage ?: "Voice note could not be loaded." }
-                            finally { connection?.disconnect() }
-                            Handler(Looper.getMainLooper()).post {
-                                loading = false
-                                if (failure != null || downloaded == null) error = failure ?: "Voice note could not be loaded."
-                                else {
-                                    cachedFile = downloaded
-                                    player = MediaPlayer().apply {
-                                        setDataSource(downloaded!!.absolutePath)
-                                        setOnPreparedListener { it.start(); playing = true }
-                                        setOnCompletionListener { playing = false; it.seekTo(0) }
-                                        prepareAsync()
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(18.dp))
+            .clickable {
+                if (player?.isPlaying == true) {
+                    player?.pause()
+                    playing = false
+                } else if (player != null) {
+                    player?.start()
+                    playing = true
+                } else if (!loading) {
+                    val local = cachedFile
+                    if (local != null && local.exists()) {
+                        player = MediaPlayer().apply {
+                            setDataSource(local.absolutePath)
+                            setOnPreparedListener { it.start(); playing = true }
+                            setOnCompletionListener { playing = false; it.seekTo(0) }
+                            prepareAsync()
+                        }
+                    } else {
+                        loading = true
+                        FirebaseAuth.getInstance().currentUser?.getIdToken(true)?.addOnSuccessListener { token ->
+                            Thread {
+                                var connection: HttpURLConnection? = null
+                                var failure: String? = null
+                                var downloaded: File? = null
+                                try {
+                                    connection = (URL("https://polished-haze-40d5.williamsjenifermary.workers.dev/listen?id=" + java.net.URLEncoder.encode(voiceId, "UTF-8")).openConnection() as HttpURLConnection).apply {
+                                        requestMethod = "GET"
+                                        connectTimeout = 30000
+                                        readTimeout = 30000
+                                        setRequestProperty("Authorization", "Bearer ${token.token}")
+                                    }
+                                    if (connection.responseCode !in 200..299) throw IllegalStateException("Voice note could not be loaded.")
+                                    val file = File(context.cacheDir, "voice-play-${voiceId}.m4a")
+                                    connection.inputStream.use { input -> file.outputStream().use { output -> input.copyTo(output) } }
+                                    downloaded = file
+                                } catch (e: Exception) { failure = e.localizedMessage ?: "Voice note could not be loaded." }
+                                finally { connection?.disconnect() }
+                                Handler(Looper.getMainLooper()).post {
+                                    loading = false
+                                    if (failure != null || downloaded == null) error = failure ?: "Voice note could not be loaded."
+                                    else {
+                                        cachedFile = downloaded
+                                        player = MediaPlayer().apply {
+                                            setDataSource(downloaded!!.absolutePath)
+                                            setOnPreparedListener { it.start(); playing = true }
+                                            setOnCompletionListener { playing = false; it.seekTo(0) }
+                                            prepareAsync()
+                                        }
                                     }
                                 }
-                            }
-                        }.start()
-                    }?.addOnFailureListener {
-                        loading = false
-                        error = it.localizedMessage ?: "Couldn't authenticate voice playback."
-                    } ?: run {
-                        loading = false
-                        error = "Please log in again to play this voice note."
+                            }.start()
+                        }?.addOnFailureListener {
+                            loading = false
+                            error = it.localizedMessage ?: "Couldn't authenticate voice playback."
+                        } ?: run {
+                            loading = false
+                            error = "Please log in again to play this voice note."
+                        }
                     }
                 }
             }
-        },
-        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1C4C85)),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
+            .padding(horizontal = 8.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text(if (loading) "…" else if (playing) "Ⅱ" else "▶", color = NativePrimaryText)
-        Spacer(Modifier.width(8.dp))
-        Text(if (duration > 0) "${duration}s voice note" else "Voice note", color = NativePrimaryText, fontSize = 12.sp)
+        Box(
+            Modifier.size(38.dp).background(
+                if (mine) Color(0xFF0A2D68).copy(alpha = 0.45f) else ConnectBlue.copy(alpha = 0.14f),
+                CircleShape
+            ),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(if (loading) "…" else if (playing) "Ⅱ" else "▶",
+                color = if (mine) Color.White else ConnectBlue, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Voice message", color = NativePrimaryText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(if (duration > 0) "${duration}s" else "Audio",
+                    color = NativePrimaryText.copy(alpha = 0.72f), fontSize = 11.sp)
+            }
+            Row(
+                modifier = Modifier.width(112.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                val bars = listOf(7, 13, 9, 17, 11, 19, 8, 14, 6, 16, 10, 18, 8, 12, 6, 15)
+                bars.forEachIndexed { index, height ->
+                    Box(
+                        Modifier.width(3.dp).height(height.dp).clip(CircleShape)
+                            .background(if (playing && index < 8) ConnectBlue else NativePrimaryText.copy(alpha = 0.58f))
+                    )
+                }
+            }
+        }
     }
     if (error.isNotBlank()) Text(error, color = Color(0xFFFCA5A5), fontSize = 10.sp)
 }
