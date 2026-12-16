@@ -1493,10 +1493,10 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
 
                 // Full post card: the post body scrolls internally instead of being shortened.
                 Column(
-                    Modifier.fillMaxWidth().weight(0.58f).verticalScroll(rememberScrollState())
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                    Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState())
+                        .padding(horizontal = 10.dp, vertical = 2.dp)
                         .background(Color(0xFFFFFFFF), RoundedCornerShape(12.dp))
-                        .padding(12.dp)
+                        .padding(9.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(48.dp).background(electricBlue, CircleShape), contentAlignment = Alignment.Center) {
@@ -1560,7 +1560,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
 
                 // Sorting controls
                 Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 4.dp),
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 1.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     listOf("Most relevant", "Newest", "Oldest").forEach { option ->
@@ -1601,9 +1601,9 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                     }
                 } else {
                     LazyColumn(
-                        Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp),
-                        contentPadding = PaddingValues(vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp),
+                        contentPadding = PaddingValues(vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         items(comments.size) { index ->
                             val comment = comments[index]
@@ -1623,7 +1623,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                                 Spacer(Modifier.width(10.dp))
                                 Column(
                                     Modifier.weight(1f).background(Color(0xFFF0F2F5), RoundedCornerShape(18.dp))
-                                        .padding(12.dp)
+                                        .padding(9.dp)
                                 ) {
                                     Text(name, color = Color(0xFF1C1E21), fontWeight = FontWeight.Bold)
                                     Spacer(Modifier.height(3.dp))
