@@ -177,19 +177,27 @@ match /stories/{storyId} {
       allow create: if activeUser()
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.adminIds == [request.auth.uid]
-        && request.resource.data.memberIds is list
-        && request.auth.uid in request.resource.data.memberIds
-        && request.resource.data.memberIds.size() <= 50
+        && request.resource.data.memberIds == [request.auth.uid]
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 60;
-      allow update: if activeUser()
-        && request.auth.uid in resource.data.adminIds
-        && request.resource.data.ownerId == resource.data.ownerId
-        && request.resource.data.adminIds == resource.data.adminIds
-        && request.resource.data.memberIds is list
-        && request.resource.data.memberIds.size() <= 50
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','description','memberIds','updatedAt']);
+      allow update: if activeUser() && (
+        (request.auth.uid in resource.data.adminIds
+          && request.resource.data.ownerId == resource.data.ownerId
+          && request.resource.data.adminIds == resource.data.adminIds
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','description','updatedAt']))
+        ||
+        (!(request.auth.uid in resource.data.memberIds)
+          && request.auth.uid in request.resource.data.memberIds
+          && request.resource.data.memberIds.hasAll(resource.data.memberIds)
+          && request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1
+          && request.resource.data.lastInviteId is string
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds','lastInviteId','updatedAt'])
+          && existsAfter(/databases/$(database)/documents/groupInvites/$(request.resource.data.lastInviteId))
+          && getAfter(/databases/$(database)/documents/groupInvites/$(request.resource.data.lastInviteId)).data.groupId == groupId
+          && getAfter(/databases/$(database)/documents/groupInvites/$(request.resource.data.lastInviteId)).data.to == request.auth.uid
+          && getAfter(/databases/$(database)/documents/groupInvites/$(request.resource.data.lastInviteId)).data.status == 'accepted')
+      );
       allow delete: if activeUser() && resource.data.ownerId == request.auth.uid;
       match /messages/{messageId} {
         allow read: if activeUser() && request.auth.uid in get(/databases/$(database)/documents/groups/$(groupId)).data.memberIds;
@@ -201,6 +209,34 @@ match /stories/{storyId} {
           && request.resource.data.text.size() <= 1000;
         allow update, delete: if false;
       }
+    }
+    match /groupInvites/{inviteId} {
+      allow read: if activeUser() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+      allow create: if activeUser()
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.to != request.auth.uid
+        && request.resource.data.groupId is string
+        && request.resource.data.status == 'pending'
+        && exists(/databases/$(database)/documents/groups/$(request.resource.data.groupId))
+        && request.auth.uid in get(/databases/$(database)/documents/groups/$(request.resource.data.groupId)).data.adminIds
+        && !(request.resource.data.to in get(/databases/$(database)/documents/groups/$(request.resource.data.groupId)).data.memberIds)
+        && (
+          !exists(/databases/$(database)/documents/users/$(request.resource.data.to)/groupPrivacy/settings)
+          || get(/databases/$(database)/documents/users/$(request.resource.data.to)/groupPrivacy/settings).data.whoCanAdd == 'everyone'
+          || (get(/databases/$(database)/documents/users/$(request.resource.data.to)/groupPrivacy/settings).data.whoCanAdd == 'friends'
+            && exists(/databases/$(database)/documents/users/$(request.resource.data.to)/friends/$(request.auth.uid)))
+        );
+      allow update: if activeUser()
+        && resource.data.to == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','respondedAt'])
+        && request.resource.data.status in ['accepted','declined']
+        && (request.resource.data.status == 'declined'
+          || (existsAfter(/databases/$(database)/documents/groups/$(resource.data.groupId))
+            && request.auth.uid in getAfter(/databases/$(database)/documents/groups/$(resource.data.groupId)).data.memberIds
+            && getAfter(/databases/$(database)/documents/groups/$(resource.data.groupId)).data.lastInviteId == inviteId));
+      allow delete: if false;
     }
     match /channels/{channelId} {
       allow read: if activeUser() && (resource.data.visibility == 'public' || request.auth.uid in resource.data.memberIds);
