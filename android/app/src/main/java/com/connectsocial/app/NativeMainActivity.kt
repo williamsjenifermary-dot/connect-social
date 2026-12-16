@@ -2716,7 +2716,7 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
 
     Column(Modifier.fillMaxSize().background(DeepNavy).then(modifier).imePadding()) {
         Row(
-            Modifier.fillMaxWidth().background(Color(0xFF0B1D36)).padding(12.dp),
+            Modifier.fillMaxWidth().background(if (nativeLightMode) Color(0xFFE7EEF9) else Color(0xFF0B1D36)).padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             TextButton(onClick = onBack) { Text("‹ Back", color = Color(0xFF93C5FD)) }
@@ -2802,8 +2802,8 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
         }
         if (status.isNotBlank()) Text(status, color = MutedText, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 12.dp))
         Surface(
-            modifier = Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars),
-            color = Color(0xFF0B1D36),
+            modifier = Modifier.fillMaxWidth(),
+            color = if (nativeLightMode) Color(0xFFE7EEF9) else Color(0xFF0B1D36),
             shadowElevation = 12.dp
         ) {
             Row(
@@ -2814,7 +2814,7 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
                 IconButton(
                     onClick = { photoPicker.launch(arrayOf("image/*")) },
                     enabled = !sending && !uploadingVoice && !recording,
-                    modifier = Modifier.size(42.dp).background(Color(0xFF18365B), CircleShape)
+                    modifier = Modifier.size(42.dp).background(if (nativeLightMode) Color(0xFFDCE8F8) else Color(0xFF18365B), CircleShape)
                 ) {
                     Text("+", color = Color(0xFF93C5FD), fontSize = 25.sp, fontWeight = FontWeight.Medium)
                 }
@@ -2827,9 +2827,9 @@ private fun NativeChat(uid: String, friend: NativeConversationPerson, onBack: ()
                     shape = RoundedCornerShape(26.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = ConnectBlue,
-                        unfocusedBorderColor = Color(0xFF355071),
-                        focusedContainerColor = Color(0xFF142944),
-                        unfocusedContainerColor = Color(0xFF142944),
+                        unfocusedBorderColor = if (nativeLightMode) Color(0xFFB7C6DA) else Color(0xFF355071),
+                        focusedContainerColor = if (nativeLightMode) Color.White else Color(0xFF142944),
+                        unfocusedContainerColor = if (nativeLightMode) Color.White else Color(0xFF142944),
                         focusedTextColor = NativePrimaryText,
                         unfocusedTextColor = NativePrimaryText,
                         cursorColor = ConnectBlue
