@@ -128,19 +128,20 @@ class NativeMainActivity : ComponentActivity() {
         setContent {
             val themePrefs = remember { getSharedPreferences("connect_social_theme", MODE_PRIVATE) }
             var lightTheme by remember { mutableStateOf(themePrefs.getBoolean("lightTheme", false)) }
+            SideEffect { nativeLightMode = lightTheme }
             MaterialTheme(colorScheme = if (lightTheme) lightColorScheme(
                 primary = ConnectBlue, background = Color(0xFFF3F6FC),
                 surface = Color.White, onSurface = Color(0xFF172033),
                 onBackground = Color(0xFF172033), onPrimary = Color.White
             ) else darkColorScheme(
-                primary = ConnectBlue, background = DeepNavy, surface = Panel,
+                primary = ConnectBlue, background = Color(0xFF101827), surface = Color(0xFF182235),
                 onSurface = Color(0xFFEDF2FA), onBackground = Color(0xFFEDF2FA),
                 onPrimary = Color.White
             )) {
-                NativeConnectSocial(lightTheme = lightTheme, onThemeChange = {
-                    lightTheme = it
-                    nativeLightMode = it
-                    themePrefs.edit().putBoolean("lightTheme", it).apply()
+                NativeConnectSocial(lightTheme = lightTheme, onThemeChange = { useLight ->
+                    themePrefs.edit().putBoolean("lightTheme", useLight).commit()
+                    nativeLightMode = useLight
+                    lightTheme = useLight
                 })
             }
         }
@@ -1107,17 +1108,22 @@ private fun NativePremiumVerification(uid:String) {
 private fun NativeThemeScreen(lightTheme: Boolean, onThemeChange: (Boolean) -> Unit) {
     Column(Modifier.fillMaxSize().background(DeepNavy).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Theme", color = NativePrimaryText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Text("Choose the appearance for Connect Social. Your choice is saved on this device.", color = MutedText)
         listOf(false to "Dark Mode", true to "Light Mode").forEach { (light, label) ->
-            Card(Modifier.fillMaxWidth().clickable { onThemeChange(light) },
-                colors = CardDefaults.cardColors(containerColor = Panel)) {
+            Card(
+                Modifier.fillMaxWidth().clickable { if (lightTheme != light) onThemeChange(light) },
+                colors = CardDefaults.cardColors(containerColor = if (lightTheme == light) ConnectBlue.copy(alpha = 0.18f) else Panel),
+                border = if (lightTheme == light) androidx.compose.foundation.BorderStroke(1.dp, ConnectBlue) else null
+            ) {
                 Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(if (light) "☀" else "☾", color = NativePrimaryText, fontSize = 22.sp)
                     Spacer(Modifier.width(14.dp))
-                    Text(label, color = NativePrimaryText, modifier = Modifier.weight(1f))
+                    Text(label, color = NativePrimaryText, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
                     RadioButton(selected = lightTheme == light, onClick = { onThemeChange(light) })
                 }
             }
         }
+        Text(if (lightTheme) "Light mode is active." else "Dark mode is active.", color = Color(0xFF60A5FA), fontWeight = FontWeight.SemiBold)
     }
 }
 
