@@ -1492,7 +1492,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
 
                 // Full post card: the post body scrolls internally instead of being shortened.
                 Column(
-                    Modifier.fillMaxWidth().weight(0.42f).verticalScroll(rememberScrollState())
+                    Modifier.fillMaxWidth().weight(0.85f).verticalScroll(rememberScrollState())
                         .padding(horizontal = 10.dp, vertical = 6.dp)
                         .background(postBlue, RoundedCornerShape(24.dp))
                         .padding(12.dp)
