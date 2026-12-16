@@ -250,12 +250,19 @@ match /stories/{storyId} {
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 60;
       allow update: if activeUser()
-        && (request.auth.uid in resource.data.adminIds
+        && ((request.auth.uid in resource.data.adminIds)
           || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds'])
             && request.resource.data.memberIds is list
             && request.resource.data.memberIds.hasAll(resource.data.memberIds)
+            && resource.data.visibility == 'public'
             && request.auth.uid in request.resource.data.memberIds
-            && request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1));
+            && request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1)
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds'])
+            && request.resource.data.memberIds is list
+            && resource.data.memberIds.hasAll(request.resource.data.memberIds)
+            && request.resource.data.memberIds.size() == resource.data.memberIds.size() - 1
+            && request.auth.uid in resource.data.memberIds
+            && !(request.auth.uid in request.resource.data.memberIds)));
       allow delete: if activeUser() && resource.data.ownerId == request.auth.uid;
       match /posts/{postId} {
         allow read: if activeUser()
