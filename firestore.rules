@@ -15,6 +15,14 @@ service cloud.firestore {
         allow create, delete: if activeUser() && (request.auth.uid == uid || request.auth.uid == friendUid);
       }
       match /private/{privateDoc} { allow read, write: if activeUser() && isSelf(uid); }
+      match /groupPrivacy/{settingsDoc} {
+        allow read: if activeUser();
+        allow create, update: if activeUser() && isSelf(uid)
+          && settingsDoc == 'settings'
+          && request.resource.data.keys().hasOnly(['whoCanAdd','updatedAt'])
+          && request.resource.data.whoCanAdd in ['everyone','friends','nobody'];
+        allow delete: if false;
+      }
       match /following/{targetUid} {
         allow read: if activeUser();
         allow create: if activeUser() && isSelf(uid) && targetUid != uid && request.resource.data.uid == targetUid && existsAfter(/databases/$(database)/documents/users/$(targetUid)/followers/$(uid));
@@ -209,6 +217,7 @@ match /stories/{storyId} {
         && (request.auth.uid in resource.data.adminIds
           || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds'])
             && request.resource.data.memberIds is list
+            && request.resource.data.memberIds.hasAll(resource.data.memberIds)
             && request.auth.uid in request.resource.data.memberIds
             && request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1));
       allow delete: if activeUser() && resource.data.ownerId == request.auth.uid;
