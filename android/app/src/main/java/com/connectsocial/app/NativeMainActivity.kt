@@ -1456,7 +1456,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                     TextButton(onClick = { commentPost = null; onCommentsOpenChange(false) }) {
                         Text("‹", fontSize = 30.sp, color = Color(0xFF1C1E21))
                     }
-                    Text("Comments", color = Color(0xFF1C1E21), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text("${post.name}’s post", color = Color(0xFF1C1E21), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.weight(1f))
                     TextButton(onClick = {
                         val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "${post.name}: ${post.text}") }
@@ -1468,7 +1468,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                             .addOnFailureListener { commentStatus = it.localizedMessage ?: "Couldn’t refresh comments." }
                     }) { Text("↻", color = Color(0xFF1C1E21), fontSize = 20.sp) }
                     Box {
-                        IconButton(onClick = { commentMenuExpanded = true }) { Text("⋮", color = Color.White, fontSize = 25.sp) }
+                        IconButton(onClick = { commentMenuExpanded = true }) { Text("⋮", color = Color(0xFF1C1E21), fontSize = 25.sp) }
                         DropdownMenu(expanded = commentMenuExpanded, onDismissRequest = { commentMenuExpanded = false }) {
                             DropdownMenuItem(text = { Text("Share post") }, onClick = {
                                 commentMenuExpanded = false
@@ -1500,12 +1500,12 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(48.dp).background(electricBlue, CircleShape), contentAlignment = Alignment.Center) {
-                            Text("C", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("C", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
                         }
                         Spacer(Modifier.width(12.dp))
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(post.name, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                Text(post.name, color = Color(0xFF1C1E21), fontSize = 17.sp, fontWeight = FontWeight.Bold)
                                 if (post.verified) {
                                     Spacer(Modifier.width(5.dp))
                                     ConnectVerifiedBadge(Modifier.size(18.dp))
@@ -1554,7 +1554,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                         TextButton(onClick = {
                             val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "${post.name}: ${post.text}") }
                             context.startActivity(Intent.createChooser(send, "Share post"))
-                        }) { Text("Like     Comment     Share", color = Color(0xFF65676B), fontWeight = FontWeight.SemiBold) }
+                        }) { Text("Like       Comment       Share", color = Color(0xFF65676B), fontWeight = FontWeight.SemiBold) }
                     }
                 }
 
@@ -1563,14 +1563,14 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    listOf("Newest First", "Oldest First", "Most Liked").forEach { option ->
+                    listOf("Most relevant", "Newest", "Oldest").forEach { option ->
                         val selected = commentSort == option
                         Surface(
                             modifier = Modifier.clickable {
                                 commentSort = option
-                                val direction = if (option == "Oldest First") Query.Direction.ASCENDING else Query.Direction.DESCENDING
+                                val direction = if (option == "Oldest") Query.Direction.ASCENDING else Query.Direction.DESCENDING
                                 val query = db.collection("posts").document(post.id).collection("comments")
-                                val ordered = if (option == "Most Liked") query.orderBy("likes", Query.Direction.DESCENDING) else query.orderBy("createdAt", direction)
+                                val ordered = if (option == "Most relevant") query.orderBy("likes", Query.Direction.DESCENDING) else query.orderBy("createdAt", direction)
                                 ordered.limit(50).get().addOnSuccessListener { snap ->
                                     comments = snap.documents.map { doc -> NativeComment(doc.id, doc.getString("uid") ?: "", doc.getString("displayName") ?: "Member", doc.getString("text") ?: "", doc.getLong("likes") ?: 0L, (doc.get("likedBy") as? List<*>)?.filterIsInstance<String>() ?: emptyList(), doc.getLong("replyCount") ?: 0L) }
                                 }.addOnFailureListener { status = it.localizedMessage ?: "Couldn't sort comments." }
@@ -1676,7 +1676,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                         }
                     }
                 }
-                if (commentStatus.isNotBlank()) Text(commentStatus, color = Color.White, modifier = Modifier.padding(horizontal = 14.dp, vertical = 3.dp), fontSize = 12.sp)
+                if (commentStatus.isNotBlank()) Text(commentStatus, color = Color(0xFF65676B), modifier = Modifier.padding(horizontal = 14.dp, vertical = 3.dp), fontSize = 12.sp)
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     color = Color(0xFFFFFFFF),
@@ -1690,7 +1690,7 @@ private fun HomeFeed(email: String, uid: String, onSignOut: () -> Unit, onOpenPr
                             value = commentText,
                             onValueChange = { commentText = it },
                             modifier = Modifier.weight(1f),
-                            placeholder = { Text("Write a comment…", color = Color(0xFFBBD7FF)) },
+                            placeholder = { Text("Write a comment…", color = Color(0xFF65676B)) },
                             maxLines = 3,
                             shape = RoundedCornerShape(26.dp),
                             colors = OutlinedTextFieldDefaults.colors(
