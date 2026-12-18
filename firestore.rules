@@ -248,9 +248,13 @@ match /stories/{storyId} {
         && request.resource.data.posting in ['admins','members']
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 60;
+        && request.resource.data.name.size() <= 60
+        && !request.resource.data.keys().hasAny(['verified','verifiedAt','verifiedBy']);
       allow update: if activeUser()
-        && ((request.auth.uid in resource.data.adminIds)
+        && ((isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','description','visibility','posting','allowComments','allowReactions','allowInvites','notifications','updatedAt','memberIds','verified','verifiedAt','verifiedBy']))
+          || (request.auth.uid in resource.data.adminIds
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','description','visibility','posting','allowComments','allowReactions','allowInvites','notifications','updatedAt','memberIds']))
           || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds'])
             && request.resource.data.memberIds is list
             && request.resource.data.memberIds.hasAll(resource.data.memberIds)
@@ -265,19 +269,25 @@ match /stories/{storyId} {
             && !(request.auth.uid in request.resource.data.memberIds)));
       allow delete: if activeUser() && resource.data.ownerId == request.auth.uid;
       match /posts/{postId} {
-        allow read: if activeUser()
-          && (get(/databases/$(database)/documents/channels/$(channelId)).data.visibility == 'public'
-            || request.auth.uid in get(/databases/$(database)/documents/channels/$(channelId)).data.memberIds);
-        allow create: if activeUser()
-          && request.auth.uid in get(/databases/$(database)/documents/channels/$(channelId)).data.memberIds
-          && (get(/databases/$(database)/documents/channels/$(channelId)).data.posting == 'members'
-            || request.auth.uid in get(/databases/$(database)/documents/channels/$(channelId)).data.adminIds)
-          && request.resource.data.uid == request.auth.uid
-          && request.resource.data.text is string
-          && request.resource.data.text.size() > 0
-          && request.resource.data.text.size() <= 2000;
+        allow read: if activeUser() && (get(/databases/$(database)/documents/channels/$(channelId)).data.visibility == 'public' || request.auth.uid in get(/databases/$(database)/documents/channels/$(channelId)).data.memberIds);
+        allow create: if activeUser() && request.auth.uid in get(/databases/$(database)/documents/channels/$(channelId)).data.memberIds && (get(/databases/$(database)/documents/channels/$(channelId)).data.posting == 'members' || request.auth.uid in get(/databases/$(database)/documents/channels/$(channelId)).data.adminIds) && request.resource.data.uid == request.auth.uid && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000;
         allow update, delete: if false;
       }
+    }
+    match /channelVerificationRequests/{requestId} {
+      allow create: if activeUser()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.channelId is string
+        && exists(/databases/$(database)/documents/channels/$(request.resource.data.channelId))
+        && get(/databases/$(database)/documents/channels/$(request.resource.data.channelId)).data.ownerId == request.auth.uid
+        && request.resource.data.keys().hasOnly(['channelId','channelName','ownerUid','status','createdAt']);
+      allow read: if activeUser() && (isAdmin() || resource.data.ownerUid == request.auth.uid);
+      allow update: if isAdmin() && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','reviewedAt','reviewedBy'])
+        && request.resource.data.status in ['approved','rejected']
+        && request.resource.data.reviewedBy == request.auth.uid;
+      allow delete: if false;
     }
     match /reports/{reportId} {
       allow create: if activeUser() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'open' && request.resource.data.details is string && request.resource.data.details.size() <= 1500;
