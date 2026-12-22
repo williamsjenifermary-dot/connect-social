@@ -1,26 +1,63 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    function signedIn() { return request.auth != null; }
-    function channelData(channelId) {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function channelDoc(channelId) {
       return firestore.get(/databases/(default)/documents/channels/$(channelId)).data;
     }
 
-    // Channel post photos and videos
-    match /channel-posts/{channelId}/{uid}/{fileName} {
+    function isChannelMember(channelId) {
+      return signedIn()
+        && request.auth.uid in channelDoc(channelId).get('memberIds', []);
+    }
+
+    function isChannelManager(channelId) {
+      return signedIn()
+        && (channelDoc(channelId).get('ownerId', '') == request.auth.uid
+          || request.auth.uid in channelDoc(channelId).get('moderatorIds', []));
+    }
+
+    // Channel banner and channel profile/logo images: only the creator can upload or replace.
+    match /channels/{channelId}/{imageType}/{fileName} {
       allow read: if signedIn();
       allow create, update: if signedIn()
+        && imageType in ['banner', 'profile']
+        && channelDoc(channelId).get('ownerId', '') == request.auth.uid
+        && request.resource.size < 3 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if signedIn()
+        && imageType in ['banner', 'profile']
+        && channelDoc(channelId).get('ownerId', '') == request.auth.uid;
+    }
+
+    // Channel post images and videos: any channel member can upload.
+    match /channels/{channelId}/posts/{uid}/{fileName} {
+      allow read: if signedIn();
+      allow create, update: if isChannelMember(channelId)
         && request.auth.uid == uid
         && request.resource.size < 25 * 1024 * 1024
         && (request.resource.contentType.matches('image/.*')
           || request.resource.contentType.matches('video/.*'));
       allow delete: if signedIn()
-        && (request.auth.uid == uid
-          || channelData(channelId).ownerId == request.auth.uid
-          || request.auth.uid in channelData(channelId).get('moderatorIds', []));
+        && (request.auth.uid == uid || isChannelManager(channelId));
     }
 
-    // User profile photos and channel banner/avatar images
+    // Backward compatibility for post media already uploaded by the current website.
+    match /channel-posts/{channelId}/{uid}/{fileName} {
+      allow read: if signedIn();
+      allow create, update: if isChannelMember(channelId)
+        && request.auth.uid == uid
+        && request.resource.size < 25 * 1024 * 1024
+        && (request.resource.contentType.matches('image/.*')
+          || request.resource.contentType.matches('video/.*'));
+      allow delete: if signedIn()
+        && (request.auth.uid == uid || isChannelManager(channelId));
+    }
+
+    // Existing user profile picture uploads.
     match /avatars/{uid}/{fileName} {
       allow read: if signedIn();
       allow create, update: if signedIn()
