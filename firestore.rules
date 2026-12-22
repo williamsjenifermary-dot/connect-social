@@ -290,24 +290,42 @@ match /stories/{storyId} {
         allow delete: if false;
       }
       match /posts/{postId} {
-        function channelMemberCanPost() {
-          let channel = get(/databases/$(database)/documents/channels/$(channelId)).data;
-          let moderationPath = /databases/$(database)/documents/channels/$(channelId)/moderation/$(request.auth.uid);
-          return request.auth.uid in channel.memberIds
-            && request.auth.uid == channel.ownerId
-            && (!exists(moderationPath)
-              || get(moderationPath).data.status != 'restricted'
-              || (get(moderationPath).data.permanent != true && get(moderationPath).data.until <= request.time));
+        function channelDoc() {
+          return get(/databases/$(database)/documents/channels/$(channelId)).data;
         }
-        allow read: if activeUser() && (get(/databases/$(database)/documents/channels/$(channelId)).data.visibility == 'public' || request.auth.uid in get(/databases/$(database)/documents/channels/$(channelId)).data.memberIds);
+        function canManageChannelPost() {
+          return activeUser() && (
+            channelDoc().ownerId == request.auth.uid
+            || (request.auth.uid in channelDoc().get('moderatorIds', [])
+              && resource.data.uid != channelDoc().ownerId)
+            || resource.data.uid == request.auth.uid
+          );
+        }
+        allow read: if activeUser() && (channelDoc().visibility == 'public' || request.auth.uid in channelDoc().memberIds);
         allow create: if activeUser()
-          && channelMemberCanPost()
+          && request.auth.uid in channelDoc().memberIds
+          && request.auth.uid == channelDoc().ownerId
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.text is string
           && request.resource.data.text.size() <= 2000
           && request.resource.data.keys().hasOnly(['uid','displayName','text','mediaUrl','mediaType','createdAt'])
           && request.resource.data.mediaType in ['', 'image', 'video'];
-        allow update, delete: if false;
+        allow update: if activeUser()
+          && channelDoc().ownerId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pinned','pinnedAt'])
+          && request.resource.data.pinned is bool;
+        allow delete: if canManageChannelPost();
+        match /comments/{commentId} {
+          allow read: if activeUser();
+          allow create: if activeUser() && request.resource.data.uid == request.auth.uid;
+          allow delete: if canManageChannelPost();
+          allow update: if false;
+        }
+        match /reactions/{reactionUid} {
+          allow read: if activeUser();
+          allow create, update: if activeUser() && request.auth.uid == reactionUid && request.resource.data.uid == request.auth.uid;
+          allow delete: if canManageChannelPost() || (activeUser() && request.auth.uid == reactionUid);
+        }
       }
     }
     match /channelReports/{reportId} {
