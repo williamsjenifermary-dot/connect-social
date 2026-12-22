@@ -26,7 +26,7 @@
   .cs-channel-modal>header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--line);z-index:2}
   .cs-channel-modal>header button{width:40px;height:40px;border:0;border-radius:50%;background:var(--surface-2);color:var(--text);font-size:24px}
   .cs-channel-modal-body{padding:16px;max-width:760px;margin:auto}.cs-channel-modal-body label{display:block;margin:12px 0;color:var(--text);font-weight:700}.cs-channel-modal-body input,.cs-channel-modal-body textarea,.cs-channel-modal-body select{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--text);box-sizing:border-box}.cs-channel-primary{padding:12px 18px;border:0;border-radius:10px;background:#1769e8;color:#fff;font-weight:800}.cs-channel-warning{padding:12px;border-radius:10px;background:#fff0d8;color:#824700}
-  .cs-channel-menu{position:absolute;top:58px;right:10px;z-index:1000003;min-width:210px;max-width:calc(100vw - 24px);padding:7px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:0 12px 35px #0006}.cs-channel-menu button{display:block;width:100%;padding:13px;border:0;border-radius:10px;background:transparent;color:var(--text);text-align:left;font-weight:700}.cs-channel-menu button:active{background:var(--surface-2)}
+  .cs-channel-post-more{margin-left:auto;flex:0 0 38px;width:38px;height:38px;border:0;border-radius:50%;background:var(--surface-2);color:var(--text);font-size:18px}.cs-channel-post-menu{position:absolute;right:10px;top:48px;z-index:20;min-width:150px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:0 10px 30px #0005}.cs-channel-post-menu button{display:block;width:100%;padding:11px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left;font-weight:700}.cs-channel-post-card{position:relative}.cs-channel-menu{position:absolute;top:58px;right:10px;z-index:1000003;min-width:210px;max-width:calc(100vw - 24px);padding:7px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:0 12px 35px #0006}.cs-channel-menu button{display:block;width:100%;padding:13px;border:0;border-radius:10px;background:transparent;color:var(--text);text-align:left;font-weight:700}.cs-channel-menu button:active{background:var(--surface-2)}
   .cs-manage-member{padding:12px 0;border-bottom:1px solid var(--line)}.cs-manage-member>div:first-child{display:grid;gap:4px}.cs-manage-member small{color:var(--muted);overflow-wrap:anywhere}.cs-manage-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.cs-manage-actions button,.cs-channel-member-option button{padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);color:var(--text)}
   .cs-channel-member-option{display:flex!important;align-items:center;justify-content:space-between;gap:10px}.cs-channel-full-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}.cs-channel-post-media,.cs-channel-post-card video{display:block;width:100%;max-height:480px;object-fit:contain;margin-top:10px;border-radius:12px;background:#000}.cs-channel-media-label{display:inline-flex!important;align-items:center;gap:6px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);font-size:12px}
   .cs-channel-cover{overflow:hidden;border:1px solid var(--line);border-radius:18px;background:var(--surface);margin:12px 0 18px;color:var(--text)}
@@ -120,11 +120,42 @@
     };
     renderPage(activeChannel);
     stopChannelDoc=ref.onSnapshot(liveSnap=>{if(!liveSnap.exists||!activeChannel||activeChannel.id!==id)return;activeChannel={id,...liveSnap.data()};const live=activeChannel,count=(live.memberIds||[]).length,joined=(live.memberIds||[]).includes(me.uid);if($("#csChannelScreen")){const title=$("#csChannelScreen .cs-channel-full-name h1"),meta=$("#csChannelScreen .cs-channel-full-name small"),avatar=$("#csChannelScreen .cs-channel-full-avatar"),banner=$("#csChannelScreen .cs-channel-full-banner"),desc=$("#csChannelScreen .cs-channel-full-description"),follow=$("#csChannelFollow");if(title)title.innerHTML=esc(live.name||"Channel")+(live.verified?' <i class="cs-ms-check">✓</i>':'')+(count>=1000?' <i class="cs-ms-gold">P</i>':'');if(meta)meta.textContent=count.toLocaleString()+" followers · "+ownerName;if(avatar)avatar.innerHTML=live.avatarUrl?'<img src="'+esc(live.avatarUrl)+'" alt="">':esc((live.name||"C").trim().slice(0,2).toUpperCase());if(banner)banner.style.backgroundImage=live.bannerUrl?'url("'+String(live.bannerUrl).replace(/["\\]/g,"")+'")':"";if(desc)desc.textContent=live.description||"No channel description yet.";if(follow){follow.textContent=joined?"Following":"＋ Follow";follow.classList.toggle("following",joined);}}else if($("#csMilestoneScreen"))openMilestones(activeChannel);},e=>console.warn("Channel updates:",e));
+    const canDeletePost=p=>isCreator||(isModerator(activeChannel)&&p.uid!==ownerId)||p.uid===me.uid;
+    const removePost=async(postId,p)=>{
+      if(!canDeletePost(p))return;
+      if(!confirm("Are you sure you want to delete this post? This cannot be undone."))return;
+      try{
+        const postRef=ref.collection("posts").doc(postId);
+        for(const sub of ["comments","reactions"]){
+          const snap=await postRef.collection(sub).get();
+          for(let i=0;i<snap.docs.length;i+=450){const batch=db.batch();snap.docs.slice(i,i+450).forEach(doc=>batch.delete(doc.ref));await batch.commit();}
+        }
+        if(p.mediaUrl){try{await firebase.storage().refFromURL(p.mediaUrl).delete();}catch(err){console.warn("Post media cleanup:",err);}}
+        await postRef.delete();
+      }catch(err){alert("Could not delete post: "+err.message);}
+    };
+    const togglePostPin=async(postId,p)=>{
+      if(!isCreator)return;
+      try{await ref.collection("posts").doc(postId).update({pinned:!p.pinned,pinnedAt:!p.pinned?stamp():firebase.firestore.FieldValue.delete()});}
+      catch(err){alert("Could not update pinned post: "+err.message);}
+    };
+    const postMenu=(button,postId,p)=>{
+      const old=$("#csPostMenu");if(old)old.remove();
+      const menuEl=document.createElement("div");menuEl.id="csPostMenu";menuEl.className="cs-channel-post-menu";
+      let items="";
+      if(canDeletePost(p))items+='<button type="button" data-post-action="delete">Delete Post</button>';
+      if(isCreator)items+='<button type="button" data-post-action="pin">'+(p.pinned?"Unpin Post":"Pin Post")+'</button>';
+      if(!items)return;
+      menuEl.innerHTML=items;button.closest(".cs-channel-post-card").appendChild(menuEl);
+      menuEl.querySelectorAll("[data-post-action]").forEach(action=>action.onclick=async()=>{menuEl.remove();if(action.dataset.postAction==="delete")await removePost(postId,p);if(action.dataset.postAction==="pin")await togglePostPin(postId,p);});
+    };
     stopGroupMessages=ref.collection("posts").orderBy("createdAt","desc").limit(50).onSnapshot(async feedSnap=>{
       const feed=$("#csHubFeed");if(!feed)return;const docs=feedSnap.docs;
       if(!docs.length){feed.innerHTML='<div class="cs-channel-empty"><span>📣</span><b>No posts yet</b><p>When this channel shares something, it will appear here.</p></div>';return;}
       const dateLabel=v=>{try{return v?.toDate?v.toDate().toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"Just now";}catch(_){return "Just now";}};
-      feed.innerHTML=docs.map(d=>{const p=d.data(),name=p.displayName||"Member";return '<article class="cs-channel-post-card"><header><span class="cs-post-avatar">'+esc(name.trim().charAt(0).toUpperCase())+'</span><span class="cs-post-author"><b>'+esc(name)+'</b><small>Channel update · '+esc(dateLabel(p.createdAt))+'</small></span></header>'+captionMarkup(p.text)+(p.mediaUrl?(p.mediaType==="video"?'<video controls playsinline src="'+esc(p.mediaUrl)+'"></video>':'<img class="cs-channel-post-media" src="'+esc(p.mediaUrl)+'" alt="Channel post media">'):"")+'</article>';}).join("");
+      const sorted=docs.slice().sort((a,b)=>Number(!!b.data().pinned)-Number(!!a.data().pinned));
+      feed.innerHTML=sorted.map(d=>{const p=d.data(),name=p.displayName||"Member",showMenu=canDeletePost(p)||isCreator;return '<article class="cs-channel-post-card" data-channel-post="'+esc(d.id)+'"><header><span class="cs-post-avatar">'+esc(name.trim().charAt(0).toUpperCase())+'</span><span class="cs-post-author"><b>'+esc(name)+'</b><small>Channel update · '+esc(dateLabel(p.createdAt))+(p.pinned?' · 📌 Pinned':'')+'</small></span>'+(showMenu?'<button type="button" class="cs-channel-post-more" data-post-menu="'+esc(d.id)+'" aria-label="Post options">•••</button>':'')+'</header>'+captionMarkup(p.text)+(p.mediaUrl?(p.mediaType==="video"?'<video controls playsinline src="'+esc(p.mediaUrl)+'"></video>':'<img class="cs-channel-post-media" src="'+esc(p.mediaUrl)+'" alt="Channel post media">'):"")+'</article>';}).join("");
+      feed.querySelectorAll("[data-post-menu]").forEach(button=>button.onclick=()=>{const doc=docs.find(d=>d.id===button.dataset.postMenu);if(doc)postMenu(button,doc.id,doc.data());});
     },e=>{const feed=$("#csHubFeed");if(feed)feed.innerHTML='<div class="cs-channel-empty">Could not load posts: '+esc(e.message)+'</div>';});
   }
   async function requestChannelVerification(id,c){
