@@ -294,7 +294,7 @@ match /stories/{storyId} {
           let channel = get(/databases/$(database)/documents/channels/$(channelId)).data;
           let moderationPath = /databases/$(database)/documents/channels/$(channelId)/moderation/$(request.auth.uid);
           return request.auth.uid in channel.memberIds
-            && (channel.posting == 'members' || request.auth.uid in channel.adminIds || request.auth.uid in channel.get('moderatorIds', []))
+            && request.auth.uid == channel.ownerId
             && (!exists(moderationPath)
               || get(moderationPath).data.status != 'restricted'
               || (get(moderationPath).data.permanent != true && get(moderationPath).data.until <= request.time));
