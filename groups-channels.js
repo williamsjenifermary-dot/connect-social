@@ -62,8 +62,8 @@
     const b=db.collection("channels").where("memberIds","array-contains",me.uid).onSnapshot(s=>{memberDocs=s.docs;paint();},e=>console.warn("Joined channel list:",e));
     stopChannels=()=>{a();b();};
   }
-  async function showGroups(){if(stopChannels){stopChannels();stopChannels=null;}$("#csGroupAddPrivacy").parentElement.style.display="block";$("#csChannelFilters").style.display="none";$(".cs-channel-search").style.display="none";$("#csHubInvites").style.display="";activeGroup=null;activeChannel=null;$("#csHubTabGroups").classList.add("active");$("#csHubTabChannels").classList.remove("active");$("#csHubCreate").textContent="＋ Create group";$("#csHubCreate").dataset.kind="group";await loadGroupList();}
-  async function showChannels(){if(stopGroups){stopGroups();stopGroups=null;}$("#csGroupAddPrivacy").parentElement.style.display="none";$("#csChannelFilters").style.display="flex";$(".cs-channel-search").style.display="flex";$("#csHubInvites").style.display="none";activeGroup=null;activeChannel=null;$("#csHubTabChannels").classList.add("active");$("#csHubTabGroups").classList.remove("active");$("#csHubCreate").textContent="＋ Create channel";$("#csHubCreate").dataset.kind="channel";await loadChannelList();}
+  async function showGroups(){document.body.classList.remove("cs-channel-fullscreen-active");if(stopChannels){stopChannels();stopChannels=null;}$("#csGroupAddPrivacy").parentElement.style.display="block";$("#csChannelFilters").style.display="none";$(".cs-channel-search").style.display="none";$("#csHubInvites").style.display="";activeGroup=null;activeChannel=null;$("#csHubTabGroups").classList.add("active");$("#csHubTabChannels").classList.remove("active");$("#csHubCreate").textContent="＋ Create group";$("#csHubCreate").dataset.kind="group";await loadGroupList();}
+  async function showChannels(){document.body.classList.remove("cs-channel-fullscreen-active");if(stopGroups){stopGroups();stopGroups=null;}$("#csGroupAddPrivacy").parentElement.style.display="none";$("#csChannelFilters").style.display="flex";$(".cs-channel-search").style.display="flex";$("#csHubInvites").style.display="none";activeGroup=null;activeChannel=null;$("#csHubTabChannels").classList.add("active");$("#csHubTabGroups").classList.remove("active");$("#csHubCreate").textContent="＋ Create channel";$("#csHubCreate").dataset.kind="channel";await loadChannelList();}
   async function mayAddToGroup(uid){const s=await db.collection("users").doc(uid).collection("groupPrivacy").doc("settings").get();const mode=s.exists?s.data().whoCanAdd||"everyone":"everyone";if(mode==="nobody")return false;if(mode==="friends"){const f=await db.collection("users").doc(me.uid).collection("friends").doc(uid).get();return f.exists;}return true;}
   async function createGroup(){const name=prompt("Group name (up to 60 characters):");if(!name||!name.trim())return;const desc=prompt("Group description (optional):")||"";await db.collection("groups").add({name:name.trim().slice(0,60),description:desc.trim().slice(0,300),ownerId:me.uid,adminIds:[me.uid],memberIds:[me.uid],createdAt:stamp(),updatedAt:stamp()});alert("Group created. Invite friends from Group settings; they will need to accept your invitation.");}
   async function createChannel(){const name=prompt("Channel name (up to 60 characters):");if(!name||!name.trim())return;const description=prompt("Channel description (optional):")||"";const visibility=confirm("Make this a PUBLIC channel? Choose Cancel for PRIVATE.")?"public":"private";const posting=confirm("Allow members to publish posts? Choose Cancel for admins only.")?"members":"admins";await db.collection("channels").add({name:name.trim().slice(0,60),description:description.trim().slice(0,300),ownerId:me.uid,adminIds:[me.uid],memberIds:[me.uid],visibility,posting,allowComments:true,allowReactions:true,allowInvites:true,notifications:"all",createdAt:stamp(),updatedAt:stamp()});}
@@ -99,14 +99,16 @@
       return '<section class="cs-channel-full-header" id="csChannelHeader"><div class="cs-channel-full-banner"><button type="button" id="csChannelBack" aria-label="Back to channels">‹</button><span>📣</span><button type="button" id="csChannelMore" aria-label="Channel options">•••</button></div><div class="cs-channel-full-identity"><div class="cs-channel-full-avatar">'+esc((live.name||"C").trim().slice(0,2).toUpperCase())+'</div><div class="cs-channel-full-name"><h1>'+esc(live.name||"Channel")+(live.verified?' <i class="cs-ms-check">✓</i>':'')+(premium?' <i class="cs-ms-gold">P</i>':'')+'</h1><small>'+count.toLocaleString()+' followers · '+esc(ownerName)+'</small></div><button type="button" id="csChannelFollow" class="cs-channel-follow-btn '+(joined?'following':'')+'">'+(joined?'Following':'＋ Follow')+'</button></div><p class="cs-channel-full-description">'+esc(live.description||"No channel description yet.")+'</p></section>';
     };
     const renderPage=live=>{
+      document.body.classList.add("cs-channel-fullscreen-active");
       const count=(live.memberIds||[]).length,joined=(live.memberIds||[]).includes(me.uid);
       panel('<section class="cs-channel-fullscreen" id="csChannelScreen">'+renderHeader(live)+'<div class="cs-channel-updates-heading"><h2>Recent Updates</h2><span>Latest Posts</span></div><div class="cs-channel-updates" id="csHubFeed"><p class="cs-hub-empty">Loading updates…</p></div></section>');
-      $("#csChannelBack").onclick=()=>{if(stopChannelDoc)stopChannelDoc();stopChannelDoc=null;activeChannel=null;showChannels();};
+      $("#csChannelBack").onclick=()=>{document.body.classList.remove("cs-channel-fullscreen-active");if(stopChannelDoc)stopChannelDoc();stopChannelDoc=null;activeChannel=null;showChannels();};
       const more=$("#csChannelMore");if(more&&isCreator)more.onclick=()=>{const old=$("#csChannelMenu");if(old){old.remove();return;}const menu=document.createElement("div");menu.id="csChannelMenu";menu.className="cs-channel-menu";menu.innerHTML='<button type="button" id="csOpenMilestones">Milestones</button>';$("#csChannelScreen").appendChild(menu);$("#csOpenMilestones").onclick=()=>openMilestones(live);};
       if(more&&!isCreator)more.style.display="none";
       $("#csChannelFollow").onclick=async()=>{try{if(joined)return;await ref.update({memberIds:firebase.firestore.FieldValue.arrayUnion(me.uid)});}catch(e){alert("Could not follow channel: "+e.message);}};
     };
     const openMilestones=live=>{
+      document.body.classList.add("cs-channel-fullscreen-active");
       panel(milestoneMarkup(live,ownerName,(live.memberIds||[]).length));
       $("#csMilestoneBack").onclick=()=>renderPage(activeChannel||live);
     };
@@ -116,7 +118,7 @@
       const live=liveSnap.data();activeChannel={id,...live};
       const screen=$("#csMilestoneScreen");
       if(screen){panel(milestoneMarkup(live,ownerName,(live.memberIds||[]).length));$("#csMilestoneBack").onclick=()=>renderPage(activeChannel);}
-      else renderPage(live);
+      else {const feed=$("#csHubFeed"),feedHtml=feed?feed.innerHTML:"";renderPage(live);const nextFeed=$("#csHubFeed");if(nextFeed)nextFeed.innerHTML=feedHtml;}
     },e=>console.warn("Channel updates:",e));
     const dateLabel=value=>{try{const d=value&&value.toDate?value.toDate():value instanceof Date?value:null;return d?d.toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"Just now";}catch(_){return "Just now";}};
     stopGroupMessages=ref.collection("posts").orderBy("createdAt","desc").limit(50).onSnapshot(feedSnap=>{
