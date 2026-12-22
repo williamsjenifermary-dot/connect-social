@@ -342,11 +342,6 @@ function watchPosts(){
             <button data-action="comment" data-id="${d.id}">💬 Comment</button>
             ${p.uid===me.uid?'<button data-action="delete" data-id="'+d.id+'">🗑 Delete</button>':''}
           </div>
-          <div id="comments-${d.id}" class="comments"></div>
-          <form class="comment-form" data-post="${d.id}">
-            <input name="comment" maxlength="300" placeholder="Write a comment…" required>
-            <button class="secondary">Send</button>
-          </form>
         </article>`;
       }).join("")||'<p class="muted">No posts yet. Be the first to share something!</p>';
 
@@ -433,11 +428,6 @@ function watchMyProfilePosts(){
           <button type="button" data-action="comment" data-id="${d.id}">💬 Comment</button>
           <button type="button" data-action="delete" data-id="${d.id}">🗑 Delete</button>
         </div>
-        <div id="comments-${d.id}" class="comments"><p class="muted">Loading comments…</p></div>
-        <form class="comment-form" data-post="${d.id}">
-          <input name="comment" maxlength="300" placeholder="Write a comment…" required>
-          <button class="secondary" type="submit">Send</button>
-        </form>
       </article>`;
     }).join("")||'<p class="muted">You have not shared any posts yet.</p>';
     myProfilePostStops.forEach(stop=>stop());
