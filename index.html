@@ -10,8 +10,8 @@
 <header class="topbar"><div class="brand" id="topbarBrand">Connect Social<span>•</span></div><div class="top-actions"><div id="headerAccountActions" class="header-account-actions hidden"><button type="button" id="headerNotifications" class="header-icon-btn" aria-label="Notifications" title="Notifications">🔔<i id="headerNotificationDot"></i></button><button type="button" id="headerProfile" class="header-profile-btn" aria-label="My profile" title="My profile"><span id="headerProfileAvatar" class="header-avatar">👤</span></button></div><span id="currentUser" class="user-pill">Guest</span><button id="themeBtn" class="secondary">🌙 Dark</button></div></header>
 <main>
 <section id="authView" class="view auth-view"><div class="card auth-card">
-<div class="auth-brand">Connect<span>•</span></div>
-<h1 class="welcome-heading">Welcome to<br><span>Connect Social</span></h1><p class="muted">Chat, share and connect with people.</p>
+<div class="auth-brand" id="authBrand">Connect<span>•</span></div>
+<h1 class="welcome-heading" id="authHeading">Welcome to<br><span>Connect Social</span></h1><p class="muted">Chat, share and connect with people.</p>
 <div class="tabs"><button class="tab active" data-mode="login">Login</button><button class="tab" data-mode="signup">Sign up</button></div>
 <form id="authForm">
 <div id="signupPersonalFields" class="hidden">
@@ -20,7 +20,7 @@
 <label>Last name<input id="lastName" maxlength="40" autocomplete="family-name" placeholder="Last name"></label>
 </div>
 <div class="signup-birthday">
-<strong>Birthday</strong><div class="birthday-fields">
+<strong>Date of Birth</strong><div class="birthday-fields">
 <label>Day<select id="signupBirthDay"><option value="">Day</option></select></label>
 <label>Month<select id="signupBirthMonth"><option value="">Month</option></select></label>
 <label>Year<select id="signupBirthYear"><option value="">Year</option></select></label>
@@ -37,8 +37,8 @@
 <label>City<input id="signupCity" type="text" maxlength="80" autocomplete="address-level2" placeholder="Enter your city"></label>
 </div>
 </div>
-<label id="emailField">Email / Phone number<input id="email" type="text" inputmode="text" autocomplete="username" placeholder="Enter your email or phone number"></label>
-<label id="passwordField">New password<input id="password" type="password" minlength="6" autocomplete="new-password" placeholder="At least 6 characters"></label>
+<label id="emailField">Email<input id="email" type="text" inputmode="text" autocomplete="username" placeholder="Enter your email"></label>
+<label id="passwordField">New password<div class="password-input-wrap"><input id="password" type="password" minlength="6" autocomplete="new-password" placeholder="At least 6 characters"><button type="button" id="passwordVisibilityBtn" class="password-visibility-btn" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></div></label>
 <button type="button" id="forgotPasswordBtn" class="forgot-password hidden">Forgot password?</button>
 <label id="emailCodeField" class="hidden">Email verification code<input id="emailCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="Enter the 6-digit code"></label>
 <button type="button" id="emailCodeVerify" class="secondary hidden">Verify code</button>
