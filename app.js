@@ -11,6 +11,7 @@ function verifiedName(uid,name,isVerified=false){return esc(name)+((uid===ADMIN_
 const show=(el,on)=>{if(el)el.classList.toggle("hidden",!on);};
 const setRequired=(selector,value)=>{const el=$(selector);if(el)el.required=!!value;};
 function note(id,msg){$(id).textContent=msg;}
+function captionMarkup(value){const text=String(value||"");const long=text.length>180;return '<div class="post-caption-wrap"><div class="post-caption'+(long?" is-collapsed":"") +'">'+esc(text)+'</div>'+(long?'<button type="button" class="caption-toggle" data-caption-toggle aria-expanded="false">See more</button>':"")+'</div>';}
 function notify(to,type,text,fromName,postPreview=null,metadata={}){const data={to,type,text,from:me.uid,fromName,read:false,createdAt:serverTime()};if(postPreview){data.postPreview=String(postPreview.text||"").slice(0,160);data.hasPhoto=!!postPreview.hasPhoto;}if(metadata.postId)data.postId=metadata.postId;if(metadata.storyId)data.storyId=metadata.storyId;if(metadata.requestId)data.requestId=metadata.requestId;if(metadata.profileUid)data.profileUid=metadata.profileUid;return db.collection("notifications").add(data);}
 async function notifyConnections(type,text,metadata={}){if(!me)return;try{const [friends,followers]=await Promise.all([db.collection("users").doc(me.uid).collection("friends").get(),db.collection("users").doc(me.uid).collection("followers").get()]);const targets=[...new Set([...friends.docs,...followers.docs].map(d=>d.id).filter(uid=>uid&&uid!==me.uid))];for(let i=0;i<targets.length;i+=20){await Promise.allSettled(targets.slice(i,i+20).map(uid=>notify(uid,type,text,profile.displayName,null,metadata)));}}catch(err){console.warn("Connection notifications could not all be delivered:",err);}}
 function chatId(a,b){return [a,b].sort().join("_");}
@@ -92,7 +93,7 @@ async function openPublicProfile(uid){
       <div id="publicProfilePosts">
         ${postsSnap.docs.map(d=>{
           const post=d.data();
-          return '<div class="card"><p>'+esc(post.text||"")+'</p>'+
+          return '<div class="card">'+captionMarkup(post.text||"")+
             (post.imageData?'<img class="post-image" src="data:image/jpeg;base64,'+post.imageData+'" alt="Post photo">':'')+
           '</div>';
         }).join("")||'<p class="muted">No posts yet.</p>'}
@@ -132,7 +133,7 @@ $("#headerProfile").onclick=()=>setPage("profile");
 function resetPhoneFlow(){phoneConfirmation=null;$("#smsCode").value="";show($("#smsCodeField"),false);$("#authSubmit").textContent=mode==="login"?"Send verification code":"Send verification code";if(recaptchaVerifier){try{recaptchaVerifier.clear();}catch(e){}recaptchaVerifier=null;}$("#recaptcha-container").innerHTML="";}
 function resetEmailCodeFlow(){emailCodeSent=false;emailCodeVerified=false;dobCompleted=false;phoneSignupVerified=false;pendingPhoneUser=null;pendingBirth=null;emailCodeAddress="";$("#emailCode").value="";show($("#emailCodeField"),false);show($("#emailCodeVerify"),false);$("#firstName").value="";$("#lastName").value="";document.querySelectorAll('input[name="signupGenderChoice"]').forEach(r=>r.checked=false);$("#signupGender").value="";$("#signupBirthDay").value="";$("#signupBirthMonth").value="";$("#signupBirthYear").value="";$("#signupCountry").value="";$("#signupCity").value="";$("#password").value="";}
  function isPhoneValue(value){return value.trim().length>0&&!value.includes("@");}
- function updateAuthForm(){const phone=isPhoneValue($("#email").value),signup=mode==="signup";$("#emailField").firstChild.textContent="Email / Phone number";$("#email").type="text";$("#email").placeholder="Enter your email or phone number";$("#email").autocomplete="username";$("#passwordField").firstChild.textContent=signup?"New password":"Password";$("#password").placeholder=signup?"At least 6 characters":"Enter your password";$("#password").autocomplete=signup?"new-password":"current-password";show($("#authForm"),true);show($("#usernameField"),false);show($("#signupPersonalFields"),signup);show($("#passwordField"),!phone);show($("#forgotPasswordBtn"),!phone&&!signup);show($("#emailCodeField"),signup&&!phone&&emailCodeSent&&!emailCodeVerified);show($("#emailCodeVerify"),signup&&!phone&&emailCodeSent&&!emailCodeVerified);setRequired("#email",true);setRequired("#password",!phone);setRequired("#firstName",signup);setRequired("#lastName",signup);setRequired("#signupGender",false);setRequired("#signupBirthDay",signup);setRequired("#signupBirthMonth",signup);setRequired("#signupBirthYear",signup);setRequired("#signupCountry",signup);setRequired("#signupCity",signup);$("#authSubmit").textContent=phone?"Send verification code":(signup?(emailCodeVerified?"Create account":"Send verification code"):"Login");}
+ function updateAuthForm(){const phone=isPhoneValue($("#email").value),signup=mode==="signup";$("#emailField").firstChild.textContent="Email";$("#email").type="text";$("#email").placeholder="Enter your email";$("#email").autocomplete="username";$("#passwordField").firstChild.textContent=signup?"New password":"Password";const brand=$("#authBrand"),heading=$("#authHeading");if(brand)brand.classList.toggle("hidden",signup);if(heading)heading.textContent=signup?"Join Connect Social":"Welcome to Connect Social";$("#password").placeholder=signup?"At least 6 characters":"Enter your password";$("#password").autocomplete=signup?"new-password":"current-password";show($("#authForm"),true);show($("#usernameField"),false);show($("#signupPersonalFields"),signup);show($("#passwordField"),!phone);show($("#forgotPasswordBtn"),!phone&&!signup);show($("#emailCodeField"),signup&&!phone&&emailCodeSent&&!emailCodeVerified);show($("#emailCodeVerify"),signup&&!phone&&emailCodeSent&&!emailCodeVerified);setRequired("#email",true);setRequired("#password",!phone);setRequired("#firstName",signup);setRequired("#lastName",signup);setRequired("#signupGender",false);setRequired("#signupBirthDay",signup);setRequired("#signupBirthMonth",signup);setRequired("#signupBirthYear",signup);setRequired("#signupCountry",signup);setRequired("#signupCity",signup);$("#authSubmit").textContent=phone?"Send verification code":(signup?(emailCodeVerified?"Create account":"Send verification code"):"Login");}
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;resetEmailCodeFlow();document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));note("#authMessage","");updateAuthForm();});
 
 $("#forgotPasswordBtn").onclick=async()=>{
@@ -262,6 +263,7 @@ for(let d=1;d<=31;d++)birthDay.add(new Option(String(d),String(d)));
 ["January","February","March","April","May","June","July","August","September","October","November","December"].forEach((name,i)=>birthMonth.add(new Option(name,String(i+1))));
 for(let y=new Date().getFullYear();y>=1900;y--)birthYear.add(new Option(String(y),String(y)));
 updateAuthForm();
+$("#passwordVisibilityBtn")?.addEventListener("click",()=>{const field=$("#password"),button=$("#passwordVisibilityBtn"),showing=field.type==="password";field.type=showing?"text":"password";button.setAttribute("aria-label",showing?"Hide password":"Show password");button.setAttribute("aria-pressed",showing?"true":"false");button.innerHTML=showing?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 3.8M6.2 6.2C3.5 8.1 2 12 2 12s3.6 7 10 7c1 0 2-.2 2.9-.5"></path></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>';});
 $("#logoutBtn").onclick=()=>auth.signOut();
 document.querySelectorAll(".nav[data-page]").forEach(b=>b.onclick=()=>setPage(b.dataset.page));
 function applyTheme(isDark){document.body.classList.toggle("dark",isDark);localStorage.setItem("connectDark",isDark?"1":"0");const button=$("#themeBtn");if(button){button.textContent=isDark?"☀️ Light":"🌙 Dark";button.setAttribute("aria-label",isDark?"Switch to light theme":"Switch to dark theme");}if(window.AndroidConnect){if(typeof window.AndroidConnect.setSplashTheme==="function")window.AndroidConnect.setSplashTheme(isDark);if(typeof window.AndroidConnect.setNavigationBarTheme==="function")window.AndroidConnect.setNavigationBarTheme(isDark?"#242526":"#ffffff",!isDark);}}
@@ -323,7 +325,7 @@ function watchPosts(){
               <small>@${esc(p.username||"")}</small>
             </div>
           </div>
-          <p>${esc(p.text)}</p>
+          ${captionMarkup(p.text)}
           ${p.imageData?'<img class="post-image" src="data:image/jpeg;base64,'+esc(p.imageData)+'" alt="Post photo" loading="lazy">':''}
           <div class="post-actions">
             <button data-action="reaction-picker" data-id="${d.id}">😊 React</button>
@@ -414,7 +416,7 @@ function watchMyProfilePosts(){
           <button type="button" class="profile-open" data-profile-uid="${esc(me.uid)}" aria-label="View your profile">${avatar(profile.photoURL,profile.displayName||profile.username,profile.gender)}</button>
           <div><button type="button" class="profile-open" data-profile-uid="${esc(me.uid)}"><b>${verifiedName(me.uid,profile.displayName||profile.username,profile.verified===true)}</b></button><small>@${esc(profile.username||"")}${dateLabel?" · "+esc(dateLabel):""}</small></div>
         </div>
-        <p>${esc(p.text||"")}</p>
+        ${captionMarkup(p.text||"")}
         ${p.imageData?'<img class="post-image" src="data:image/jpeg;base64,'+esc(p.imageData)+'" alt="Post photo" loading="lazy">':''}
         <div class="post-actions">
           <button type="button" data-action="reaction-picker" data-id="${d.id}">😊 React</button>
@@ -628,6 +630,9 @@ function ensureSocialOverlay(){
     const reaction=e.target.closest("[data-social-reaction-filter]");
     if(reaction){const filter=reaction.dataset.socialReactionFilter;await showSocialReactionList(activeSocialPostId,filter==="All"?"all":filter);return;}
     if(e.target.closest("[data-social-menu]")){showSocialPostMenu();return;}
+    if(e.target.closest("[data-social-like]")){const ref=db.collection("posts").doc(activeSocialPostId),reaction=ref.collection("reactions").doc(me.uid);await db.runTransaction(async tx=>{const snap=await tx.get(reaction);if(snap.exists&&snap.data().emoji==="👍")tx.delete(reaction);else tx.set(reaction,{uid:me.uid,emoji:"👍",createdAt:serverTime()});});await openSocialPost(activeSocialPostId);return;}
+    if(e.target.closest("[data-social-scroll-comments]")){$("#socialOverlayCommentForm input").focus();return;}
+    if(e.target.closest("[data-social-share]")){const url=location.href.split("#")[0]+"#post-"+activeSocialPostId;try{if(navigator.share)await navigator.share({title:"Connect Social post",url});else if(navigator.clipboard)await navigator.clipboard.writeText(url);else throw new Error("Sharing is not available on this device.");}catch(err){if(err.name!=="AbortError")alert("Could not share this post: "+err.message);}return;}
     const action=e.target.closest("[data-social-action]");
     if(action){await runSocialPostAction(action.dataset.socialAction);return;}
     if(e.target.closest("[data-social-menu-item]")){const item=e.target.closest("[data-social-menu-item]");await runSocialPostAction(item.dataset.socialMenuItem);return;}
@@ -662,7 +667,7 @@ async function openSocialPost(postId){
     const reactionCounts={};reactions.docs.forEach(d=>{const em=d.data().emoji;reactionCounts[em]=(reactionCounts[em]||0)+1;});
     const total=reactions.size;
     const commentsHtml=docs.map(d=>{const c=d.data();return '<article class="social-comment-row">'+avatar(c.photoURL,c.displayName,c.gender)+'<div class="social-comment-bubble"><b>'+verifiedName(c.uid,c.displayName||c.username||"Member",c.verified===true)+'</b><p>'+esc(c.text||"")+'</p><small>'+esc(socialTime(c.createdAt))+'</small></div></article>';}).join("");
-    body.innerHTML='<article class="social-full-post"><div class="post-head">'+avatar(p.photoURL,p.displayName||p.username,p.gender)+'<div><b>'+verifiedName(p.uid,p.displayName||p.username||"Member",p.verified===true)+'</b><small>@'+esc(p.username||"")+' · '+esc(socialTime(p.createdAt))+'</small></div></div>'+(p.text?'<p>'+esc(p.text)+'</p>':'')+(p.imageData?'<img class="social-full-post-image" src="data:image/jpeg;base64,'+esc(p.imageData)+'" alt="Post image">':'')+'<div class="social-post-counts"><button type="button" data-social-reaction-filter="all">'+Object.entries(reactionCounts).map(([e,n])=>e+" "+n).join(" ")+' · '+total+' reactions</button><span>'+docs.length+' comments</span></div></article><div class="social-comments-heading"><h3>All comments</h3><span>'+docs.length+'</span></div><nav class="social-comment-sorts">'+["Recent","Newest","Oldest"].map(s=>'<button type="button" data-social-sort="'+s+'" class="'+(socialPostSort===s?"active":"")+'">'+s+'</button>').join("")+'</nav><div class="social-comments-list">'+(commentsHtml||'<p class="muted">No comments yet. Be the first to comment.</p>')+'</div>';
+    body.innerHTML='<article class="social-full-post"><div class="post-head">'+avatar(p.photoURL,p.displayName||p.username,p.gender)+'<div><b>'+verifiedName(p.uid,p.displayName||p.username||"Member",p.verified===true)+'</b><small>@'+esc(p.username||"")+' · '+esc(socialTime(p.createdAt))+'</small></div></div>'+(p.text?captionMarkup(p.text):"")+(p.imageData?'<img class="social-full-post-image" src="data:image/jpeg;base64,'+esc(p.imageData)+'" alt="Post image">':'')+'<div class="social-post-counts"><button type="button" data-social-reaction-filter="all">'+Object.entries(reactionCounts).map(([e,n])=>e+" "+n).join(" ")+' · '+total+' reactions</button><span>'+docs.length+' comments</span></div><div class="social-full-post-actions"><button type="button" data-social-like>👍 Like</button><button type="button" data-social-scroll-comments>💬 Comment</button><button type="button" data-social-share>↗ Share</button></div></article><div class="social-comments-heading"><h3>All comments</h3><span>'+docs.length+'</span></div><nav class="social-comment-sorts">'+["Recent","Newest","Oldest"].map(s=>'<button type="button" data-social-sort="'+s+'" class="'+(socialPostSort===s?"active":"")+'">'+s+'</button>').join("")+'</nav><div class="social-comments-list">'+(commentsHtml||'<p class="muted">No comments yet. Be the first to comment.</p>')+'</div>';
     body.querySelectorAll("[data-social-reaction-filter]").forEach(b=>b.addEventListener("click",()=>showSocialReactionList(postId,"all")));
     const counts=body.querySelector(".social-post-counts button");
     counts.addEventListener("click",()=>showSocialReactionList(postId,"all"));
@@ -704,7 +709,7 @@ async function runSocialPostAction(action){
     const menu=document.getElementById("socialPostActionMenu");if(menu)menu.remove();
   }catch(err){alert("Could not complete this action: "+err.message);}
 }
-document.addEventListener("click",e=>{
+document.addEventListener("click",e=>{const toggle=e.target.closest("[data-caption-toggle]");if(toggle){const caption=toggle.parentElement.querySelector(".post-caption"),expanded=caption.classList.toggle("is-expanded");caption.classList.toggle("is-collapsed",!expanded);toggle.textContent=expanded?"See less":"See more";toggle.setAttribute("aria-expanded",expanded?"true":"false");return;}
   const comment=e.target.closest('#posts [data-action="comment"], #myProfilePosts [data-action="comment"]');
   if(comment){e.preventDefault();openSocialPost(comment.dataset.id);return;}
   const counts=e.target.closest("#posts .reaction-counts button, #myProfilePosts .reaction-counts button");
