@@ -252,10 +252,12 @@ match /stories/{storyId} {
         && !request.resource.data.keys().hasAny(['verified','verifiedAt','verifiedBy']);
       allow update: if activeUser() && (
         (resource.data.ownerId == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','description','visibility','posting','allowComments','allowReactions','allowInvites','notifications','updatedAt','memberIds','moderatorIds','bannerUrl','avatarUrl','verified','verifiedAt','verifiedBy'])
-          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['moderatorIds']) || (request.resource.data.moderatorIds is list && request.resource.data.moderatorIds.size() <= 3 && request.auth.uid in request.resource.data.adminIds)))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','description','visibility','posting','allowComments','allowReactions','allowInvites','notifications','updatedAt','memberIds','moderatorIds','bannerUrl','avatarUrl'])
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['moderatorIds']) || (request.resource.data.moderatorIds is list && request.resource.data.moderatorIds.size() <= 3 && request.resource.data.memberIds.hasAll(request.resource.data.moderatorIds) && request.auth.uid in request.resource.data.adminIds)))
+        || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['verified','verifiedAt','verifiedBy']))
         || ((request.auth.uid in resource.data.moderatorIds)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds','updatedAt']))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds','updatedAt'])
+          && request.resource.data.memberIds.hasAll([resource.data.ownerId]))
         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds'])
           && request.resource.data.memberIds is list
           && request.resource.data.memberIds.hasAll(resource.data.memberIds)
