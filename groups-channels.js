@@ -136,7 +136,7 @@
     };
     const togglePostPin=async(postId,p)=>{
       if(!isCreator)return;
-      try{await ref.collection("posts").doc(postId).update({pinned:!p.pinned,pinnedAt:!p.pinned?stamp():firebase.firestore.FieldValue.delete()});}
+      try{await ref.collection("posts").doc(postId).update({pinned:!p.pinned,pinnedAt:!p.pinned?stamp():null});}
       catch(err){alert("Could not update pinned post: "+err.message);}
     };
     const postMenu=(button,postId,p)=>{
