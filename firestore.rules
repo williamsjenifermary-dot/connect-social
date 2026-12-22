@@ -257,6 +257,8 @@ match /stories/{storyId} {
         || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['verified','verifiedAt','verifiedBy']))
         || ((request.auth.uid in resource.data.moderatorIds)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds','updatedAt'])
+          && request.resource.data.memberIds is list
+          && resource.data.memberIds.hasAll(request.resource.data.memberIds)
           && request.resource.data.memberIds.hasAll([resource.data.ownerId]))
         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds'])
           && request.resource.data.memberIds is list
