@@ -447,7 +447,6 @@ function watchMyProfilePosts(){
           </div>
           <div class="reaction-counts" id="reaction-counts-${d.id}"></div>
           <button type="button" data-action="comment" data-id="${d.id}">💬 Comment</button>
-          <button type="button" data-action="delete" data-id="${d.id}">🗑 Delete</button>
         </div>
       </article>`;
     }).join("")||'<p class="muted">You have not shared any posts yet.</p>';
