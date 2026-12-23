@@ -362,7 +362,6 @@ function watchPosts(){
             </div>
             <div class="reaction-counts" id="reaction-counts-${d.id}"></div>
             <button data-action="comment" data-id="${d.id}">💬 Comment</button>
-            ${p.uid===me.uid?'<button data-action="delete" data-id="'+d.id+'">🗑 Delete</button>':''}
           </div>
         </article>`;
       }).join("")||'<p class="muted">No posts yet. Be the first to share something!</p>';
@@ -1757,7 +1756,7 @@ async function socialDeleteComment(commentId){
   const all=(await ref.get()).docs,ids=new Set([commentId]);
   let changed=true;
   while(changed){changed=false;all.forEach(d=>{if(d.data().parentId&&ids.has(d.data().parentId)&&!ids.has(d.id)){ids.add(d.id);changed=true;}});}
-  for(const d of all.filter(x=>ids.has(x.id))){
+  const docMap=new Map(all.map(d=>[d.id,d]));\n  const depth=id=>{let n=0,d=docMap.get(id),seen=new Set();while(d&&d.data().parentId&&!seen.has(d.id)){seen.add(d.id);n++;d=docMap.get(d.data().parentId);}return n;};\n  const removeDocs=all.filter(x=>ids.has(x.id)).sort((a,b)=>depth(b.id)-depth(a.id));\n  for(const d of removeDocs){
     const likes=(await d.ref.collection("likes").get()).docs;
     for(let i=0;i<likes.length;i+=400){const batch=db.batch();likes.slice(i,i+400).forEach(x=>batch.delete(x.ref));await batch.commit();}
     await d.ref.delete();
