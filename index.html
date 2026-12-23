@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f0f2f5"><title>Connect Social</title>
-<link rel="stylesheet" href="style.css?v=auth-comments-caption-20261222"><link rel="stylesheet" href="refresh.css?v=find-friends-design-20261203"><link rel="stylesheet" href="premium-subscription.css?v=premium-subscription-status-20261201"><link rel="stylesheet" href="premium-subscription-admin.css?v=premium-admin-panel-20261201"><link rel="stylesheet" href="chat-fullscreen.css?v=voice-preview-playback-20261204"><link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css?v=auth-comments-caption-20261222"><link rel="stylesheet" href="channels-coming-soon.css?v=channels-coming-soon-20261223"><link rel="stylesheet" href="refresh.css?v=find-friends-design-20261203"><link rel="stylesheet" href="premium-subscription.css?v=premium-subscription-status-20261201"><link rel="stylesheet" href="premium-subscription-admin.css?v=premium-admin-panel-20261201"><link rel="stylesheet" href="chat-fullscreen.css?v=voice-preview-playback-20261204"><link rel="manifest" href="manifest.json">
 </head>
 <body>
 <div class="app">
@@ -142,7 +142,20 @@
   </div>
 </div>
   
-  <div id="channelsPage" class="page hidden"><div id="csChannelsMount"></div></div>
+  <div id="channelsPage" class="page hidden channels-coming-soon-page">
+  <div class="channels-coming-soon-shell">
+    <header class="channels-coming-soon-header">
+      <button type="button" id="channelsComingSoonBack" class="channels-coming-soon-back" aria-label="Go back">←</button>
+      <h1>Channels</h1>
+    </header>
+    <main class="channels-coming-soon-content">
+      <div class="channels-coming-soon-icon" aria-hidden="true">📣</div>
+      <h2>Coming in the next update</h2>
+      <p>Channels are almost ready. Stay tuned!</p>
+      <button type="button" id="channelsComingSoonHome" class="channels-coming-soon-home">Go Back Home</button>
+    </main>
+  </div>
+</div>
 <div id="notificationsPage" class="page hidden"><div class="card notification-center-card">
   <div class="notification-center-heading"><div><h2>🔔 Notifications</h2><p class="muted">Stay updated with your community.</p></div><div class="notification-header-actions"><button id="notificationSelectMode" class="secondary" type="button">Select</button><button id="notificationDeleteAll" class="secondary danger-outline" type="button">Delete all</button></div></div>
   <div class="notification-tabs" role="tablist" aria-label="Notification filters"><button type="button" data-notification-filter="all" class="active">All</button><button type="button" data-notification-filter="unread">Unread</button><button type="button" data-notification-filter="updates">Updates</button></div>
