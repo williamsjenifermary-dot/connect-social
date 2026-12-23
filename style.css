@@ -4211,35 +4211,12 @@ body.dark .country-picker-option{color:#fff!important}
 }
 
 
-/* Messenger-style Friends and Messages presence; preserve existing scroll and page padding. */
-#friendsList .friend-list-row{display:flex!important;flex-direction:row!important;align-items:center!important;flex-wrap:nowrap!important;gap:12px!important;width:100%!important;min-height:76px!important;padding:12px 2px!important;box-sizing:border-box!important}
-#friendsList .friend-list-row .person-identity{display:flex!important;align-items:center!important;gap:12px!important;flex:1 1 auto!important;min-width:0!important;width:auto!important}
-#friendsList .friend-list-row .friend-list-avatar-link{display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 58px!important;width:58px!important;height:58px!important;min-width:58px!important;padding:0!important;margin:0!important;overflow:visible!important;border:0!important;background:transparent!important;line-height:0!important}
-#friendsList .friend-avatar-wrap{position:relative!important;display:block!important;width:56px!important;height:56px!important;flex:0 0 56px!important;overflow:visible!important;isolation:isolate!important}
-#friendsList .friend-avatar-image{position:relative!important;display:block!important;width:56px!important;height:56px!important;overflow:hidden!important;border-radius:50%!important;line-height:0!important}
-#friendsList .friend-avatar-image>.avatar,#friendsList .friend-avatar-image img.avatar{display:block!important;width:56px!important;height:56px!important;min-width:56px!important;aspect-ratio:1/1!important;border-radius:50%!important;object-fit:cover!important}
-#friendsList .friend-online-dot{position:absolute!important;right:2px!important;bottom:2px!important;z-index:2!important;display:block!important;width:14px!important;height:14px!important;min-width:14px!important;border-radius:50%!important;background:#22c55e!important;border:2.5px solid var(--surface)!important;box-sizing:border-box!important;outline:0!important;pointer-events:none!important}
-#friendsList .friend-list-info{display:flex!important;flex:1 1 auto!important;min-width:0!important;flex-direction:column!important;align-items:flex-start!important;gap:4px!important;text-align:left!important}
-#friendsList .friend-list-info .person-name-link{display:block!important;max-width:100%!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;color:var(--text)!important;text-align:left!important}
-#friendsList .friend-list-info .person-name-link b{display:inline-flex!important;align-items:center!important;gap:5px!important;font-size:15px!important;font-weight:800!important;line-height:1.25!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
-#friendsList .friend-list-info .verified-badge{width:15px!important;height:15px!important;flex:0 0 15px!important}
-#friendsList .friend-presence-text,#chatContacts .chat-presence-text{display:block!important;margin:0!important;font-size:12px!important;line-height:1.25!important;font-weight:600!important;white-space:nowrap!important}
-#friendsList .friend-presence-text.is-online,#chatContacts .chat-presence-text.is-online{color:#22c55e!important}
-#friendsList .friend-presence-text.is-offline,#chatContacts .chat-presence-text.is-offline{color:#9ca3af!important}
-#friendsList .friend-list-row .person-actions{display:flex!important;flex:0 0 auto!important;align-items:center!important;margin-left:auto!important}
-#friendsList .friend-list-row .friend-message-pill{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:38px!important;padding:8px 16px!important;border:1px solid #1877f2!important;border-radius:999px!important;background:#1877f2!important;color:#fff!important;font-size:13px!important;font-weight:750!important;white-space:nowrap!important}
+/* Messages list presence indicators; offline contacts have no avatar dot. */
 #chatContacts .chat-avatar-wrap{position:relative!important;display:inline-flex!important;overflow:visible!important}
 #chatContacts .chat-avatar-wrap>.avatar{display:block!important;border-radius:50%!important;object-fit:cover!important}
 #chatContacts .chat-avatar-wrap .chat-active-dot.is-online{position:absolute!important;right:2px!important;bottom:2px!important;z-index:2!important;display:block!important;width:14px!important;height:14px!important;min-width:14px!important;border:2.5px solid var(--surface)!important;border-radius:50%!important;background:#22c55e!important;box-sizing:border-box!important;outline:0!important}
-#chatContacts .chat-active-dot.is-offline,#chatAvatar .chat-active-dot.is-offline,#friendsList .chat-active-dot.is-offline{display:none!important}
+#chatContacts .chat-active-dot.is-offline,#chatAvatar .chat-active-dot.is-offline{display:none!important}
 #chatContacts .contact-copy{min-width:0!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:3px!important}
-@media(max-width:480px){
- #friendsList .friend-list-row{gap:8px!important;min-height:72px!important}
- #friendsList .friend-list-row .friend-list-avatar-link{flex-basis:54px!important;width:54px!important;height:54px!important;min-width:54px!important}
- #friendsList .friend-avatar-wrap,#friendsList .friend-avatar-image,#friendsList .friend-avatar-image>.avatar,#friendsList .friend-avatar-image img.avatar{width:52px!important;height:52px!important;min-width:52px!important;flex-basis:52px!important}
- #friendsList .friend-list-info .person-name-link b{font-size:13px!important}
- #friendsList .friend-message-pill{min-height:36px!important;padding:7px 12px!important;font-size:12px!important}
-}
 
 /* Rebuilt single body-level chat menu. */
 #chatConversationView .chat-head{position:relative!important;display:flex!important;align-items:center!important;gap:8px!important;overflow:visible!important;padding:10px 8px!important;box-sizing:border-box!important}
