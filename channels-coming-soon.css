@@ -21,3 +21,7 @@ body.channels-coming-soon-open .content{display:block!important;width:100%!impor
 .channels-coming-soon-home{min-height:50px;padding:0 27px;border:0;border-radius:14px;background:#2878f0;color:#fff;font-size:15px;font-weight:750;box-shadow:0 8px 22px rgba(20,91,205,.28)}
 .channels-coming-soon-home:active,.channels-coming-soon-back:active{transform:scale(.98)}
 @media(min-width:700px){.channels-coming-soon-shell{padding-left:40px;padding-right:40px}.channels-coming-soon-content{padding-bottom:70px}}
+
+/* Premium Verification uses the same full-screen locked placeholder as Channels. */
+#premiumComingSoonPage.premium-coming-soon-page{position:fixed;inset:0;z-index:99999;display:block!important;width:100%;height:100dvh;min-height:100vh;overflow:auto;margin:0;padding:0;background:linear-gradient(160deg,#07152f 0%,#0b2045 58%,#102b59 100%);color:#f5f8ff}
+#premiumComingSoonPage.premium-coming-soon-page.hidden{display:none!important}
