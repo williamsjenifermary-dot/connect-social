@@ -88,6 +88,8 @@ service cloud.firestore {
           allow create: if activeUser() && isSelf(uid) && request.resource.data.uid == request.auth.uid;
           allow delete: if activeUser() && (isSelf(uid)
             || get(/databases/$(database)/documents/posts/$(postId)/comments/$(commentId)).data.uid == request.auth.uid
+            || (('parentId' in get(/databases/$(database)/documents/posts/$(postId)/comments/$(commentId)).data)
+              && get(/databases/$(database)/documents/posts/$(postId)/comments/$(get(/databases/$(database)/documents/posts/$(postId)/comments/$(commentId)).data.parentId)).data.uid == request.auth.uid)
             || get(/databases/$(database)/documents/posts/$(postId)).data.uid == request.auth.uid
             || isAdmin());
         }
