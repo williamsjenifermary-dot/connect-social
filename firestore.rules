@@ -80,6 +80,8 @@ service cloud.firestore {
         allow delete: if activeUser()
           && (resource.data.uid == request.auth.uid
             || get(/databases/$(database)/documents/posts/$(postId)).data.uid == request.auth.uid
+            || (('parentId' in resource.data)
+              && get(/databases/$(database)/documents/posts/$(postId)/comments/$(resource.data.parentId)).data.uid == request.auth.uid)
             || isAdmin());
         match /likes/{uid} {
           allow read: if activeUser();
