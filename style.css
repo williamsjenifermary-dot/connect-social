@@ -4571,3 +4571,138 @@ body.dark .country-picker-option{color:#fff!important}
 #messages .message-row .bubble *{
   -webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;
 }
+
+
+/* Final compact message popup: anchored beneath the selected bubble. */
+.message-action-overlay{
+  position:fixed!important;inset:0!important;z-index:2147483000!important;
+  display:block!important;padding:0!important;margin:0!important;
+  background:rgba(2,8,22,.10)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+.message-action-popup{
+  position:fixed!important;display:flex!important;flex-direction:column!important;
+  align-items:stretch!important;justify-content:flex-start!important;flex-wrap:nowrap!important;
+  width:250px!important;min-width:250px!important;max-width:calc(100vw - 24px)!important;
+  min-height:0!important;height:auto!important;gap:0!important;
+  padding:0!important;margin:0!important;overflow:hidden!important;
+  border-radius:18px!important;background:#101d35!important;color:#f5f8ff!important;
+  border:1px solid rgba(135,170,255,.34)!important;
+  box-shadow:0 14px 38px rgba(0,0,0,.48)!important;
+}
+.message-action-popup-head{
+  position:relative!important;display:flex!important;flex-direction:row!important;
+  align-items:center!important;justify-content:space-between!important;
+  width:100%!important;min-height:52px!important;box-sizing:border-box!important;
+  padding:10px 44px 10px 14px!important;margin:0!important;
+  background:#142440!important;border-bottom:1px solid rgba(145,174,235,.16)!important;
+}
+.message-action-preview{
+  display:block!important;flex:1 1 auto!important;min-width:0!important;max-width:100%!important;
+  margin:0!important;padding:0!important;text-align:left!important;
+  color:#f5f8ff!important;font-size:13px!important;font-weight:650!important;line-height:18px!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important;
+  max-height:54px!important;overflow:hidden!important;
+}
+.message-action-popup .message-actions-close{
+  position:absolute!important;top:10px!important;right:10px!important;
+  display:grid!important;place-items:center!important;flex:0 0 30px!important;
+  width:30px!important;height:30px!important;min-width:30px!important;
+  padding:0!important;margin:0!important;border:0!important;border-radius:50%!important;
+  background:rgba(255,255,255,.12)!important;color:#fff!important;font-size:22px!important;line-height:1!important;
+}
+.message-action-popup-actions{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  width:100%!important;gap:0!important;padding:0!important;margin:0!important;
+}
+.message-action-popup button.message-popup-action{
+  display:flex!important;flex-direction:row!important;align-items:center!important;
+  justify-content:flex-start!important;gap:13px!important;
+  width:100%!important;min-width:0!important;min-height:48px!important;height:48px!important;
+  box-sizing:border-box!important;padding:0 15px!important;margin:0!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  color:#f5f8ff!important;text-align:left!important;font-size:14px!important;font-weight:600!important;
+}
+.message-action-popup button.message-popup-action+.message-popup-action{
+  border-top:1px solid rgba(145,174,235,.12)!important;
+}
+.message-popup-action-icon{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  flex:0 0 20px!important;width:20px!important;height:20px!important;
+  color:#9fc2ff!important;font-size:18px!important;line-height:1!important;
+}
+.message-popup-action-label{
+  display:block!important;flex:1 1 auto!important;min-width:0!important;
+  text-align:left!important;white-space:nowrap!important;
+}
+.message-action-popup button:active{background:rgba(70,120,220,.20)!important}
+
+/* Stable full-width chat composer. The form is the width-constrained parent. */
+#chatConversationView.chat-box{
+  min-width:0!important;width:100%!important;max-width:100%!important;
+}
+#chatConversationView #messageForm.chatgpt-composer{
+  display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+  align-items:center!important;justify-content:stretch!important;
+  gap:8px!important;width:calc(100% - 16px)!important;max-width:calc(100% - 16px)!important;
+  min-width:0!important;margin:8px auto 0!important;padding:8px 10px!important;
+  box-sizing:border-box!important;overflow:visible!important;
+}
+#chatConversationView #messageForm.chatgpt-composer .chat-composer-avatar{display:none!important}
+#chatConversationView #messageForm.chatgpt-composer #messageInput{
+  display:block!important;position:relative!important;order:2!important;
+  flex:1 1 auto!important;width:100%!important;min-width:0!important;max-width:100%!important;
+  align-self:stretch!important;box-sizing:border-box!important;
+  height:44px;min-height:44px!important;max-height:120px!important;
+  margin:0!important;padding:10px 12px!important;
+  resize:none!important;white-space:pre-wrap!important;
+  overflow-x:hidden!important;overflow-y:hidden!important;
+  overflow-wrap:anywhere!important;word-break:break-word!important;
+  font-size:14px!important;line-height:21px!important;
+}
+#chatConversationView #messageForm.chatgpt-composer .chat-composer-controls{
+  display:contents!important;min-width:0!important;width:auto!important;
+}
+#chatConversationView #messageForm.chatgpt-composer .message-attach-btn{
+  order:1!important;flex:0 0 36px!important;width:36px!important;min-width:36px!important;
+  height:36px!important;align-self:center!important;
+}
+#chatConversationView #messageForm.chatgpt-composer .message-mic-btn{
+  order:3!important;flex:0 0 36px!important;width:36px!important;min-width:36px!important;
+  height:36px!important;align-self:center!important;
+}
+#chatConversationView #messageForm.chatgpt-composer .message-send-btn{display:none!important}
+#chatConversationView #messageForm.chatgpt-composer .chat-composer-spacer{display:none!important}
+#chatConversationView #messageForm.chatgpt-composer.has-message-text{
+  display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;
+  align-items:stretch!important;justify-content:flex-start!important;gap:5px!important;
+}
+#chatConversationView #messageForm.chatgpt-composer.has-message-text #messageInput{
+  order:1!important;display:block!important;flex:1 1 auto!important;
+  align-self:stretch!important;width:100%!important;min-width:0!important;max-width:100%!important;
+  height:auto;min-height:44px!important;max-height:120px!important;
+}
+#chatConversationView #messageForm.chatgpt-composer.has-message-text .chat-composer-controls{
+  order:2!important;display:flex!important;flex:0 0 36px!important;
+  flex-direction:row!important;align-items:center!important;justify-content:space-between!important;
+  width:100%!important;min-width:0!important;height:36px!important;
+}
+#chatConversationView #messageForm.chatgpt-composer.has-message-text .message-attach-btn{
+  order:0!important;flex:0 0 36px!important;
+}
+#chatConversationView #messageForm.chatgpt-composer.has-message-text .chat-composer-spacer{
+  display:block!important;flex:1 1 auto!important;
+}
+#chatConversationView #messageForm.chatgpt-composer.has-message-text .message-mic-btn{display:none!important}
+#chatConversationView #messageForm.chatgpt-composer.has-message-text .message-send-btn{
+  display:inline-flex!important;order:3!important;flex:0 0 36px!important;
+  width:36px!important;min-width:36px!important;height:36px!important;
+}
+#chatConversationView #messageForm.chatgpt-composer #messageInput::placeholder{
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important;
+}
+#chatConversationView #messageForm.chatgpt-composer #messageInput.has-overflow{overflow-y:auto!important}
+#chatConversationView #messageForm.chatgpt-composer.is-recording #messageInput{display:none!important}
+#chatConversationView #messageForm.chatgpt-composer.is-recording .chat-composer-controls{
+  display:flex!important;width:100%!important;order:1!important;
+}
