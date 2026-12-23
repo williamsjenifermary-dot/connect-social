@@ -635,6 +635,7 @@ function ensureSocialOverlay(){
   root.className="social-overlay hidden";
   root.innerHTML='<section class="social-overlay-panel" role="dialog" aria-modal="true" aria-label="Post and comments"><header class="social-overlay-header"><button type="button" data-social-close aria-label="Back">←</button><strong id="socialOverlayTitle">Post & Comments</strong><button type="button" data-social-menu aria-label="Post options">⋮</button></header><div id="socialOverlayBody" class="social-overlay-body"></div><form id="socialOverlayCommentForm" class="social-overlay-composer"><button type="button" class="composer-avatar-button" data-open-own-profile aria-label="Open my profile"></button><input name="comment" maxlength="300" placeholder="Write a comment..." required><button class="primary" type="submit">Send</button></form></section>';
   document.body.appendChild(root);
+  updateComposerAvatars();
   root.addEventListener("click",async e=>{
     if(e.target.closest("[data-open-own-profile]")){setPage("profile");return;}
     if(e.target===root||e.target.closest("[data-social-close]")){root.classList.add("hidden");activeSocialPostId=null;return;}
