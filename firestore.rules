@@ -52,7 +52,7 @@ service cloud.firestore {
       match /likes/{uid} {
         allow read: if activeUser();
         allow create: if activeUser() && isSelf(uid) && request.resource.data.uid == request.auth.uid;
-        allow delete: if activeUser() && (isSelf(uid) || resource.data.uid == request.auth.uid || resource.data.uid == get(/databases/$(database)/documents/posts/$(postId)).data.uid);
+        allow delete: if activeUser() && (isSelf(uid) || get(/databases/$(database)/documents/posts/$(postId)).data.uid == request.auth.uid || isAdmin());
       }
       match /reactions/{uid} {
         allow read: if activeUser();
