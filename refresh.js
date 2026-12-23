@@ -323,24 +323,27 @@
   }
 
   function renderSuggestions(){
-    let list=state.people.filter(p=>!p.isFriend);
+    // Final render-time guard: no unverified account can enter any automatic tab.
+    let list=state.people.filter(p=>p.verified===true&&!p.isFriend&&!p.isFollowing&&p.uid!==me.uid);
     if(state.filter==="nearby"){
       const myLocation=locationOf(profile||{});
       if(!myLocation){
-        suggestions.innerHTML='<div class="find-friends-empty"><strong>Nearby suggestions</strong><p>Add your city or location to your profile to see people nearby. Your exact device location is not used.</p></div>';
+        suggestions.innerHTML='<p class="muted find-friends-empty">No verified accounts to suggest yet</p>';
         return;
       }
       list=list.filter(p=>locationOf(p)===myLocation);
     }
     if(state.filter==="popular")list.sort((a,b)=>(b.followerCount||0)-(a.followerCount||0));
-    suggestions.innerHTML=list.slice(0,12).map(card).join("")||'<p class="muted find-friends-empty">No suggestions in this category yet.</p>';
+    suggestions.innerHTML=list.slice(0,12).map(card).join("")||
+      '<p class="muted find-friends-empty">No verified accounts to suggest yet</p>';
   }
 
   async function loadPeople(){
-    suggestions.innerHTML='<p class="muted">Finding people to connect with…</p>';
+    suggestions.innerHTML="";
+    state.people=[];
     try{
       const [usersSnap,myFriends,myFollowing,outgoingSnap,incomingSnap]=await Promise.all([
-        db.collection("users").orderBy("usernameLower").limit(40).get(),
+        db.collection("users").where("verified","==",true).limit(100).get(),
         db.collection("users").doc(me.uid).collection("friends").get(),
         db.collection("users").doc(me.uid).collection("following").get(),
         db.collection("friendRequests").where("from","==",me.uid).get(),
@@ -350,20 +353,21 @@
       const followingIds=new Set(myFollowing.docs.map(d=>d.id));
       const outgoingIds=new Set(outgoingSnap.docs.filter(d=>d.data().status==="pending").map(d=>d.data().to));
       const incomingById=new Map(incomingSnap.docs.filter(d=>d.data().status==="pending").map(d=>[d.data().from,d.id]));
-      const candidates=usersSnap.docs.filter(d=>d.id!==me.uid).slice(0,12);
-      state.people=await Promise.all(candidates.map(async d=>{
+      // Filter the Firestore result before building any suggestion-card data.
+      const verifiedDocs=usersSnap.docs.filter(d=>
+        d.data().verified===true&&d.id!==me.uid&&!friendIds.has(d.id)&&!followingIds.has(d.id)
+      );
+      state.people=await Promise.all(verifiedDocs.map(async d=>{
         const p={...d.data(),uid:d.id};
-        // Other members' friends lists are private in Firestore rules.
-        // Omit mutual counts instead of reading another member's private friend list.
         const theirFollowers=await db.collection("users").doc(d.id).collection("followers").get();
-        return {...p,isFriend:friendIds.has(d.id),isFollowing:followingIds.has(d.id),outgoing:outgoingIds.has(d.id),incomingId:incomingById.get(d.id)||"",mutualCount:null,followerCount:theirFollowers.size};
+        return {...p,verified:true,isFriend:false,isFollowing:false,outgoing:outgoingIds.has(d.id),incomingId:incomingById.get(d.id)||"",mutualCount:null,followerCount:theirFollowers.size};
       }));
       renderSuggestions();
     }catch(error){
-      suggestions.innerHTML='<p class="muted">Could not load suggestions: '+escapeText(error.message)+'</p>';
+      state.people=[];
+      suggestions.innerHTML='<p class="muted">Could not load verified account suggestions: '+escapeText(error.message)+'</p>';
     }
   }
-
   // Replace the existing loader so login and pull-to-refresh use the redesigned cards.
   loadFriendSuggestions=loadPeople;
 
