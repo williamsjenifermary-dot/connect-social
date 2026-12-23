@@ -358,7 +358,7 @@
     let list=state.people.filter(p=>isVerifiedProfile(p)&&p.uid!==me.uid);
     if(state.filter==="nearby"){
       const myLocation=locationOf(profile||{});
-      list=myLocation?list.filter(p=>locationOf(p)===myLocation):[];
+      if(myLocation)list.sort((a,b)=>Number(locationOf(b)===myLocation)-Number(locationOf(a)===myLocation));
     }
     if(state.filter==="popular")list.sort((a,b)=>(b.followerCount||0)-(a.followerCount||0));
     suggestions.innerHTML=list.slice(0,40).map(card).join("")||
@@ -455,9 +455,12 @@
     catch(error){results.innerHTML='<p class="muted">Search could not be completed: '+escapeText(error.message)+'</p>';}
   }
   search.addEventListener("focus",()=>{
-    setSearchMode(Boolean(search.value.trim()));
+    setSearchMode(true);
     if(!search.value.trim())renderRecent();
   });
+  search.addEventListener("blur",()=>window.setTimeout(()=>{
+    if(!search.value.trim()&&document.activeElement!==search){setSearchMode(false);if(recentBox)recentBox.classList.add("hidden");}
+  },180));
   search.addEventListener("input",updateSearch);
   search.addEventListener("keydown",event=>{
     if(event.key==="Enter"&&search.value.trim())saveRecent(search.value.trim());
