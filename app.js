@@ -336,7 +336,7 @@ function watchPosts(){
         const p=d.data();
 
         return `<article id="post-${d.id}" class="post card">
-          <div class="post-head">
+          <div class="post-head">${p.uid===me.uid?'<button type="button" class="post-owner-menu" data-post-owner-menu="'+d.id+'" aria-label="Post options">⋯</button>':''}
             <button type="button" class="profile-open" data-profile-uid="${esc(p.uid)}" aria-label="View ${esc(p.displayName||p.username||"user")}'s profile">
               ${avatar(p.photoURL,p.displayName||p.username,p.gender)}
             </button>
@@ -429,7 +429,7 @@ function watchMyProfilePosts(){
       const date=p.createdAt?.toDate?.();
       const dateLabel=date?date.toLocaleString():"";
       return `<article id="post-${d.id}" class="post card">
-        <div class="post-head">
+        <div class="post-head"><button type="button" class="post-owner-menu" data-post-owner-menu="${d.id}" aria-label="Post options">⋯</button>
           <button type="button" class="profile-open" data-profile-uid="${esc(me.uid)}" aria-label="View your profile">${avatar(profile.photoURL,profile.displayName||profile.username,profile.gender)}</button>
           <div><button type="button" class="profile-open" data-profile-uid="${esc(me.uid)}"><b>${verifiedName(me.uid,profile.displayName||profile.username,profile.verified===true)}</b></button><small>@${esc(profile.username||"")}${dateLabel?" · "+esc(dateLabel):""}</small></div>
         </div>
@@ -633,7 +633,7 @@ function ensureSocialOverlay(){
   root=document.createElement("div");
   root.id="socialPostOverlay";
   root.className="social-overlay hidden";
-  root.innerHTML='<section class="social-overlay-panel" role="dialog" aria-modal="true" aria-label="Post and comments"><header class="social-overlay-header"><button type="button" data-social-close aria-label="Back">←</button><strong id="socialOverlayTitle">Post & Comments</strong><button type="button" data-social-menu aria-label="Post options">⋮</button></header><div id="socialOverlayBody" class="social-overlay-body"></div><form id="socialOverlayCommentForm" class="social-overlay-composer"><button type="button" class="composer-avatar-button" data-open-own-profile aria-label="Open my profile"></button><input name="comment" maxlength="300" placeholder="Write a comment..." required><button class="primary" type="submit">Send</button></form></section>';
+  root.innerHTML='<section class="social-overlay-panel" role="dialog" aria-modal="true" aria-label="Post and comments"><header class="social-overlay-header"><button type="button" data-social-close aria-label="Back">←</button><strong id="socialOverlayTitle">Post & Comments</strong><button type="button" data-social-menu aria-label="Post options">⋮</button></header><div id="socialOverlayBody" class="social-overlay-body"></div><form id="socialOverlayCommentForm" class="social-overlay-composer"><div class="social-compose-state hidden" data-social-compose-state></div><button type="button" class="composer-avatar-button" data-open-own-profile aria-label="Open my profile"></button><input name="comment" maxlength="300" placeholder="Write a comment..." required><button class="primary" type="submit">Send</button></form></section>';
   document.body.appendChild(root);
   updateComposerAvatars();
   root.addEventListener("click",async e=>{
@@ -1427,7 +1427,7 @@ $("#messageInput").addEventListener("blur",()=>{if(typingTimer)clearTimeout(typi
         if(m.readBy===activeFriend.uid)status='<div class="last-message-status is-read" aria-label="Read by '+esc(activeFriend.displayName||activeFriend.username||"friend")+'">'+(activeFriend.photoURL?'<img src="'+esc(activeFriend.photoURL)+'" alt="Read" title="Read">':'<span class="composer-avatar-fallback">'+esc(initials(activeFriend.displayName||activeFriend.username||"Friend"))+'</span>')+'</div>';
         else status='<div class="last-message-status">'+(isUserOnline(activeFriend)?'Delivered':'Sent')+'</div>';
       }
-      return '<div class="message-row '+(mine?'mine':'')+' '+(selected?'is-selected':'')+'" data-message-id="' +esc(d.id)+'"><div class="bubble '+(mine?'mine':'')+'">'+photo+messageText+voice+actions+'</div>'+status+'</div>';
+      return '<div class="message-row '+(mine?'mine':'')+' '+(selected?'is-selected':'')+'" data-message-id="' +esc(d.id)+'">'+(mine?'<div class="message-stack"><div class="bubble mine">'+photo+messageText+voice+actions+'</div>'+status+'</div>':'<div class="bubble">'+photo+messageText+voice+actions+'</div>')+'</div>';
     }).join("");
     $("#messages").querySelectorAll("audio[data-voice-id]").forEach(loadVoiceAudio);
     updateMessageSelectionBar();
