@@ -1784,29 +1784,111 @@ showSocialPostMenu=function(){
   });
 };
 openSocialPost=async function(postId){
-  if(!postId)return;activeSocialPostId=postId;
-  const root=ensureSocialOverlay(),body=root.querySelector("#socialOverlayBody");root.classList.remove("hidden");body.innerHTML='<p class="muted">Loading post and comments…</p>';
+  if(!postId)return;
+  activeSocialPostId=postId;
+  const root=ensureSocialOverlay(),body=root.querySelector("#socialOverlayBody");
+  root.classList.remove("hidden");
+  body.innerHTML='<p class="muted">Loading post and comments…</p>';
   try{
-    const ref=db.collection("posts").doc(postId),ps=await ref.get();if(!ps.exists){body.innerHTML='<p class="muted">This post is no longer available.</p>';return;}
-    const p=ps.data(),res=await Promise.all([ref.collection("comments").get(),ref.collection("reactions").get()]);
-    const docs=res[0].docs,reactions=res[1].docs,postLiked=reactions.some(d=>d.id===me.uid&&d.data().emoji==="👍");
-    await Promise.all(docs.map(async d=>{try{socialCommentLikeCache[d.id]=(await d.ref.collection("likes").get()).docs;}catch(_){socialCommentLikeCache[d.id]=[];}}));
-    const time=d=>{const v=d.data().updatedAt||d.data().createdAt;return v&&v.toMillis?v.toMillis():0;};
-    const roots=docs.filter(d=>!d.data().parentId);roots.sort((a,b)=>socialPostSort==="Oldest"?time(a)-time(b):time(b)-time(a));
-    const children=new Map();docs.filter(d=>d.data().parentId).forEach(d=>{const k=d.data().parentId;if(!children.has(k))children.set(k,[]);children.get(k).push(d);});
-    const render=d=>{
-      const c=d.data(),mine=c.uid===me.uid,likes=socialCommentLikeCache[d.id]||[],liked=likes.some(x=>x.id===me.uid),replies=children.get(d.id)||[];
-      return '<article class="social-comment-row '+(c.parentId?'is-reply':'')+'" data-comment-id="'+esc(d.id)+'" data-comment-parent="'+esc(c.parentId||d.id)+'" data-comment-name="'+esc(c.displayName||c.username||"Member")+'">'+avatar(c.photoURL,c.displayName||c.username,c.gender)+'<div class="social-comment-content"><div class="social-comment-line"><div class="social-comment-bubble"><b>'+verifiedName(c.uid,c.displayName||c.username||"Member",c.verified===true)+'</b><p>'+esc(c.text||"")+'</p><div class="social-comment-meta"><small>'+esc(socialTime(c.createdAt))+'</small>'+(c.edited?'<small class="social-edited-label">Edited</small>':'')+'<button type="button" class="social-comment-action '+(liked?'is-liked':'')+'" data-comment-like="'+esc(d.id)+'">Like'+(likes.length?' '+likes.length:'')+'</button><button type="button" class="social-comment-action" data-comment-reply="'+esc(d.id)+'">Reply</button></div></div>'+(mine?'<button type="button" class="social-comment-menu" data-comment-menu="'+esc(d.id)+'" aria-label="Comment options">⋯</button>':'')+'</div>'+(replies.length?'<div class="social-replies">'+replies.map(render).join("")+'</div>':'')+'</div></article>';
+    const ref=db.collection("posts").doc(postId);
+    const ps=await ref.get();
+    if(!ps.exists){body.innerHTML='<p class="muted">This post is no longer available.</p>';return;}
+    const p=ps.data();
+    const result=await Promise.all([ref.collection("comments").get(),ref.collection("reactions").get()]);
+    const docs=result[0].docs,reactions=result[1].docs;
+    const uids=[...new Set([p.uid,...docs.map(d=>d.data().uid)].filter(Boolean))];
+    const userSnaps=await Promise.all(uids.map(uid=>db.collection("users").doc(uid).get().catch(()=>null)));
+    const users={};
+    userSnaps.forEach((snap,i)=>{if(snap&&snap.exists)users[uids[i]]=snap.data();});
+    const userFor=uid=>users[uid]||{};
+    const isVerified=uid=>{
+      const u=userFor(uid);
+      return u.verified===true||u.isVerified===true||u.is_verified===true;
     };
-    const counts={};reactions.forEach(d=>{const e=d.data().emoji;counts[e]=(counts[e]||0)+1;});
-    body.innerHTML='<article class="social-full-post"><div class="post-head">'+avatar(p.photoURL,p.displayName||p.username,p.gender)+'<div><b>'+verifiedName(p.uid,p.displayName||p.username||"Member",p.verified===true)+'</b><small>@'+esc(p.username||"")+' · '+esc(socialTime(p.createdAt))+(p.edited?' · Edited':'')+'</small></div></div>'+(p.text?captionMarkup(p.text):"")+(p.imageData?'<img class="social-full-post-image" src="data:image/jpeg;base64,'+esc(p.imageData)+'" alt="Post image">':'')+'<div class="social-post-counts"><button type="button" data-social-reaction-filter="all">'+Object.entries(counts).map(x=>x[0]+' '+x[1]).join(' ')+' · '+reactions.length+' reactions</button><span>'+roots.length+' comments</span></div><div class="social-full-post-actions"><button type="button" data-social-like class="'+(postLiked?'is-liked':'')+'">👍 Like</button><button type="button" data-social-scroll-comments>💬 Comment</button><button type="button" data-social-share>↗ Share</button></div></article><div class="social-comments-heading"><h3>All comments</h3><span>'+roots.length+'</span></div><nav class="social-comment-sorts">'+["Recent","Newest","Oldest"].map(x=>'<button type="button" data-social-sort="'+x+'" class="'+(socialPostSort===x?'active':'')+'">'+x+'</button>').join('')+'</nav><div class="social-comments-list">'+(roots.map(render).join('')||'<p class="muted">No comments yet. Be the first to comment.</p>')+'</div>';
+    await Promise.all(docs.map(async d=>{
+      try{socialCommentLikeCache[d.id]=(await d.ref.collection("likes").get()).docs;}
+      catch(_){socialCommentLikeCache[d.id]=[];}
+    }));
+    const time=d=>{
+      const v=d.data().updatedAt||d.data().createdAt;
+      return v&&v.toMillis?v.toMillis():0;
+    };
+    const roots=docs.filter(d=>!d.data().parentId);
+    roots.sort((a,b)=>socialPostSort==="Oldest"?time(a)-time(b):time(b)-time(a));
+    const children=new Map();
+    docs.filter(d=>d.data().parentId).forEach(d=>{
+      const parent=d.data().parentId;
+      if(!children.has(parent))children.set(parent,[]);
+      children.get(parent).push(d);
+    });
+    children.forEach(list=>list.sort((a,b)=>time(a)-time(b)));
+    const render=d=>{
+      const c=d.data(),u=userFor(c.uid);
+      const name=c.displayName||c.username||u.displayName||u.username||"Member";
+      const photo=c.photoURL||u.photoURL||u.profilePicture||u.avatar||"";
+      const gender=c.gender||u.gender;
+      const mine=c.uid===me.uid;
+      const likes=socialCommentLikeCache[d.id]||[];
+      const liked=likes.some(x=>x.id===me.uid);
+      const replies=children.get(d.id)||[];
+      const replyMarkup=replies.length
+        ? '<button type="button" class="social-replies-toggle" data-replies-toggle="'+esc(d.id)+'" aria-expanded="false">View '+replies.length+' '+(replies.length===1?'reply':'replies')+' ⌄</button><div class="social-replies hidden" data-replies-for="'+esc(d.id)+'">'+replies.map(render).join("")+'</div>'
+        : '';
+      return '<article class="social-comment-row '+(c.parentId?'is-reply':'')+'" data-comment-id="'+esc(d.id)+'" data-comment-parent="'+esc(c.parentId||d.id)+'" data-comment-name="'+esc(name)+'">'+
+        avatar(photo,name,gender)+
+        '<div class="social-comment-content">'+
+          '<div class="social-comment-line">'+
+            '<div class="social-comment-bubble-wrap">'+
+              '<div class="social-comment-bubble"><b>'+verifiedName(c.uid,name,isVerified(c.uid)||c.verified===true)+'</b><p>'+esc(c.text||"")+'</p></div>'+
+              (likes.length?'<span class="social-comment-reaction-pill" aria-label="'+likes.length+' likes"><span>👍</span><b>'+likes.length+'</b></span>':'')+
+            '</div>'+
+            (mine?'<button type="button" class="social-comment-menu" data-comment-menu="'+esc(d.id)+'" aria-label="Comment options">⋯</button>':'')+
+          '</div>'+
+          '<div class="social-comment-meta"><small>'+esc(socialTime(c.updatedAt||c.createdAt))+'</small>'+
+            (c.edited?'<small class="social-edited-label">Edited</small>':'')+
+            '<button type="button" class="social-comment-action '+(liked?'is-liked':'')+'" data-comment-like="'+esc(d.id)+'" aria-pressed="'+(liked?'true':'false')+'">Like</button>'+
+            '<button type="button" class="social-comment-action" data-comment-reply="'+esc(d.id)+'">Reply</button>'+
+          '</div>'+
+          replyMarkup+
+        '</div>'+
+      '</article>';
+    };
+    const counts={};
+    reactions.forEach(d=>{const emoji=d.data().emoji;counts[emoji]=(counts[emoji]||0)+1;});
+    const postLiked=reactions.some(d=>d.id===me.uid&&d.data().emoji==="👍");
+    const postName=p.displayName||p.username||"Member";
+    const postUser=userFor(p.uid);
+    body.innerHTML=
+      '<article class="social-full-post"><div class="post-head">'+avatar(p.photoURL||postUser.photoURL||postUser.profilePicture||postUser.avatar,postName,p.gender||postUser.gender)+'<div><b>'+
+      verifiedName(p.uid,postName,isVerified(p.uid)||p.verified===true)+'</b><small>@'+esc(p.username||postUser.username||"")+' · '+esc(socialTime(p.createdAt))+(p.edited?' · Edited':'')+
+      '</small></div></div>'+(p.text?captionMarkup(p.text):"")+
+      (p.imageData?'<img class="social-full-post-image" src="data:image/jpeg;base64,'+esc(p.imageData)+'" alt="Post image">':'')+
+      '<div class="social-post-counts"><button type="button" data-social-reaction-filter="all">'+Object.entries(counts).map(x=>x[0]+' '+x[1]).join(' ')+' · '+reactions.length+' reactions</button><span>'+roots.length+' comments</span></div>'+
+      '<div class="social-full-post-actions"><button type="button" data-social-like class="'+(postLiked?'is-liked':'')+'">👍 Like</button><button type="button" data-social-scroll-comments>💬 Comment</button><button type="button" data-social-share>↗ Share</button></div></article>'+
+      '<div class="social-comments-heading"><h3>All comments</h3><span>'+roots.length+'</span></div>'+
+      '<nav class="social-comment-sorts">'+["Recent","Newest","Oldest"].map(x=>'<button type="button" data-social-sort="'+x+'" class="'+(socialPostSort===x?'active':'')+'">'+x+'</button>').join('')+'</nav>'+
+      '<div class="social-comments-list">'+(roots.map(render).join('')||'<p class="muted">No comments yet. Be the first to comment.</p>')+'</div>';
     socialUpdateComposerState();
-  }catch(err){body.innerHTML='<p class="muted">Could not load this post: '+esc(err.message)+'</p>';}
+  }catch(err){
+    body.innerHTML='<p class="muted">Could not load this post: '+esc(err.message)+'</p>';
+  }
 };
 (function(){
   const root=ensureSocialOverlay();if(root.dataset.socialInteractions==="yes")return;root.dataset.socialInteractions="yes";
   root.addEventListener("click",async e=>{
     if(e.target.closest("[data-social-cancel-compose]")){socialResetComposer();return;}
+    const repliesToggle=e.target.closest("[data-replies-toggle]");
+    if(repliesToggle){
+      const replies=root.querySelector('[data-replies-for="'+repliesToggle.dataset.repliesToggle+'"]');
+      if(replies){
+        const opening=replies.classList.contains("hidden");
+        replies.classList.toggle("hidden",!opening);
+        repliesToggle.setAttribute("aria-expanded",opening?"true":"false");
+        const count=replies.querySelectorAll(":scope > .social-comment-row").length;
+        repliesToggle.textContent=opening?"Hide replies ⌃":"View "+count+" "+(count===1?"reply":"replies")+" ⌄";
+      }
+      return;
+    }
     const like=e.target.closest("[data-comment-like]");
     if(like){const r=db.collection("posts").doc(activeSocialPostId).collection("comments").doc(like.dataset.commentLike).collection("likes").doc(me.uid);try{await db.runTransaction(async tx=>{const s=await tx.get(r);if(s.exists)tx.delete(r);else tx.set(r,{uid:me.uid,createdAt:serverTime()});});await openSocialPost(activeSocialPostId);}catch(err){alert("Could not update comment like: "+err.message);}return;}
     const reply=e.target.closest("[data-comment-reply]");
