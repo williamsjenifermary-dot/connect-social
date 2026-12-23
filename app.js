@@ -1615,7 +1615,7 @@ async function handleMessageAction(kind,id){
   }
 }
 // Rebuilt long-press detector: 500ms hold, 10px movement tolerance.
-let messageHoldTimer=null,messageHoldRow=null,messageHoldPointerId=null;
+let messageHoldPointerId=null;
 let messageHoldStartX=0,messageHoldStartY=0,messageHoldTriggered=false;
 let suppressNextMessageClickUntil=0;
 function cancelMessageHold(){
