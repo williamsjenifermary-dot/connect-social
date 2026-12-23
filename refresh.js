@@ -288,18 +288,52 @@
 })();
 
 
-/* Find Friends redesign: profile cards, filters, mutual friends and relationship states. */
+/* Find Friends: verified-only suggestions and unrestricted live search. */
 (()=>{
   const suggestions=document.getElementById("friendSuggestions");
   const results=document.getElementById("searchResults");
   const search=document.getElementById("userSearch");
   if(!suggestions||!results||!search)return;
-
-  const state={people:[],filter:"suggested",searchStop:null};
+  const clear=document.getElementById("userSearchClear");
+  const cancel=document.getElementById("userSearchCancel");
+  const recentBox=document.getElementById("recentPeopleSearches");
+  const searchFilters=document.getElementById("peopleSearchFilters");
+  const suggestionsSection=document.getElementById("findFriendsSuggestions");
+  const state={people:[],filter:"suggested",searchFilter:"all",searchStop:null,allUsersPromise:null,allUsers:[],searching:false};
   const clean=value=>String(value||"").trim().toLowerCase();
+  const isVerifiedValue=value=>value===true||String(value??"").trim().toLowerCase()==="true";
+  const isVerifiedProfile=p=>isVerifiedValue(p&&p.verified);
   const locationOf=p=>clean(p.city||p.location||p.hometown||p.country);
   const escapeText=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
-
+  const recentKey="connectSocialRecentPeopleSearches";
+  function readRecent(){try{return JSON.parse(localStorage.getItem(recentKey)||"[]").filter(x=>typeof x==="string").slice(0,8);}catch(_){return [];}}
+  function saveRecent(value){const q=String(value||"").trim();if(!q)return;const list=[q,...readRecent().filter(x=>clean(x)!==clean(q))].slice(0,8);localStorage.setItem(recentKey,JSON.stringify(list));}
+  function renderRecent(){
+    if(!recentBox)return;
+    const items=readRecent();
+    recentBox.innerHTML=items.length
+      ? '<div class="recent-searches-heading"><b>Recent searches</b><button type="button" id="clearRecentPeopleSearches">Clear all</button></div>'+items.map(q=>'<button type="button" class="recent-search-item" data-recent-query="'+escapeText(q)+'"><span aria-hidden="true">◷</span>'+escapeText(q)+'</button>').join("")
+      : '<p class="recent-searches-empty">Your recent searches will appear here.</p>';
+    recentBox.classList.remove("hidden");
+  }
+  function setSearchMode(on){
+    state.searching=on;
+    if(suggestionsSection)suggestionsSection.classList.toggle("hidden",on);
+    if(searchFilters)searchFilters.classList.toggle("hidden",!on||!search.value.trim());
+    if(clear)clear.classList.toggle("hidden",!search.value);
+    if(cancel)cancel.classList.toggle("hidden",!on);
+  }
+  function followButton(p){
+    return '<button type="button" class="find-search-follow '+(p.isFollowing?'is-following':'')+'" data-follow-uid="'+escapeText(p.uid)+'">'+(p.isFollowing?'Following':'Follow')+'</button>';
+  }
+  function searchRow(p){
+    const display=p.displayName||p.username||"Connect member";
+    const verified=isVerifiedProfile(p);
+    return '<article class="find-search-row">'+
+      '<button type="button" class="find-search-avatar profile-open" data-profile-uid="'+escapeText(p.uid)+'">'+avatar(p.photoURL||p.profilePicture||p.avatar,display,p.gender)+'</button>'+
+      '<button type="button" class="find-search-identity profile-open" data-profile-uid="'+escapeText(p.uid)+'"><strong>'+verifiedName(p.uid,display,verified)+'</strong><span>@'+escapeText(p.username||"member")+'</span></button>'+
+      followButton(p)+'</article>';
+  }
   function card(p){
     const display=p.displayName||p.username||"Connect member";
     let friendAction=p.isFriend
@@ -311,39 +345,31 @@
           : '<button type="button" class="primary" data-action="request" data-uid="'+escapeText(p.uid)+'">+ Add Friend</button>';
     return '<article class="find-friend-card">'+
       '<div class="find-friend-card-top">'+
-        '<button type="button" class="find-friend-avatar profile-open" data-profile-uid="'+escapeText(p.uid)+'">'+avatar(p.photoURL,display,p.gender)+'</button>'+
-        '<button type="button" class="find-friend-name profile-open" data-profile-uid="'+escapeText(p.uid)+'"><strong>'+verifiedName(p.uid,display,p.verified===true)+'</strong><span>@'+escapeText(p.username||"member")+'</span></button>'+
+        '<button type="button" class="find-friend-avatar profile-open" data-profile-uid="'+escapeText(p.uid)+'">'+avatar(p.photoURL||p.profilePicture||p.avatar,display,p.gender)+'</button>'+
+        '<button type="button" class="find-friend-name profile-open" data-profile-uid="'+escapeText(p.uid)+'"><strong>'+verifiedName(p.uid,display,isVerifiedProfile(p))+'</strong><span>@'+escapeText(p.username||"member")+'</span></button>'+
       '</div>'+
       '<p class="find-friend-bio">'+escapeText(p.bio||"New to Connect Social")+'</p>'+
-      (p.mutualCount===null?'':'<div class="find-friend-mutual"><span aria-hidden="true">♧</span> '+p.mutualCount+' mutual '+(p.mutualCount===1?'friend':'friends')+'</div>')+
       '<div class="find-friend-actions">'+
-        '<button type="button" class="secondary find-follow-btn" data-follow-uid="'+escapeText(p.uid)+'">'+(p.isFollowing?'Following':'Follow')+'</button>'+
+        '<button type="button" class="secondary find-follow-btn '+(p.isFollowing?'primary':'')+'" data-follow-uid="'+escapeText(p.uid)+'">'+(p.isFollowing?'Following':'Follow')+'</button>'+
         friendAction+
       '</div></article>';
   }
-
   function renderSuggestions(){
-    // Final render-time guard: no unverified account can enter any automatic tab.
-    let list=state.people.filter(p=>p.verified===true&&!p.isFriend&&!p.isFollowing&&p.uid!==me.uid);
+    let list=state.people.filter(p=>isVerifiedProfile(p)&&p.uid!==me.uid);
     if(state.filter==="nearby"){
       const myLocation=locationOf(profile||{});
-      if(!myLocation){
-        suggestions.innerHTML='<p class="muted find-friends-empty">No verified accounts to suggest yet</p>';
-        return;
-      }
-      list=list.filter(p=>locationOf(p)===myLocation);
+      list=myLocation?list.filter(p=>locationOf(p)===myLocation):[];
     }
     if(state.filter==="popular")list.sort((a,b)=>(b.followerCount||0)-(a.followerCount||0));
-    suggestions.innerHTML=list.slice(0,12).map(card).join("")||
+    suggestions.innerHTML=list.slice(0,40).map(card).join("")||
       '<p class="muted find-friends-empty">No verified accounts to suggest yet</p>';
   }
-
   async function loadPeople(){
     suggestions.innerHTML="";
     state.people=[];
     try{
       const [usersSnap,myFriends,myFollowing,outgoingSnap,incomingSnap]=await Promise.all([
-        db.collection("users").where("verified","==",true).limit(100).get(),
+        db.collection("users").get(),
         db.collection("users").doc(me.uid).collection("friends").get(),
         db.collection("users").doc(me.uid).collection("following").get(),
         db.collection("friendRequests").where("from","==",me.uid).get(),
@@ -353,24 +379,26 @@
       const followingIds=new Set(myFollowing.docs.map(d=>d.id));
       const outgoingIds=new Set(outgoingSnap.docs.filter(d=>d.data().status==="pending").map(d=>d.data().to));
       const incomingById=new Map(incomingSnap.docs.filter(d=>d.data().status==="pending").map(d=>[d.data().from,d.id]));
-      // Filter the Firestore result before building any suggestion-card data.
-      const verifiedDocs=usersSnap.docs.filter(d=>
-        d.data().verified===true&&d.id!==me.uid&&!friendIds.has(d.id)&&!followingIds.has(d.id)
-      );
+      // Diagnostic: inspect the exact profile badge field and the other legacy keys in live user documents.
+      console.groupCollapsed("[Connect Social] Find Friends verification field audit");
+      console.table(usersSnap.docs.map(d=>({uid:d.id,username:d.data().username||"",verified:d.data().verified,verifiedType:typeof d.data().verified,isVerified:d.data().isVerified,is_verified:d.data().is_verified})));
+      console.info("Profile badge source: users/{uid}.verified. Accepted values: boolean true or string 'true'.");
+      console.groupEnd();
+      const verifiedDocs=usersSnap.docs.filter(d=>d.id!==me.uid&&isVerifiedProfile(d.data()));
       state.people=await Promise.all(verifiedDocs.map(async d=>{
         const p={...d.data(),uid:d.id};
-        const theirFollowers=await db.collection("users").doc(d.id).collection("followers").get();
-        return {...p,verified:true,isFriend:false,isFollowing:false,outgoing:outgoingIds.has(d.id),incomingId:incomingById.get(d.id)||"",mutualCount:null,followerCount:theirFollowers.size};
+        let followerCount=0;
+        try{followerCount=(await db.collection("users").doc(d.id).collection("followers").get()).size;}catch(_){}
+        return {...p,verified:true,isFriend:friendIds.has(d.id),isFollowing:followingIds.has(d.id),outgoing:outgoingIds.has(d.id),incomingId:incomingById.get(d.id)||"",followerCount};
       }));
+      console.info("[Connect Social] Verified suggestion candidates:",state.people.map(p=>({uid:p.uid,username:p.username,following:p.isFollowing})));
       renderSuggestions();
     }catch(error){
       state.people=[];
       suggestions.innerHTML='<p class="muted">Could not load verified account suggestions: '+escapeText(error.message)+'</p>';
     }
   }
-  // Replace the existing loader so login and pull-to-refresh use the redesigned cards.
   loadFriendSuggestions=loadPeople;
-
   document.querySelectorAll("[data-friend-filter]").forEach(button=>{
     button.addEventListener("click",()=>{
       state.filter=button.dataset.friendFilter;
@@ -380,37 +408,91 @@
       renderSuggestions();
     });
   });
-
-  search.oninput=()=>{
-    const q=clean(search.value);
-    if(state.searchStop){state.searchStop();state.searchStop=null;}
-    if(q.length<2){results.innerHTML="";return;}
-    state.searchStop=db.collection("users").orderBy("usernameLower").startAt(q).endAt(q+"\uf8ff").limit(15).onSnapshot(async snap=>{
-      try{
-        const [friends,following,outgoing,incoming]=await Promise.all([
+  function renderSearch(){
+    const q=clean(search.value).replace(/^@/,"");
+    if(!q){results.innerHTML="";if(searchFilters)searchFilters.classList.add("hidden");if(document.activeElement===search)renderRecent();return;}
+    if(recentBox)recentBox.classList.add("hidden");
+    if(searchFilters)searchFilters.classList.remove("hidden");
+    const friends=state.allUsers.filter(p=>{
+      if(p.uid===me.uid)return false;
+      const name=clean(p.displayName),username=clean(p.username).replace(/^@/,"");
+      return name.includes(q)||username.includes(q);
+    });
+    let list=friends;
+    if(state.searchFilter==="verified")list=list.filter(isVerifiedProfile);
+    if(state.searchFilter==="friends")list=list.filter(p=>p.isFriend);
+    if(state.searchFilter==="nearby"){
+      const mine=locationOf(profile||{});
+      list=mine?list.filter(p=>locationOf(p)===mine):[];
+    }
+    results.innerHTML=list.slice(0,60).map(searchRow).join("")||
+      '<p class="muted find-friends-empty">No matching people found.</p>';
+    refreshFollowButtons(results);
+  }
+  async function ensureAllUsers(){
+    if(state.allUsers.length)return state.allUsers;
+    if(!state.allUsersPromise){
+      state.allUsersPromise=db.collection("users").get().then(async snap=>{
+        const [friends,following]=await Promise.all([
           db.collection("users").doc(me.uid).collection("friends").get(),
-          db.collection("users").doc(me.uid).collection("following").get(),
-          db.collection("friendRequests").where("from","==",me.uid).get(),
-          db.collection("friendRequests").where("to","==",me.uid).get()
+          db.collection("users").doc(me.uid).collection("following").get()
         ]);
         const friendIds=new Set(friends.docs.map(d=>d.id)),followingIds=new Set(following.docs.map(d=>d.id));
-        const outgoingIds=new Set(outgoing.docs.filter(d=>d.data().status==="pending").map(d=>d.data().to));
-        const incomingIds=new Map(incoming.docs.filter(d=>d.data().status==="pending").map(d=>[d.data().from,d.id]));
-        const people=snap.docs.filter(d=>d.id!==me.uid).map(d=>({...d.data(),uid:d.id,isFriend:friendIds.has(d.id),isFollowing:followingIds.has(d.id),outgoing:outgoingIds.has(d.id),incomingId:incomingIds.get(d.id)||"",mutualCount:0}));
-        results.innerHTML=people.map(card).join("")||'<p class="muted find-friends-empty">No matching people found.</p>';
-        await refreshFollowButtons(results);
-      }catch(error){results.innerHTML='<p class="muted">Search could not be completed: '+escapeText(error.message)+'</p>';}
-    },error=>{results.innerHTML='<p class="muted">Search is unavailable: '+escapeText(error.message)+'</p>';});
-  };
-
-  // Keep follow state consistent after the existing follow handler changes it.
+        state.allUsers=snap.docs.filter(d=>d.id!==me.uid).map(d=>({...d.data(),uid:d.id,isFriend:friendIds.has(d.id),isFollowing:followingIds.has(d.id)}));
+        return state.allUsers;
+      }).catch(error=>{state.allUsersPromise=null;throw error;});
+    }
+    return state.allUsersPromise;
+  }
+  async function updateSearch(){
+    const q=clean(search.value);
+    setSearchMode(Boolean(q));
+    if(clear)clear.classList.toggle("hidden",!q);
+    if(!q){results.innerHTML="";if(document.activeElement===search)renderRecent();else if(recentBox)recentBox.classList.add("hidden");return;}
+    if(recentBox)recentBox.classList.add("hidden");
+    results.innerHTML='<p class="muted">Searching people…</p>';
+    try{await ensureAllUsers();renderSearch();}
+    catch(error){results.innerHTML='<p class="muted">Search could not be completed: '+escapeText(error.message)+'</p>';}
+  }
+  search.addEventListener("focus",()=>{
+    setSearchMode(Boolean(search.value.trim()));
+    if(!search.value.trim())renderRecent();
+  });
+  search.addEventListener("input",updateSearch);
+  search.addEventListener("keydown",event=>{
+    if(event.key==="Enter"&&search.value.trim())saveRecent(search.value.trim());
+    if(event.key==="Escape"){search.value="";updateSearch();search.blur();}
+  });
+  if(clear)clear.addEventListener("click",()=>{search.value="";updateSearch();search.focus();});
+  if(cancel)cancel.addEventListener("click",()=>{
+    search.value="";state.searchFilter="all";document.querySelectorAll("[data-people-search-filter]").forEach(b=>b.classList.toggle("active",b.dataset.peopleSearchFilter==="all"));
+    updateSearch();search.blur();setSearchMode(false);if(recentBox)recentBox.classList.add("hidden");
+  });
+  if(recentBox)recentBox.addEventListener("click",event=>{
+    const recent=event.target.closest("[data-recent-query]");
+    if(recent){search.value=recent.dataset.recentQuery;search.focus();updateSearch();return;}
+    if(event.target.closest("#clearRecentPeopleSearches")){localStorage.removeItem(recentKey);renderRecent();}
+  });
+  document.querySelectorAll("[data-people-search-filter]").forEach(button=>{
+    button.addEventListener("click",()=>{
+      state.searchFilter=button.dataset.peopleSearchFilter;
+      document.querySelectorAll("[data-people-search-filter]").forEach(item=>item.classList.toggle("active",item===button));
+      renderSearch();
+    });
+  });
+  if(suggestionsSection)suggestionsSection.classList.remove("hidden");
+  setSearchMode(false);
+  renderRecent();
+  // Keep local search result follow buttons and suggestion cards in sync after follow actions.
   document.addEventListener("click",event=>{
     const follow=event.target.closest("[data-follow-uid]");
     if(!follow)return;
+    const uid=follow.dataset.followUid;
     window.setTimeout(()=>{
-      const uid=follow.dataset.followUid;
       const isFollowing=follow.textContent.trim().toLowerCase()==="following";
       state.people=state.people.map(p=>p.uid===uid?{...p,isFollowing}:p);
-    },0);
+      state.allUsers=state.allUsers.map(p=>p.uid===uid?{...p,isFollowing}:p);
+      if(!search.value.trim())renderSuggestions();
+    },80);
   });
 })();
