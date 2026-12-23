@@ -1439,15 +1439,19 @@ async function loadVoiceAudio(player){
 }
 document.addEventListener("click",e=>{if(e.target.closest("#messageForm [data-open-own-profile]"))setPage("profile");});
 function resizeChatMessageInput(){
-  const field=$("#messageInput");if(!field)return;
-  field.placeholder=field.value?"":"Type a message...";
+  const field=$("#messageInput");
+  const form=$("#messageForm");
+  if(!field||!form)return;
+  const hasText=field.value.length>0;
+  form.classList.toggle("has-message-text",hasText);
+  field.placeholder=hasText?"":"Type a message...";
   field.style.height="auto";
-  const fullHeight=field.scrollHeight;
-  field.style.height=Math.min(fullHeight,120)+"px";
-  field.style.overflowY=fullHeight>120?"auto":"hidden";
+  const contentHeight=field.scrollHeight;
+  const nextHeight=Math.min(Math.max(contentHeight,44),120);
+  field.style.height=nextHeight+"px";
+  field.style.overflowY=contentHeight>120?"auto":"hidden";
   field.style.overflowX="hidden";
-  field.classList.toggle("has-overflow",fullHeight>120);
-  $("#messageForm")?.classList.toggle("has-message-text",field.value.trim().length>0);
+  field.classList.toggle("has-overflow",contentHeight>120);
 }
 $("#messageInput").addEventListener("input",()=>{
   resizeChatMessageInput();
@@ -1527,14 +1531,12 @@ function openMessageActions(row){
   const actions=bubble?.querySelector(".message-actions");
   if(!bubble||!actions||!bubble.querySelector("[data-message-action]"))return;
   messageActionTargetId=row.dataset.messageId;
-  messageActionOverlay=document.createElement("div");
-  messageActionOverlay.className="message-action-overlay";
-  messageActionOverlay.setAttribute("role","presentation");
   const previewSource=bubble.cloneNode(true);
   previewSource.querySelectorAll(".message-actions,.voice-note-message,.chat-photo-thumb").forEach(node=>node.remove());
-  const previewText=(previewSource.textContent||"").trim();
-  const preview=previewText?previewText.slice(0,140):"Message";
+  const preview=(previewSource.textContent||"").trim().slice(0,140)||"Message";
   const actionButtons=[...actions.querySelectorAll("[data-message-action]")].map(button=>'<button type="button" data-message-action="'+button.dataset.messageAction+'">'+button.textContent.trim()+'</button>').join("");
+  messageActionOverlay=document.createElement("div");
+  messageActionOverlay.className="message-action-overlay";
   messageActionOverlay.innerHTML='<div class="message-action-popup" role="group" aria-label="Message actions"><div class="message-action-popup-head"><div class="message-action-preview"></div><button type="button" class="message-actions-close" data-message-actions-close aria-label="Close message actions">×</button></div><div class="message-action-popup-actions">'+actionButtons+'</div></div>';
   const popup=messageActionOverlay.querySelector(".message-action-popup");
   popup.querySelector(".message-action-preview").textContent=preview;
@@ -1546,22 +1548,26 @@ function openMessageActions(row){
     const action=e.target.closest("[data-message-action]");
     if(action)handleMessageAction(action.dataset.messageAction,popup.dataset.messageId);
   });
-  const ignoreReleaseUntil=Date.now()+550;
-  messageActionOverlay.addEventListener("pointerup",e=>{
-    if(Date.now()<ignoreReleaseUntil){e.preventDefault();e.stopPropagation();}
+  let deliberateOutsidePress=false;
+  messageActionOverlay.addEventListener("pointerdown",e=>{
+    deliberateOutsidePress=e.target===messageActionOverlay;
   },true);
-  messageActionOverlay.addEventListener("touchend",e=>{
-    if(Date.now()<ignoreReleaseUntil){e.preventDefault();e.stopPropagation();}
-  },{capture:true,passive:false});
+  messageActionOverlay.addEventListener("touchstart",e=>{
+    deliberateOutsidePress=e.target===messageActionOverlay;
+  },{capture:true,passive:true});
   messageActionOverlay.addEventListener("click",e=>{
-    if(Date.now()<ignoreReleaseUntil){e.preventDefault();e.stopPropagation();return;}
-    if(e.target===messageActionOverlay)closeMessageActions();
+    if(e.target===messageActionOverlay&&deliberateOutsidePress){
+      e.preventDefault();
+      e.stopPropagation();
+      closeMessageActions();
+    }
+    deliberateOutsidePress=false;
   });
   document.body.appendChild(messageActionOverlay);
   const rect=row.getBoundingClientRect();
   const popupWidth=Math.min(260,window.innerWidth-28);
-  const popupHeight=popup.offsetHeight||170;
-  let left=Math.max(14,Math.min(rect.left,window.innerWidth-popupWidth-14));
+  const popupHeight=popup.offsetHeight||180;
+  const left=Math.max(14,Math.min(rect.left,window.innerWidth-popupWidth-14));
   let top=rect.bottom+10;
   if(top+popupHeight>window.innerHeight-18)top=Math.max(18,rect.top-popupHeight-10);
   popup.style.left=left+"px";
@@ -1574,7 +1580,10 @@ function openMessageActions(row){
   }
 }
 window.addEventListener("popstate",()=>{
-  if(messageActionOverlay)closeMessageActions(true);
+  if(messageActionOverlay){
+    closeMessageActions(true);
+    history.pushState({connectSocialChatStay:true},"",location.href);
+  }
 });
 async function handleMessageAction(kind,id){
   closeMessageActions();
