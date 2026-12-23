@@ -965,6 +965,7 @@ function chatPrefsRef(){return db.collection("users").doc(me.uid).collection("pr
 async function saveChatPreference(uid,patch){
   const current=chatPreferences[uid]||{};
   chatPreferences[uid]={...current,...patch};
+  if(Object.prototype.hasOwnProperty.call(patch,"wallpaper"))persistChatWallpaperLocal(uid,patch.wallpaper);
   await chatPrefsRef().set({[uid]:chatPreferences[uid]},{merge:true});
 }
 function renderChatContacts(list){
@@ -1031,7 +1032,7 @@ function watchFriends(){
     const latest=liveProfiles[uid],index=friends.findIndex(friend=>friend.uid===uid);
     if(index>=0&&latest)friends[index]=latest;else if(index>=0&&!latest)friends.splice(index,1);
     renderFriends();renderMessages();
-    if(activeFriend&&activeFriend.uid===uid&&userSnapshot.exists){activeFriend=latest;$("#chatAvatar").innerHTML=chatPresenceAvatar(activeFriend);$("#chatStatus").textContent="";if(stopMessages)watchMessages();}
+    if(activeFriend&&activeFriend.uid===uid&&userSnapshot.exists){activeFriend=latest;$("#chatAvatar").innerHTML=chatPresenceAvatar(activeFriend);updateChatHeaderStatus();if(stopMessages)watchMessages();}
    },error=>console.warn("Friend presence listener failed:",error));
    watchFriends.presenceStops.push(unsubscribe);
   });
@@ -1049,12 +1050,13 @@ async function openFriendChat(uid){
     }
     const s=await db.collection("users").doc(uid).get();
     if(!s.exists){alert("Friend profile not found.");return;}
+    await loadChatWallpaperPreference(uid);
     await saveChatPreference(uid,{deleted:false,archived:false});
     stopTypingWatch();
     activeFriend={...s.data(),uid};
     $("#chatAvatar").innerHTML=chatPresenceAvatar(activeFriend);
     $("#chatName").innerHTML=verifiedName(activeFriend.uid,activeFriend.displayName||activeFriend.username,activeFriend.verified===true);
-    $("#chatStatus").textContent="";
+    updateChatHeaderStatus();
     $("#typingIndicator").classList.add("hidden");
     chatRequestReviewOpen=false;applyChatWallpaper();updateChatAccessState();
     setPage("chats");
@@ -1608,7 +1610,57 @@ const CHAT_WALLPAPERS=[["navy","Dark navy"],["purple","Purple gradient"],["sunse
 let chatRequestReviewOpen=false;
 function chatPref(){return activeFriend?(chatPreferences[activeFriend.uid]||{}):{};}
 function isChatBlocked(){return chatPref().blocked===true;}
-function applyChatWallpaper(){const el=$("#messages");if(el)el.dataset.chatWallpaper=chatPref().wallpaper||"navy";}
+function updateChatHeaderStatus(){
+ const el=$("#chatStatus");if(!el||!activeFriend)return;
+ const state=friendPresenceText(activeFriend);
+ el.textContent=state.text;
+ el.classList.toggle("is-online",state.online);
+ el.classList.toggle("is-offline",!state.online);
+}
+const CHAT_WALLPAPER_BACKGROUNDS={
+ navy:"linear-gradient(145deg,#071426 0%,#10233e 100%)",
+ purple:"linear-gradient(135deg,#24104d 0%,#7136a8 52%,#17254e 100%)",
+ sunset:"linear-gradient(135deg,#ff5f6d 0%,#ffc371 100%)",
+ ocean:"linear-gradient(135deg,#031d3b 0%,#087f9e 55%,#57b5c5 100%)",
+ stars:"radial-gradient(#dbeafe 1px,transparent 1.5px),radial-gradient(#93c5fd 1px,transparent 1.5px),linear-gradient(135deg,#071426,#101d33)",
+ "blue-wave":"radial-gradient(ellipse at 20% 100%,#2563eb 0%,transparent 50%),radial-gradient(ellipse at 90% 0%,#38bdf8 0%,transparent 45%),#071a38",
+ abstract:"repeating-linear-gradient(135deg,#101d33 0 16px,#1b3760 16px 32px,#0b2444 32px 48px)",
+ midnight:"radial-gradient(circle at 20% 20%,#264a78 0 2px,transparent 3px),linear-gradient(135deg,#050d1c,#152943)"
+};
+function chatWallpaperStorageKey(uid){return "connectSocialChatWallpapers:"+me.uid+":"+uid;}
+function persistChatWallpaperLocal(uid,wallpaper){
+ try{localStorage.setItem(chatWallpaperStorageKey(uid),wallpaper);}catch(e){console.warn("Wallpaper local cache unavailable:",e);}
+}
+async function loadChatWallpaperPreference(uid){
+ let cached="";
+ try{cached=localStorage.getItem(chatWallpaperStorageKey(uid))||"";}catch(e){}
+ if(cached&&CHAT_WALLPAPER_BACKGROUNDS[cached])chatPreferences[uid]={...(chatPreferences[uid]||{}),wallpaper:cached};
+ try{
+  const snap=await chatPrefsRef().get(),all=snap.exists?snap.data():{},remote=all[uid]||{};
+  chatPreferences[uid]={...(chatPreferences[uid]||{}),...remote};
+  if(remote.wallpaper&&CHAT_WALLPAPER_BACKGROUNDS[remote.wallpaper])persistChatWallpaperLocal(uid,remote.wallpaper);
+  else if(cached&&CHAT_WALLPAPER_BACKGROUNDS[cached])await saveChatPreference(uid,{wallpaper:cached});
+ }catch(e){console.warn("Could not reload chat wallpaper preference:",e);}
+ return chatPref().wallpaper||"navy";
+}
+function applyChatWallpaper(){
+ const wallpaper=CHAT_WALLPAPER_BACKGROUNDS[chatPref().wallpaper]?"": "navy";
+ const selected=CHAT_WALLPAPER_BACKGROUNDS[chatPref().wallpaper]?chatPref().wallpaper:"navy";
+ const gradient=CHAT_WALLPAPER_BACKGROUNDS[selected];
+ const messages=$("#messages"),conversation=$("#chatConversationView");
+ if(messages){
+  messages.dataset.chatWallpaper=selected;
+  messages.style.setProperty("background",gradient,"important");
+  messages.style.setProperty("background-color","transparent","important");
+  messages.style.setProperty("background-image",gradient,"important");
+ }
+ if(conversation){
+  conversation.dataset.chatWallpaper=selected;
+  conversation.style.setProperty("background-color","transparent","important");
+  conversation.style.setProperty("background-image","none","important");
+ }
+ if(activeFriend)persistChatWallpaperLocal(activeFriend.uid,selected);
+}
 function updateChatAccessState(){const f=$("#messageForm");if(f)f.classList.toggle("chat-composer-disabled",isChatBlocked());}
 function chatMenuItem(action,icon,label,cls=""){return '<button type="button" class="chat-menu-item '+cls+'" data-chat-menu-action="'+action+'"><span class="chat-menu-icon">'+icon+'</span><span class="chat-menu-label">'+label+'</span></button>';}
 function renderChatMenu(){
@@ -1647,7 +1699,7 @@ $("#chatMenu")?.addEventListener("click",e=>{e.stopPropagation();const b=e.targe
 document.addEventListener("click",e=>{if(e.target.closest("#chatMenu")||e.target.closest("#chatMenuBtn"))return;closeChatMenu();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeChatMenu();$("#chatToolSheet")?.classList.add("hidden");}});
 window.addEventListener("resize",()=>{if($("#chatMenu")?.classList.contains("open"))openChatMenu();});
-document.addEventListener("click",async e=>{if(e.target.closest("[data-sheet-close]")){$("#chatToolSheet")?.classList.add("hidden");return;}const w=e.target.closest("[data-wallpaper]");if(w&&activeFriend){try{await saveChatPreference(activeFriend.uid,{wallpaper:w.dataset.wallpaper});applyChatWallpaper();openWallpaperSheet();}catch(err){alert("Could not save wallpaper: "+err.message);}}});
+document.addEventListener("click",async e=>{if(e.target.closest("[data-sheet-close]")){$("#chatToolSheet")?.classList.add("hidden");return;}const w=e.target.closest("[data-wallpaper]");if(w&&activeFriend){try{const selected=w.dataset.wallpaper;if(!CHAT_WALLPAPER_BACKGROUNDS[selected])return;chatPreferences[activeFriend.uid]={...(chatPreferences[activeFriend.uid]||{}),wallpaper:selected};persistChatWallpaperLocal(activeFriend.uid,selected);applyChatWallpaper();await saveChatPreference(activeFriend.uid,{wallpaper:selected});applyChatWallpaper();openWallpaperSheet();}catch(err){applyChatWallpaper();alert("Wallpaper applied on this device, but Firebase could not save it: "+err.message);}}});
 $("#cancelMessageSelection").onclick=()=>{selectionMode=false;selectedMessageIds.clear();renderMessageSelectionState();};
 $("#deleteSelectedMessages").onclick=async()=>{
   if(!selectedMessageIds.size||!activeFriend)return;
