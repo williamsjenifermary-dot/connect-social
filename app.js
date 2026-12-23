@@ -38,17 +38,12 @@ function friendPresenceText(p){
   return {text:"Active "+Math.floor(hours/24)+"d ago",online:false};
 }
 function presenceAvatarMarkup(p,photo){
-  const state=friendPresenceText(p);
-  return '<span class="friend-avatar-wrap"><span class="friend-avatar-image">'+photo+'</span>'+
-    (state.online?'<i class="friend-online-dot" aria-label="Active now"></i>':"")+'</span>';
+ const state=friendPresenceText(p);
+ return '<span class="friends-messenger-avatar-wrap"><span class="friends-messenger-avatar-clip">'+photo+'</span>'+(state.online?'<i class="friends-messenger-online-dot" aria-label="Active now"></i>':"")+'</span>';
 }
 function friendListCard(p){
-  const photo=avatar(p.photoURL||p.profilePicture||p.avatar,p.displayName||p.username,p.gender),state=friendPresenceText(p);
-  return '<div class="person-row friend-list-row"><div class="person-identity">'+
-    '<button type="button" class="profile-open person-avatar-link friend-list-avatar-link" data-profile-uid="'+esc(p.uid)+'">'+presenceAvatarMarkup(p,photo)+'</button>'+
-    '<div class="person-info friend-list-info"><button type="button" class="profile-open person-name-link" data-profile-uid="'+esc(p.uid)+'"><b>'+verifiedName(p.uid,p.displayName||p.username,p.verified)+'</b></button>'+
-    '<small class="friend-presence-text '+(state.online?'is-online':'is-offline')+'">'+esc(state.text)+'</small></div></div>'+
-    '<div class="person-actions"><button type="button" class="secondary friend-message-pill" data-uid="'+esc(p.uid)+'">Message</button></div></div>';
+ const state=friendPresenceText(p),photo=avatar(p.photoURL||p.profilePicture||p.avatar,p.displayName||p.username||"User",p.gender),name=p.displayName||p.username||"User";
+ return '<article class="friends-messenger-row"><button type="button" class="profile-open friends-messenger-avatar-link" data-profile-uid="'+esc(p.uid)+'" aria-label="View '+esc(name)+' profile">'+presenceAvatarMarkup(p,photo)+'</button><div class="friends-messenger-copy"><button type="button" class="profile-open friends-messenger-name" data-profile-uid="'+esc(p.uid)+'"><b>'+verifiedName(p.uid,name,p.verified)+'</b></button><span class="friends-messenger-status '+(state.online?'is-online':'is-offline')+'">'+esc(state.text)+'</span></div><div class="friends-messenger-actions"><button type="button" class="secondary friend-message-pill" data-uid="'+esc(p.uid)+'">Message</button></div></article>';
 }
 function chatPresenceAvatar(p){
   const photo=avatar(p.photoURL||p.profilePicture||p.avatar,p.displayName||p.username,p.gender);
@@ -59,7 +54,7 @@ function chatPresenceAvatar(p){
 function personCard(p,action,label,mutualMarkup=""){
   const friendControl=(action==="friends"||action==="sent")?'<span class="friend-status">'+(action==="friends"?"Friends":"Request Sent")+'</span>':'<button class="secondary" data-action="'+action+'" data-uid="'+esc(p.uid)+'">'+label+'</button>';
   const photo=avatar(p.photoURL,p.displayName||p.username,p.gender);
-  const photoWithPresence=p.showOnlineStatus===false?photo:'<span class="person-avatar-presence">'+photo+'<i class="chat-active-dot '+(isUserOnline(p)?'is-online':'is-offline')+'" aria-label="'+(isUserOnline(p)?'Active':'Inactive')+'"></i></span>';
+  const photoWithPresence=isUserOnline(p)?'<span class="person-avatar-presence">'+photo+'<i class="chat-active-dot is-online" aria-label="Active now"></i></span>':photo;
   return '<div class="person-row">'+
     '<div class="person-identity">'+
       '<button type="button" class="profile-open person-avatar-link" data-profile-uid="'+esc(p.uid)+'">'+photoWithPresence+'</button>'+
@@ -1013,48 +1008,37 @@ function renderChatContacts(list){
   }).join("")||(showArchivedChats?'<div class="chat-empty-state"><span>▱</span><b>No archived chats yet</b><small>Long-press a conversation and choose Archive. It will appear here.</small></div>':'<p class="muted chat-empty">No conversations found.</p>');
 }
 function watchFriends(){
-  if(stopFriends)stopFriends();
-  if(watchFriends.presenceStops)watchFriends.presenceStops.forEach(unsub=>unsub());
-  watchFriends.presenceStops=[];
-  stopFriends=db.collection("users").doc(me.uid).collection("friends").onSnapshot(async s=>{
-    // Use every friendship document; only remove the signed-in account itself.
-    const friendIds=[...new Set(s.docs.map(d=>d.id).filter(uid=>uid&&uid!==me.uid))];
-    const users=await Promise.all(friendIds.map(uid=>db.collection("users").doc(uid).get()));
-    const list=users.filter(x=>x.exists&&x.id!==me.uid).map(x=>({...x.data(),uid:x.id}));
-    const countHeading=$("#friendsHeading");
-    if(countHeading)countHeading.textContent="Your friends ("+list.length+")";
-    const renderFriendsList=()=>{$("#friendsList").innerHTML=list.map(friendListCard).join("")||'<p class="muted">No friends yet. Find people to connect.</p>';};
-    renderFriendsList();
-    try{
-      const prefs=await chatPrefsRef().get();
-      chatPreferences=prefs.exists?prefs.data():{};
-    }catch(err){console.warn("Chat preferences could not load:",err);}
-    const liveProfiles={};
-    list.forEach(p=>{liveProfiles[p.uid]=p;});
-    watchChatPreviews(friendIds);
-    watchChatPreviews.liveProfiles=liveProfiles;
-    const renderLiveContacts=()=>renderChatContacts(friendIds.map(uid=>liveProfiles[uid]).filter(Boolean));
-    renderLiveContacts();
-    friendIds.forEach(uid=>{
-      const unsub=db.collection("users").doc(uid).onSnapshot(userSnap=>{
-        if(userSnap.exists)liveProfiles[uid]={...userSnap.data(),uid};
-        else delete liveProfiles[uid];
-        const updated=liveProfiles[uid],friendIndex=list.findIndex(friend=>friend.uid===uid);
-        if(friendIndex!==-1&&updated)list[friendIndex]=updated;
-        else if(friendIndex!==-1&&!updated)list.splice(friendIndex,1);
-        const liveCount=$("#friendsHeading");if(liveCount)liveCount.textContent="Your friends ("+list.length+")";
-        renderFriendsList();renderLiveContacts();
-        if(activeFriend&&activeFriend.uid===uid&&userSnap.exists){
-          activeFriend=liveProfiles[uid];
-          $("#chatAvatar").innerHTML=chatPresenceAvatar(activeFriend);
-          $("#chatStatus").textContent="";
-          if(stopMessages)watchMessages();
-        }
-      },err=>console.warn("Friend presence listener failed:",err));
-      watchFriends.presenceStops.push(unsub);
-    });
-    if(stopNotifications)watchNotifications();
-  },err=>console.error("Friends list could not load:",err));
+ if(stopFriends)stopFriends();
+ if(watchFriends.presenceStops)watchFriends.presenceStops.forEach(unsub=>unsub());
+ watchFriends.presenceStops=[];
+ stopFriends=db.collection("users").doc(me.uid).collection("friends").onSnapshot(async snapshot=>{
+  const friendIds=[...new Set(snapshot.docs.map(doc=>doc.id).filter(uid=>uid&&uid!==me.uid))];
+  const userDocs=await Promise.all(friendIds.map(uid=>db.collection("users").doc(uid).get()));
+  const friends=userDocs.filter(doc=>doc.exists&&doc.id!==me.uid).map(doc=>({...doc.data(),uid:doc.id}));
+  const liveProfiles=Object.fromEntries(friends.map(friend=>[friend.uid,friend]));
+  const renderFriends=()=>{
+   const heading=$("#friendsHeading");if(heading)heading.textContent="Your friends ("+friends.length+")";
+   const list=$("#friendsList");if(list)list.innerHTML=friends.map(friendListCard).join("")||'<p class="muted">No friends yet. Find people to connect.</p>';
+  };
+  renderFriends();
+  try{const prefs=await chatPrefsRef().get();chatPreferences=prefs.exists?prefs.data():{};}catch(error){console.warn("Chat preferences could not load:",error);}
+  watchChatPreviews(friendIds);watchChatPreviews.liveProfiles=liveProfiles;
+  const renderMessages=()=>renderChatContacts(friendIds.map(uid=>liveProfiles[uid]).filter(Boolean));
+  renderMessages();
+  friendIds.forEach(uid=>{
+   const unsubscribe=db.collection("users").doc(uid).onSnapshot(userSnapshot=>{
+    if(userSnapshot.exists)liveProfiles[uid]={...userSnapshot.data(),uid};else delete liveProfiles[uid];
+    const latest=liveProfiles[uid],index=friends.findIndex(friend=>friend.uid===uid);
+    if(index>=0&&latest)friends[index]=latest;else if(index>=0&&!latest)friends.splice(index,1);
+    renderFriends();renderMessages();
+    if(activeFriend&&activeFriend.uid===uid&&userSnapshot.exists){activeFriend=latest;$("#chatAvatar").innerHTML=chatPresenceAvatar(activeFriend);$("#chatStatus").textContent="";if(stopMessages)watchMessages();}
+   },error=>console.warn("Friend presence listener failed:",error));
+   watchFriends.presenceStops.push(unsubscribe);
+  });
+  if(window.connectFriendsStatusClock)clearInterval(window.connectFriendsStatusClock);
+  window.connectFriendsStatusClock=setInterval(()=>{renderFriends();renderMessages();},60000);
+  if(stopNotifications)watchNotifications();
+ },error=>console.error("Friends list could not load:",error));
 }
 async function openFriendChat(uid){
   try{
