@@ -819,25 +819,26 @@ async function refreshFollowButtons(root=document){await Promise.all([...root.qu
 async function loadOwnFollowStats(){try{const [friends,followers,following]=await Promise.all([db.collection("users").doc(me.uid).collection("friends").get(),db.collection("users").doc(me.uid).collection("followers").get(),db.collection("users").doc(me.uid).collection("following").get()]);const el=$("#myFollowStats");if(el)el.innerHTML="<b>"+followers.size+"</b> Followers <span>·</span> <b>"+following.size+"</b> Following";const own=$("#myOwnProfileStats");if(own)own.innerHTML="<span><b>"+friends.size+"</b> Friends</span><span><b>"+followers.size+"</b> Followers</span><span><b>"+following.size+"</b> Following</span>";}catch(e){console.warn("Could not load follow counts:",e);}}
 async function loadFriendSuggestions(){try{
   const [s,myFriends,myFollowing]=await Promise.all([
-    db.collection("users").orderBy("usernameLower").limit(100).get(),
+    db.collection("users").where("verified","==",true).limit(100).get(),
     db.collection("users").doc(me.uid).collection("friends").get(),
     db.collection("users").doc(me.uid).collection("following").get()
   ]);
   const myFriendIds=new Set(myFriends.docs.map(d=>d.id));
   const myFollowingIds=new Set(myFollowing.docs.map(d=>d.id));
-  const candidates=s.docs.filter(d=>{
-    if(d.id===me.uid||myFriendIds.has(d.id)||myFollowingIds.has(d.id))return false;
-    const u=d.data();
-    return u.verified===true||u.isVerified===true||u.is_verified===true;
-  });
+  const candidates=s.docs.filter(d=>
+    d.data().verified===true&&d.id!==me.uid&&!myFriendIds.has(d.id)&&!myFollowingIds.has(d.id)
+  );
   const cards=await Promise.all(candidates.slice(0,12).map(d=>
-    personCardWithMutual({...d.data(),uid:d.id,verified:true},myFriendIds)
+    personCardWithMutual({...d.data(),uid:d.id},myFriendIds)
   ));
-  $("#friendSuggestions").innerHTML=cards.filter(Boolean).slice(0,6).join("")||
-    '<p class="muted">No verified accounts to suggest right now.</p>';
-  await refreshFollowButtons($("#friendSuggestions"));
+  const target=$("#friendSuggestions");
+  if(!target)return;
+  target.innerHTML=cards.filter(Boolean).slice(0,6).join("")||
+    '<p class="muted">No verified accounts to suggest yet</p>';
+  await refreshFollowButtons(target);
 }catch(e){
-  $("#friendSuggestions").innerHTML='<p class="muted">Could not load verified account suggestions: '+esc(e.message)+'</p>';
+  const target=$("#friendSuggestions");
+  if(target)target.innerHTML='<p class="muted">Could not load verified account suggestions: '+esc(e.message)+'</p>';
 }}
 document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-follow-uid]");
