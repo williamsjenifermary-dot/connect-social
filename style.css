@@ -2346,7 +2346,7 @@ body.dark .message-form input#messageInput{background:var(--surface-2);color:var
   width:0!important;
   min-width:0!important;
   max-width:none!important;
-  height:44px!important;
+  height:44px;
   margin:0!important;
   padding:0 15px!important;
   border-radius:24px!important;
@@ -2384,7 +2384,7 @@ body.dark .message-form input#messageInput{background:var(--surface-2);color:var
     min-height:31px!important;
     max-height:31px!important;
   }
-  #messageForm #messageInput{height:42px!important;padding:0 12px!important}
+  #messageForm #messageInput{height:42px;padding:0 12px!important}
 }
 
 
@@ -4362,7 +4362,7 @@ body.dark .country-picker-option{color:#fff!important}
 .message-action-overlay{
   position:fixed!important;inset:0!important;z-index:2147483000!important;
   display:flex!important;align-items:center!important;justify-content:center!important;
-  padding:22px!important;background:rgba(2,8,22,.38)!important;
+  padding:22px!important;background:transparent!important;
   -webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px);
 }
 .message-action-popup{
