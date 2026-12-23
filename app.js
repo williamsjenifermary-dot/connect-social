@@ -123,7 +123,27 @@ document.addEventListener("click",e=>{
   e.preventDefault();
   openPublicProfile(b.dataset.profileUid);
 },true);
- function setPage(page){document.querySelectorAll(".nav[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));document.querySelectorAll(".mobile-bottom-nav [data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));document.querySelectorAll(".page").forEach(p=>show(p,p.id===page+"Page"));}
+ let channelsReturnPage="feed";
+function setPage(page){
+  const visible=document.querySelector(".page:not(.hidden)");
+  if(page==="channels"&&visible&&visible.id!=="channelsPage"){
+    channelsReturnPage=(visible.id||"feedPage").replace(/Page$/,"")||"feed";
+  }
+  document.querySelectorAll(".nav[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+  document.querySelectorAll(".mobile-bottom-nav [data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+  document.querySelectorAll(".page").forEach(p=>show(p,p.id===page+"Page"));
+  document.body.classList.toggle("channels-coming-soon-open",page==="channels");
+}
+function closeChannelsComingSoon(){
+  const target=channelsReturnPage&&channelsReturnPage!=="channels"?channelsReturnPage:"feed";
+  setPage(target);
+}
+document.addEventListener("click",e=>{
+  if(e.target.closest("#channelsComingSoonBack,#channelsComingSoonHome")){
+    e.preventDefault();
+    closeChannelsComingSoon();
+  }
+});
 document.querySelector(".mobile-bottom-nav")?.addEventListener("click",e=>{const b=e.target.closest("button[data-page]");if(b)setPage(b.dataset.page);});
 $("#mobileMoreBtn").onclick=()=>{const menu=$("#mobileMoreMenu");const open=menu.classList.toggle("hidden")===false;$("#mobileMoreBtn").setAttribute("aria-expanded",String(open));};
 $("#mobileMoreMenu").onclick=e=>{const b=e.target.closest("button[data-page]");if(b){setPage(b.dataset.page);$("#mobileMoreMenu").classList.add("hidden");$("#mobileMoreBtn").setAttribute("aria-expanded","false");}};
