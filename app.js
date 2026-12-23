@@ -1598,61 +1598,31 @@ async function deleteActiveChat(mode){
     alert("Conversation messages deleted for everyone.");
   }catch(err){alert("Could not delete all messages: "+err.message);}
 }
-if($("#deleteChatForMe"))$("#deleteChatForMe").onclick=()=>deleteActiveChat("me");
-if($("#deleteChatForEveryone"))$("#deleteChatForEveryone").onclick=()=>deleteActiveChat("everyone");
-function ensureChatHeaderMenuInBody(){
-  const menu=$("#chatHeaderMenu");
-  if(menu&&menu.parentElement!==document.body)document.body.appendChild(menu);
-  return menu;
+function closeChatMenu(){
+ const menu=$("#chatMenu");if(menu)menu.classList.remove("open");
+ $("#chatMenuBtn")?.setAttribute("aria-expanded","false");
 }
-function positionChatHeaderMenu(){
-  const menu=ensureChatHeaderMenuInBody();
-  if(!menu)return;
-  menu.style.position="fixed";
-  menu.style.top="70px";
-  menu.style.right="12px";
-  menu.style.left="auto";
-  menu.style.width="220px";
-  menu.style.minWidth="0";
-  menu.style.maxWidth="calc(100vw - 24px)";
-  menu.style.zIndex="99999";
+function openChatMenu(){
+ const menu=$("#chatMenu"),button=$("#chatMenuBtn");if(!menu||!button)return;
+ if(menu.parentElement!==document.body)document.body.appendChild(menu);
+ Object.assign(menu.style,{position:"fixed",top:"72px",right:"12px",left:"auto",width:"230px",maxWidth:"calc(100vw - 24px)",zIndex:"999999"});
+ menu.classList.add("open");button.setAttribute("aria-expanded","true");
 }
-function closeChatHeaderMenu(){
-  $("#chatHeaderMenu")?.classList.add("hidden");
-  $("#chatMenuToggle")?.setAttribute("aria-expanded","false");
+function toggleChatMenu(e){
+ e.preventDefault();e.stopPropagation();
+ if($("#chatMenu")?.classList.contains("open"))closeChatMenu();else openChatMenu();
 }
-function toggleChatHeaderMenu(){
-  const toggle=$("#chatMenuToggle");
-  const menu=ensureChatHeaderMenuInBody();
-  if(!toggle||!menu)return;
-  const opening=menu.classList.contains("hidden");
-  if(opening){
-    positionChatHeaderMenu();
-    menu.classList.remove("hidden");
-  }else{
-    menu.classList.add("hidden");
-  }
-  toggle.setAttribute("aria-expanded",String(opening));
-}
-document.addEventListener("click",e=>{
-  const target=e.target instanceof Element?e.target:null;
-  if(!target)return;
-  if(target.closest("#chatMenuToggle")){
-    e.preventDefault();
-    e.stopPropagation();
-    toggleChatHeaderMenu();
-    return;
-  }
-  if(target.closest("#chatHeaderMenu"))return;
-  closeChatHeaderMenu();
-},true);
-document.addEventListener("keydown",e=>{
-  if(e.key==="Escape")closeChatHeaderMenu();
+$("#chatMenuBtn")?.addEventListener("click",toggleChatMenu);
+$("#chatMenu")?.addEventListener("click",e=>{
+ e.stopPropagation();const action=e.target.closest("[data-chat-menu-action]");if(!action)return;
+ const kind=action.dataset.chatMenuAction;closeChatMenu();
+ if(kind==="select"){selectionMode=true;selectedMessageIds.clear();renderMessageSelectionState();}
+ else if(kind==="delete-me")deleteActiveChat("me");
+ else if(kind==="delete-everyone")deleteActiveChat("everyone");
 });
-window.addEventListener("resize",()=>{
-  if(!$("#chatHeaderMenu")?.classList.contains("hidden"))positionChatHeaderMenu();
-});
-$("#selectChatMessages").onclick=()=>{closeChatHeaderMenu();selectionMode=true;selectedMessageIds.clear();renderMessageSelectionState();};
+document.addEventListener("click",e=>{if(e.target.closest("#chatMenu")||e.target.closest("#chatMenuBtn"))return;closeChatMenu();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeChatMenu();});
+window.addEventListener("resize",()=>{if($("#chatMenu")?.classList.contains("open"))openChatMenu();});
 $("#cancelMessageSelection").onclick=()=>{selectionMode=false;selectedMessageIds.clear();renderMessageSelectionState();};
 $("#deleteSelectedMessages").onclick=async()=>{
   if(!selectedMessageIds.size||!activeFriend)return;
@@ -1661,7 +1631,6 @@ $("#deleteSelectedMessages").onclick=async()=>{
   try{await Promise.all(ids.map(id=>ref.doc(id).update({deletedFor:firebase.firestore.FieldValue.arrayUnion(me.uid)})));selectionMode=false;selectedMessageIds.clear();renderMessageSelectionState();}
   catch(err){alert("Could not delete the selected messages: "+err.message);}
 };
-$("#chatHeaderMenu").addEventListener("click",e=>{e.stopPropagation();if(e.target.closest("button")&&!e.target.closest("#selectChatMessages"))closeChatHeaderMenu();});
 
 $("#messageForm").onsubmit=async e=>{e.preventDefault();if(!activeFriend){alert("Choose a friend first.");return;}if(pendingVoiceBlob){await sendPendingVoiceNote();return;}if(pendingChatPhotoData){await sendChatPhoto();return;}const text=$("#messageInput").value.trim();if(!text)return;const friendUid=activeFriend.uid,id=chatId(me.uid,friendUid),chatRef=db.collection("chats").doc(id);if(typingTimer)clearTimeout(typingTimer);setMyTyping(false).catch(()=>{});const send=$("#messageForm button[type='submit']");if(send)send.disabled=true;try{await chatRef.collection("messages").add({uid:me.uid,displayName:profile.displayName,text,createdAt:serverTime()});$("#messageForm").reset();chatRef.set({members:[me.uid,friendUid],updatedAt:serverTime()},{merge:true}).catch(err=>console.warn("Chat metadata update failed:",err));}catch(err){alert("Message failed: "+err.message);}finally{if(send)send.disabled=false;}};
 function watchNotifications(){
