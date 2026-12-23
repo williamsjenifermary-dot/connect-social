@@ -1732,7 +1732,7 @@ async function handleChatMenuAction(action){
 $("#chatMenuBtn")?.addEventListener("click",toggleChatMenu);
 $("#chatMenu")?.addEventListener("click",e=>{e.stopPropagation();const b=e.target.closest("[data-chat-menu-action]");if(b)handleChatMenuAction(b.dataset.chatMenuAction);});
 document.addEventListener("click",e=>{if(e.target.closest("#chatMenu")||e.target.closest("#chatMenuBtn"))return;closeChatMenu();});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeChatMenu();$("#chatToolSheet")?.classList.add("hidden");}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(messageActionOverlay)closeMessageActions();closeChatMenu();$("#chatToolSheet")?.classList.add("hidden");}});
 window.addEventListener("resize",()=>{if($("#chatMenu")?.classList.contains("open"))openChatMenu();});
 document.addEventListener("click",async e=>{if(e.target.closest("[data-sheet-close]")){$("#chatToolSheet")?.classList.add("hidden");return;}const w=e.target.closest("[data-wallpaper]");if(w&&activeFriend){try{const selected=w.dataset.wallpaper;if(!CHAT_WALLPAPER_BACKGROUNDS[selected])return;chatPreferences[activeFriend.uid]={...(chatPreferences[activeFriend.uid]||{}),wallpaper:selected};persistChatWallpaperLocal(activeFriend.uid,selected);applyChatWallpaper();await saveChatPreference(activeFriend.uid,{wallpaper:selected});applyChatWallpaper();openWallpaperSheet();}catch(err){applyChatWallpaper();alert("Wallpaper applied on this device, but Firebase could not save it: "+err.message);}}});
 $("#cancelMessageSelection").onclick=()=>{selectionMode=false;selectedMessageIds.clear();renderMessageSelectionState();};
