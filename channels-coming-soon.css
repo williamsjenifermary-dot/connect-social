@@ -1,0 +1,23 @@
+/* Full-screen temporary Channels placeholder. Scoped to the Channels page only. */
+body.channels-coming-soon-open{overflow:hidden;background:#07152f!important}
+body.channels-coming-soon-open .app,
+body.channels-coming-soon-open main{margin:0!important;padding:0!important;max-width:none!important;width:100%!important}
+body.channels-coming-soon-open .topbar,
+body.channels-coming-soon-open .sidebar,
+body.channels-coming-soon-open .mobile-bottom-nav,
+body.channels-coming-soon-open .mobile-more-menu{display:none!important}
+body.channels-coming-soon-open .layout,
+body.channels-coming-soon-open .content{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+#channelsPage.channels-coming-soon-page{position:fixed;inset:0;z-index:99999;display:block!important;width:100%;height:100dvh;min-height:100vh;overflow:auto;margin:0;padding:0;background:linear-gradient(160deg,#07152f 0%,#0b2045 58%,#102b59 100%);color:#f5f8ff}
+#channelsPage.channels-coming-soon-page.hidden{display:none!important}
+.channels-coming-soon-shell{min-height:100dvh;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 10px) 20px calc(env(safe-area-inset-bottom,0px) + 24px)}
+.channels-coming-soon-header{height:54px;display:flex;align-items:center;gap:14px;border-bottom:1px solid rgba(255,255,255,.12)}
+.channels-coming-soon-back{width:42px;height:42px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(255,255,255,.09);color:#fff;font-size:29px;line-height:1}
+.channels-coming-soon-header h1{margin:0;color:#fff;font-size:21px;font-weight:750}
+.channels-coming-soon-content{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:34px 4px 54px}
+.channels-coming-soon-icon{width:116px;height:116px;display:grid;place-items:center;margin-bottom:28px;border-radius:32px;background:rgba(65,133,255,.15);border:1px solid rgba(125,174,255,.25);font-size:66px;box-shadow:0 18px 48px rgba(0,0,0,.2)}
+.channels-coming-soon-content h2{max-width:520px;margin:0;color:#fff;font-size:clamp(27px,6vw,38px);line-height:1.2;font-weight:800;letter-spacing:-.6px}
+.channels-coming-soon-content p{margin:14px 0 30px;color:#b9c9e6;font-size:15px;line-height:1.6}
+.channels-coming-soon-home{min-height:50px;padding:0 27px;border:0;border-radius:14px;background:#2878f0;color:#fff;font-size:15px;font-weight:750;box-shadow:0 8px 22px rgba(20,91,205,.28)}
+.channels-coming-soon-home:active,.channels-coming-soon-back:active{transform:scale(.98)}
+@media(min-width:700px){.channels-coming-soon-shell{padding-left:40px;padding-right:40px}.channels-coming-soon-content{padding-bottom:70px}}
