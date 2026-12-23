@@ -4101,3 +4101,64 @@ body.dark .country-picker-option{color:#fff!important}
 .last-message-status img,.last-message-status .composer-avatar-fallback{width:19px;height:19px;border-radius:50%;object-fit:cover}
 .last-message-status .composer-avatar-fallback{font-size:9px}
 @media(max-width:600px){.social-overlay-body{padding:12px!important}.social-full-post{border-radius:16px!important;margin:0 0 13px!important;padding:13px!important}.social-overlay-composer{gap:7px;padding-left:10px!important;padding-right:10px!important}.social-overlay-composer .composer-avatar-button{width:36px;height:36px;flex-basis:36px}.social-overlay-composer button.primary{padding:0 13px}.social-full-post-actions button{font-size:12px}}
+
+/* Connect Social final social UI fixes */
+.avatar,.social-comment-row .avatar,.social-reaction-user .avatar,
+.composer-avatar-button img,.composer-avatar-photo,.chat-header-avatar-wrap img,
+.last-message-status img,.last-message-status .composer-avatar-fallback{
+  aspect-ratio:1/1!important;
+  border-radius:50%!important;
+  object-fit:cover!important;
+  object-position:center center!important;
+  flex-shrink:0!important;
+}
+.avatar{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important}
+.composer-avatar-button,.chat-composer-avatar{
+  width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;
+  flex:0 0 40px!important;border-radius:50%!important;overflow:hidden!important;padding:0!important;
+}
+.composer-avatar-button img,.chat-composer-avatar img{width:100%!important;height:100%!important}
+.last-message-status img,.last-message-status .composer-avatar-fallback{
+  width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;
+}
+.message-row.mine{display:flex!important;justify-content:flex-end!important;align-items:flex-end!important}
+.message-row.mine .message-stack{
+  display:flex!important;flex-direction:column!important;align-items:flex-end!important;
+  width:max-content!important;max-width:min(82%,520px)!important;min-width:0!important;
+}
+.message-row.mine .message-stack>.bubble{max-width:100%!important;margin:8px 0 1px!important}
+.message-row.mine .last-message-status{align-self:flex-end!important;margin:2px 5px 7px!important}
+.social-comment-row{align-items:flex-start!important;position:relative!important;gap:9px!important}
+.social-comment-content{flex:1 1 auto!important;min-width:0!important}
+.social-comment-line{display:flex!important;align-items:flex-start!important;gap:4px!important;min-width:0!important}
+.social-comment-bubble{flex:1 1 auto!important;min-width:0!important;overflow:visible!important;position:relative!important}
+.social-comment-meta{display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:10px!important;margin-top:7px!important;position:relative!important;z-index:3!important}
+.social-comment-action{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:32px!important;padding:3px 5px!important;background:transparent!important;color:var(--muted)!important;font-size:12px!important;font-weight:700!important;cursor:pointer!important;touch-action:manipulation!important;position:relative!important;z-index:5!important}
+.social-comment-action.is-liked{color:#3b82f6!important}
+.social-comment-menu{flex:0 0 30px!important;width:30px!important;height:32px!important;padding:0!important;background:transparent!important;color:var(--muted)!important;font-size:22px!important;z-index:5!important}
+.social-replies{display:grid!important;gap:8px!important;margin:9px 0 0 9px!important;padding-left:10px!important;border-left:2px solid var(--line)!important}
+.social-comment-row.is-reply{margin:7px 0!important}
+.social-compose-state{position:absolute!important;left:10px!important;right:10px!important;bottom:100%!important;padding:8px 12px!important;background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:12px 12px 0 0!important;color:var(--brand)!important;font-size:12px!important;z-index:5!important}
+.social-compose-state button{background:transparent!important;color:var(--muted)!important;padding:0 6px!important}
+.social-overlay-composer{position:relative!important}
+.social-sheet-backdrop{position:fixed!important;inset:0!important;z-index:100500!important;background:rgba(2,6,23,.62)!important;display:flex!important;align-items:flex-end!important;justify-content:center!important;padding:12px!important}
+.social-action-sheet,.social-edit-dialog{width:min(100%,520px)!important;background:var(--surface)!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:20px 20px 12px 12px!important;padding:16px!important;box-shadow:0 18px 55px rgba(0,0,0,.3)!important;display:grid!important;gap:8px!important}
+.social-action-sheet>strong{padding:4px 4px 10px!important}
+.social-action-sheet button,.social-edit-dialog button{min-height:46px!important;border-radius:12px!important;background:var(--surface-2)!important;color:var(--text)!important;text-align:left!important;padding:12px 14px!important}
+.social-action-sheet button.danger{color:#ef4444!important}
+.social-action-sheet button[data-social-sheet-cancel]{text-align:center!important;color:var(--muted)!important}
+.social-edit-dialog textarea{width:100%!important;min-height:150px!important;resize:vertical!important;border:1px solid var(--line)!important;border-radius:12px!important;padding:12px!important;background:var(--surface-2)!important;color:var(--text)!important;font:inherit!important}
+.social-edit-dialog>div{display:flex!important;justify-content:flex-end!important;gap:10px!important}
+.social-edit-dialog button.primary{background:var(--brand)!important;color:#fff!important}
+.post{position:relative!important}
+.post-owner-menu{position:absolute!important;right:10px!important;top:8px!important;z-index:6!important;width:38px!important;height:38px!important;border-radius:50%!important;background:var(--surface-2)!important;color:var(--text)!important;font-size:24px!important;line-height:1!important}
+.post-head{padding-right:42px!important}
+.social-full-post-actions button.is-liked{color:#3b82f6!important}
+.social-edited-label{color:var(--muted)!important;font-size:10px!important}
+@media(max-width:600px){
+  .social-comment-meta{gap:8px!important}
+  .social-comment-action{min-height:36px!important}
+  .social-comment-menu{min-width:32px!important;min-height:36px!important}
+  .social-replies{margin-left:3px!important;padding-left:7px!important}
+  .social-action-sheet{padding-bottom:max(16px,env(safe-area-inset-bottom))!important}
+}
