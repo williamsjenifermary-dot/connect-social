@@ -89,7 +89,32 @@
     </div>
   </div>
 </div><div class="card composer"><h2>What's happening?</h2><form id="postForm"><textarea id="postText" maxlength="500" placeholder="Share something with your friends..."></textarea><div class="post-tools"><label class="photo-picker" for="postImage">🖼️ Gallery</label><input id="postImage" type="file" accept="image/*" hidden><label class="photo-picker" for="postCamera">📸 Camera</label><input id="postCamera" type="file" accept="image/*" capture="environment" hidden><button class="primary" type="submit">Post</button></div><div id="postImagePreview" class="image-preview hidden"><img id="postPreviewImg" alt="Selected photo preview"><button type="button" id="removePostImage" class="secondary">Remove photo</button></div></form></div><div id="posts"></div></div>
-<div id="searchPage" class="page hidden"><section class="card find-friends-intro"><div class="find-friends-eyebrow">CONNECT • DISCOVER</div><h2>Find Friends</h2><p class="muted">Discover people, follow their updates and grow your circle.</p><label class="find-friends-search"><span aria-hidden="true">⌕</span><input id="userSearch" type="search" placeholder="Search people by name or username..." autocomplete="off"></label><div id="searchResults" class="find-friends-grid"></div></section><section class="card find-friends-suggestions"><div class="find-friends-section-heading"><div><h2>People you may know</h2><p class="muted">Discover members you might want to connect with.</p></div></div><div class="find-friends-filters" role="tablist" aria-label="Friend suggestions"><button type="button" class="active" data-friend-filter="suggested" role="tab" aria-selected="true">Suggested</button><button type="button" data-friend-filter="nearby" role="tab" aria-selected="false">Nearby</button><button type="button" data-friend-filter="popular" role="tab" aria-selected="false">Popular</button></div><div id="friendSuggestions" class="find-friends-grid"><p class="muted">Loading suggestions...</p></div></section></div>
+<div id="searchPage" class="page hidden">
+  <section class="find-friends-page">
+    <div class="find-friends-heading"><div class="find-friends-eyebrow">CONNECT • DISCOVER</div><h2>Find Friends</h2><p class="muted">Find people, follow their updates and grow your circle.</p></div>
+    <div class="find-search-toolbar">
+      <label class="find-friends-search" for="userSearch"><span class="find-search-icon" aria-hidden="true">⌕</span><input id="userSearch" type="search" placeholder="Search people" autocomplete="off" aria-label="Search people"><button type="button" id="userSearchClear" class="find-search-clear hidden" aria-label="Clear search">×</button></label>
+      <button type="button" id="userSearchCancel" class="find-search-cancel hidden">Cancel</button>
+    </div>
+    <div id="recentPeopleSearches" class="recent-people-searches hidden"></div>
+    <div id="peopleSearchFilters" class="people-search-filters hidden" role="tablist" aria-label="Search filters">
+      <button type="button" class="active" data-people-search-filter="all">All</button>
+      <button type="button" data-people-search-filter="verified">Verified</button>
+      <button type="button" data-people-search-filter="friends">Friends</button>
+      <button type="button" data-people-search-filter="nearby">Nearby</button>
+    </div>
+    <div id="searchResults" class="find-search-results"></div>
+    <section id="findFriendsSuggestions" class="find-friends-suggestions">
+      <div class="find-friends-section-heading"><div><h2>People you may know</h2><p class="muted">Verified members on Connect Social.</p></div></div>
+      <div class="find-friends-filters" role="tablist" aria-label="Friend suggestions">
+        <button type="button" class="active" data-friend-filter="suggested" role="tab" aria-selected="true">Suggested</button>
+        <button type="button" data-friend-filter="nearby" role="tab" aria-selected="false">Nearby</button>
+        <button type="button" data-friend-filter="popular" role="tab" aria-selected="false">Popular</button>
+      </div>
+      <div id="friendSuggestions" class="find-friends-grid"><p class="muted">Loading suggestions...</p></div>
+    </section>
+  </section>
+</div>
 <div id="friendsPage" class="page hidden"><div class="card"><h2>Friend requests</h2><div id="friendRequests"></div></div><div class="card"><h2>Your friends</h2><div id="friendsList"></div></div></div>
 
 <div id="chatsPage" class="page hidden">
@@ -426,7 +451,7 @@ const firebaseConfig={apiKey:"AIzaSyBKTeql4DWdavKlf8RUtK_zsQGuVR0Xx9k",authDomai
 firebase.initializeApp(firebaseConfig);
 </script><script src="app.js?v=profile-load-permission-fix-20261222"></script><script src="notification-center.js?v=notification-selection-navigation-20261201"></script>
 <script src="profile-settings.js?v=country-field-sync-fix-20261205"></script>
-<script src="premium.js?v=premium-email-verification-gate-20261130"></script><script src="premium-subscription.js?v=automatic-premium-expiry-20261201"></script><script src="admin.js?v=manual-verification-audit-20261201"></script><script src="premium-admin.js?v=test-transaction-dashboard-20261201"></script><script src="premium-subscription-admin.js?v=premium-admin-panel-20261201"></script><script src="support-center.js?v=android-compact-layout-20261129"></script><script src="refresh.js?v=find-friends-design-20261203b"></script>
+<script src="premium.js?v=premium-email-verification-gate-20261130"></script><script src="premium-subscription.js?v=automatic-premium-expiry-20261201"></script><script src="admin.js?v=manual-verification-audit-20261201"></script><script src="premium-admin.js?v=test-transaction-dashboard-20261201"></script><script src="premium-subscription-admin.js?v=premium-admin-panel-20261201"></script><script src="support-center.js?v=android-compact-layout-20261129"></script><script src="refresh.js?v=verified-search-live-audit-20261223"></script>
 <script src="back-navigation.js?v=universal-back-navigation-20261204"></script>
   <script src="groups-channels.js?v=channel-layout-storage-fix-20261222"></script>
 
