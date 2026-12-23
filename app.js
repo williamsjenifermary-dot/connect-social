@@ -331,7 +331,9 @@ function watchPosts(){
   stopPosts=db.collection("posts")
     .orderBy("createdAt","desc")
     .limit(20)
-    .onSnapshot(s=>{
+    .onSnapshot(async s=>{
+      const postUsers={};
+      await Promise.all(s.docs.map(async d=>{const uid=d.data().uid;if(!uid)return;try{const us=await db.collection("users").doc(uid).get();if(us.exists)postUsers[uid]=us.data();}catch(_){}}));
       $("#posts").innerHTML=s.docs.map(d=>{
         const p=d.data();
 
@@ -342,7 +344,7 @@ function watchPosts(){
             </button>
             <div>
               <button type="button" class="profile-open" data-profile-uid="${esc(p.uid)}">
-                <b>${verifiedName(p.uid,p.displayName||p.username,p.verified===true)}</b>
+                <b>${verifiedName(p.uid,p.displayName||p.username,(postUsers[p.uid]&&(postUsers[p.uid].verified===true||postUsers[p.uid].isVerified===true||postUsers[p.uid].is_verified===true))||p.verified===true)}</b>
               </button>
               <small>@${esc(p.username||"")}${p.edited?" · Edited":""}</small>
             </div>
@@ -370,15 +372,18 @@ function watchPosts(){
         const stop=d.ref.collection("comments")
           .orderBy("createdAt","asc")
           .limit(20)
-          .onSnapshot(cs=>{
+          .onSnapshot(async cs=>{
             const box=$("#comments-"+d.id);
-
+            const commentUsers={};
+            await Promise.all(cs.docs.map(async c=>{const uid=c.data().uid;if(!uid)return;try{const us=await db.collection("users").doc(uid).get();if(us.exists)commentUsers[uid]=us.data();}catch(_){}}));
             if(box)box.innerHTML=cs.docs.map(c=>{
-              const x=c.data();
+              const x=c.data(),u=commentUsers[x.uid]||{};
+              const verified=u.verified===true||u.isVerified===true||u.is_verified===true||x.verified===true;
+              const displayName=x.displayName||x.username||u.displayName||u.username||"Member";
 
               return '<div class="comment">'+
-                '<button type="button" class="profile-open" data-profile-uid="'+esc(x.uid)+'" aria-label="View commenter profile">'+avatar(x.photoURL,x.displayName,x.gender)+'</button>'+
-                '<div class="comment-bubble"><button type="button" class="profile-open" data-profile-uid="'+esc(x.uid)+'"><b>'+verifiedName(x.uid,x.displayName,x.verified===true)+'</b></button>'+
+                '<button type="button" class="profile-open" data-profile-uid="'+esc(x.uid)+'" aria-label="View commenter profile">'+avatar(x.photoURL||u.photoURL||u.profilePicture||u.avatar,displayName,x.gender||u.gender)+'</button>'+
+                '<div class="comment-bubble"><button type="button" class="profile-open" data-profile-uid="'+esc(x.uid)+'"><b>'+verifiedName(x.uid,displayName,verified)+'</b></button>'+
                 '<div>'+esc(x.text)+'</div></div>'+
                 '</div>';
             }).join("");
