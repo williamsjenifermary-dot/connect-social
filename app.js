@@ -1560,50 +1560,58 @@ async function deleteActiveChat(mode){
 }
 if($("#deleteChatForMe"))$("#deleteChatForMe").onclick=()=>deleteActiveChat("me");
 if($("#deleteChatForEveryone"))$("#deleteChatForEveryone").onclick=()=>deleteActiveChat("everyone");
-function closeChatHeaderMenu(){ $("#chatHeaderMenu")?.classList.add("hidden"); $("#chatMenuToggle")?.setAttribute("aria-expanded","false"); }
-function toggleChatHeaderMenu(){
-  const toggle=$("#chatMenuToggle"),menu=$("#chatHeaderMenu");
-  if(!toggle||!menu)return;
-  const open=menu.classList.contains("hidden");
-  menu.classList.toggle("hidden",!open);
-  toggle.setAttribute("aria-expanded",String(open));
+function ensureChatHeaderMenuInBody(){
+  const menu=$("#chatHeaderMenu");
+  if(menu&&menu.parentElement!==document.body)document.body.appendChild(menu);
+  return menu;
 }
-let chatMenuLastPointerAt=0;
-document.addEventListener("touchstart",e=>{
-  const target=e.target instanceof Element?e.target:null;
-  if(!target)return;
-  const toggle=target.closest("#chatMenuToggle");
-  if(toggle){
-    e.preventDefault();
-    e.stopPropagation();
-    chatMenuLastPointerAt=Date.now();
-    const menu=$("#chatHeaderMenu");
-    const opening=!!menu?.classList.contains("hidden");
-    toggleChatHeaderMenu();
-    if(opening&&menu){
-      const rect=toggle.getBoundingClientRect();
-      menu.style.position="fixed";
-      menu.style.top=Math.round(rect.bottom+6)+"px";
-      menu.style.right=Math.max(8,Math.round(window.innerWidth-rect.right))+"px";
-      menu.style.left="auto";
-      menu.style.zIndex="2147483000";
-    }
-    return;
+function positionChatHeaderMenu(){
+  const menu=ensureChatHeaderMenuInBody();
+  if(!menu)return;
+  menu.style.position="fixed";
+  menu.style.top="70px";
+  menu.style.right="12px";
+  menu.style.left="auto";
+  menu.style.width="220px";
+  menu.style.minWidth="0";
+  menu.style.maxWidth="calc(100vw - 24px)";
+  menu.style.zIndex="99999";
+}
+function closeChatHeaderMenu(){
+  $("#chatHeaderMenu")?.classList.add("hidden");
+  $("#chatMenuToggle")?.setAttribute("aria-expanded","false");
+}
+function toggleChatHeaderMenu(){
+  const toggle=$("#chatMenuToggle");
+  const menu=ensureChatHeaderMenuInBody();
+  if(!toggle||!menu)return;
+  const opening=menu.classList.contains("hidden");
+  if(opening){
+    positionChatHeaderMenu();
+    menu.classList.remove("hidden");
+  }else{
+    menu.classList.add("hidden");
   }
-  if(!target.closest(".chat-header-menu-wrap"))closeChatHeaderMenu();
-},{capture:true,passive:false});
+  toggle.setAttribute("aria-expanded",String(opening));
+}
 document.addEventListener("click",e=>{
   const target=e.target instanceof Element?e.target:null;
   if(!target)return;
   if(target.closest("#chatMenuToggle")){
     e.preventDefault();
     e.stopPropagation();
-    if(Date.now()-chatMenuLastPointerAt<1000)return;
     toggleChatHeaderMenu();
     return;
   }
-  if(!target.closest(".chat-header-menu-wrap"))closeChatHeaderMenu();
+  if(target.closest("#chatHeaderMenu"))return;
+  closeChatHeaderMenu();
 },true);
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape")closeChatHeaderMenu();
+});
+window.addEventListener("resize",()=>{
+  if(!$("#chatHeaderMenu")?.classList.contains("hidden"))positionChatHeaderMenu();
+});
 $("#selectChatMessages").onclick=()=>{closeChatHeaderMenu();selectionMode=true;selectedMessageIds.clear();renderMessageSelectionState();};
 $("#cancelMessageSelection").onclick=()=>{selectionMode=false;selectedMessageIds.clear();renderMessageSelectionState();};
 $("#deleteSelectedMessages").onclick=async()=>{
