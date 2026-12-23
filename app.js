@@ -1534,7 +1534,12 @@ function openMessageActions(row){
   const previewSource=bubble.cloneNode(true);
   previewSource.querySelectorAll(".message-actions,.voice-note-message,.chat-photo-thumb").forEach(node=>node.remove());
   const preview=(previewSource.textContent||"").trim().slice(0,140)||"Message";
-  const actionButtons=[...actions.querySelectorAll("[data-message-action]")].map(button=>'<button type="button" data-message-action="'+button.dataset.messageAction+'">'+button.textContent.trim()+'</button>').join("");
+  const actionButtons=[...actions.querySelectorAll("[data-message-action]")].map(button=>{
+    const kind=button.dataset.messageAction;
+    const label=button.textContent.trim();
+    const icon=kind==="copy"?"▢":kind==="select"?"☑":"⌫";
+    return '<button type="button" class="message-popup-action" data-message-action="'+kind+'"><span class="message-popup-action-icon" aria-hidden="true">'+icon+'</span><span class="message-popup-action-label">'+label+'</span></button>';
+  }).join("");
   messageActionOverlay=document.createElement("div");
   messageActionOverlay.className="message-action-overlay";
   messageActionOverlay.innerHTML='<div class="message-action-popup" role="group" aria-label="Message actions"><div class="message-action-popup-head"><div class="message-action-preview"></div><button type="button" class="message-actions-close" data-message-actions-close aria-label="Close message actions">×</button></div><div class="message-action-popup-actions">'+actionButtons+'</div></div>';
@@ -1564,14 +1569,17 @@ function openMessageActions(row){
     deliberateOutsidePress=false;
   });
   document.body.appendChild(messageActionOverlay);
-  const rect=row.getBoundingClientRect();
-  const popupWidth=Math.min(260,window.innerWidth-28);
-  const popupHeight=popup.offsetHeight||180;
-  const left=Math.max(14,Math.min(rect.left,window.innerWidth-popupWidth-14));
-  let top=rect.bottom+10;
-  if(top+popupHeight>window.innerHeight-18)top=Math.max(18,rect.top-popupHeight-10);
+  const bubbleRect=bubble.getBoundingClientRect();
+  const popupWidth=Math.min(250,window.innerWidth-24);
+  const popupHeight=popup.offsetHeight||230;
+  const isMine=row.classList.contains("mine");
+  let left=isMine?bubbleRect.right-popupWidth:bubbleRect.left;
+  left=Math.max(12,Math.min(left,window.innerWidth-popupWidth-12));
+  let top=bubbleRect.bottom+8;
+  if(top+popupHeight>window.innerHeight-12)top=Math.max(12,bubbleRect.top-popupHeight-8);
   popup.style.left=left+"px";
   popup.style.top=top+"px";
+  popup.style.width=popupWidth+"px";
   bubble.classList.add("message-actions-open");
   row.classList.add("message-action-focused");
   if(!messageActionHistoryState){
