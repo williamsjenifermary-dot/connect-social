@@ -1614,58 +1614,70 @@ async function handleMessageAction(kind,id){
     catch(err){alert("Could not delete this message for everyone: "+err.message);}
   }
 }
-// Rebuilt long-press detector: 500ms hold, 10px movement tolerance.
+// Delegated long-press handling on the persistent chat message container.
 let messageHoldPointerId=null;
 let messageHoldStartX=0,messageHoldStartY=0,messageHoldTriggered=false;
-let suppressNextMessageClickUntil=0;
-function cancelMessageHold(){
+let suppressMessageClickUntil=0;
+const messageContainer=$("#messages");
+function clearMessageHoldTimer(){
   if(messageHoldTimer){clearTimeout(messageHoldTimer);messageHoldTimer=null;}
-  messageHoldRow=null;messageHoldPointerId=null;
 }
-function startMessageHold(e){
+function cancelMessageHold(){
+  clearMessageHoldTimer();
+  messageHoldRow=null;
+  messageHoldPointerId=null;
+  messageHoldTriggered=false;
+}
+function beginMessageHold(e){
   if(e.pointerType==="mouse"&&e.button!==0)return;
   const target=e.target instanceof Element?e.target:null;
-  const bubble=target?.closest("#messages .message-row .bubble");
-  const row=bubble?.closest("[data-message-id]");
-  if(!row||!bubble.querySelector("[data-message-action]")||selectionMode)return;
+  const bubble=target?.closest(".message-row .bubble");
+  if(!bubble||!messageContainer.contains(bubble)||selectionMode)return;
   if(target.closest("button,a,audio,input,textarea,[contenteditable=true]"))return;
+  const row=bubble.closest(".message-row[data-message-id]");
+  if(!row||!bubble.querySelector(".message-actions [data-message-action]"))return;
   cancelMessageHold();
-  messageHoldRow=row;messageHoldPointerId=e.pointerId;
-  messageHoldStartX=e.clientX;messageHoldStartY=e.clientY;messageHoldTriggered=false;
+  messageHoldRow=row;
+  messageHoldPointerId=e.pointerId;
+  messageHoldStartX=e.clientX;
+  messageHoldStartY=e.clientY;
+  messageHoldTriggered=false;
   messageHoldTimer=setTimeout(()=>{
-    if(!messageHoldRow)return;
+    if(!messageHoldRow||!messageContainer.contains(messageHoldRow))return;
     messageHoldTriggered=true;
-    suppressNextMessageClickUntil=Date.now()+900;
-    try{navigator.vibrate?.(25);}catch(_){}
+    clearMessageHoldTimer();
+    suppressMessageClickUntil=Date.now()+1200;
+    try{if(typeof navigator.vibrate==="function")navigator.vibrate(25);}catch(_){}
     openMessageActions(messageHoldRow);
-    messageHoldTimer=null;
   },500);
 }
-function moveMessageHold(e){
-  if(messageHoldPointerId===null||e.pointerId!==messageHoldPointerId||!messageHoldTimer)return;
+function trackMessageHoldMove(e){
+  if(messageHoldPointerId===null||e.pointerId!==messageHoldPointerId||messageHoldTriggered)return;
   if(Math.hypot(e.clientX-messageHoldStartX,e.clientY-messageHoldStartY)>10)cancelMessageHold();
 }
-function finishMessageHold(e){
+function endMessageHold(e){
   if(messageHoldPointerId!==null&&e.pointerId!==messageHoldPointerId)return;
   if(messageHoldTriggered){
-    e.preventDefault();e.stopPropagation();
-    suppressNextMessageClickUntil=Date.now()+900;
-  }else if(messageHoldTimer){clearTimeout(messageHoldTimer);messageHoldTimer=null;}
-  messageHoldRow=null;messageHoldPointerId=null;
+    e.preventDefault();
+    e.stopPropagation();
+    suppressMessageClickUntil=Date.now()+1200;
+  }else clearMessageHoldTimer();
+  messageHoldRow=null;
+  messageHoldPointerId=null;
 }
-document.addEventListener("pointerdown",startMessageHold,true);
-document.addEventListener("pointermove",moveMessageHold,true);
-document.addEventListener("pointerup",finishMessageHold,true);
+messageContainer.addEventListener("pointerdown",beginMessageHold,true);
+document.addEventListener("pointermove",trackMessageHoldMove,true);
+document.addEventListener("pointerup",endMessageHold,true);
 document.addEventListener("pointercancel",cancelMessageHold,true);
-document.addEventListener("click",e=>{
-  if(Date.now()<suppressNextMessageClickUntil){
-    const target=e.target instanceof Element?e.target:null;
-    if(target?.closest("#messages")){e.preventDefault();e.stopPropagation();}
-  }
-},true);
-document.addEventListener("contextmenu",e=>{
+messageContainer.addEventListener("contextmenu",e=>{
   const target=e.target instanceof Element?e.target:null;
-  if(target?.closest("#messages .message-row .bubble")){e.preventDefault();e.stopPropagation();}
+  if(target?.closest(".message-row .bubble")){e.preventDefault();e.stopPropagation();}
+},true);
+messageContainer.addEventListener("click",e=>{
+  if(Date.now()<suppressMessageClickUntil){
+    e.preventDefault();
+    e.stopPropagation();
+  }
 },true);
 $("#messages").addEventListener("click",async e=>{
   const requestAction=e.target.closest("[data-chat-request-action]");
