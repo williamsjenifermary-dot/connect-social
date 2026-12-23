@@ -4168,3 +4168,31 @@ body.dark .country-picker-option{color:#fff!important}
 .social-confirm-dialog>div{display:flex;justify-content:flex-end;gap:10px}
 .social-confirm-dialog button{min-height:42px;padding:9px 16px;border-radius:10px;background:var(--surface-2);color:var(--text)}
 .social-confirm-dialog button.danger{background:#dc2626;color:#fff}
+
+
+/* Modern compact Facebook-style comments and independently collapsed replies */
+.social-comment-row{align-items:flex-start!important;gap:9px!important}
+.social-comment-row>.avatar{width:36px!important;height:36px!important;flex:0 0 36px!important}
+.social-comment-content{flex:1 1 auto!important;min-width:0!important}
+.social-comment-line{display:flex!important;align-items:flex-start!important;gap:5px!important;min-width:0!important}
+.social-comment-bubble-wrap{position:relative!important;display:inline-block!important;flex:0 1 auto!important;width:fit-content!important;max-width:min(100%,560px)!important;min-width:0!important}
+.social-comment-bubble{display:block!important;width:fit-content!important;max-width:100%!important;min-width:0!important;flex:none!important;padding:9px 12px!important;border-radius:17px!important;overflow-wrap:anywhere!important}
+.social-comment-bubble b{display:block!important;font-size:13px!important;line-height:1.25!important}
+.social-comment-bubble p{margin:4px 0 0!important;font-size:14px!important;line-height:1.4!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important}
+.social-comment-meta{display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:11px!important;margin:3px 0 0 10px!important;padding:0!important}
+.social-comment-meta small{color:var(--muted)!important;font-size:11px!important}
+.social-comment-action{min-height:26px!important;padding:1px 2px!important;font-size:11px!important;color:var(--muted)!important}
+.social-comment-action.is-liked{color:#1877f2!important}
+.social-comment-reaction-pill{position:absolute!important;right:-7px!important;bottom:-10px!important;display:inline-flex!important;align-items:center!important;gap:3px!important;padding:2px 6px!important;border:1px solid var(--line)!important;border-radius:999px!important;background:var(--surface-2)!important;color:var(--text)!important;font-size:11px!important;line-height:1.2!important;box-shadow:0 1px 4px rgba(0,0,0,.18)!important}
+.social-comment-reaction-pill span{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:16px!important;height:16px!important;border-radius:50%!important;background:#1877f2!important;color:#fff!important;font-size:10px!important}
+.social-comment-reaction-pill b{font-size:10px!important;font-weight:600!important}
+.social-replies-toggle{display:inline-flex!important;align-items:center!important;margin:5px 0 0 10px!important;padding:3px 0!important;background:transparent!important;color:var(--brand)!important;font-size:12px!important;font-weight:700!important}
+.social-replies{display:grid!important;gap:9px!important;margin:7px 0 0 9px!important;padding-left:10px!important;border-left:2px solid var(--line)!important}
+.social-replies.hidden{display:none!important}
+.social-comment-row.is-reply{margin:5px 0!important}
+.social-comment-menu{flex:0 0 28px!important;width:28px!important}
+@media(max-width:600px){
+  .social-comment-bubble-wrap{max-width:calc(100% - 4px)!important}
+  .social-comment-meta{gap:9px!important;margin-left:8px!important}
+  .social-replies{margin-left:3px!important;padding-left:7px!important}
+}
