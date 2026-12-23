@@ -897,7 +897,7 @@ function chatListPreview(message,friendUid){
   return {
     text:(mine?"You: ":"")+text,
     time:formatChatListTime(message.createdAt),
-    receipt:mine?(message.readBy===friendUid?"✓✓ Seen":"✓ Sent"):"",
+    receipt:"",
     unread:0
   };
 }
