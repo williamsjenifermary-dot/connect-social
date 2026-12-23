@@ -4329,3 +4329,31 @@ body.dark .country-picker-option{color:#fff!important}
 #chatStatus.is-offline{color:#aab4c4!important}
 .chat-box .voice-note-sent .voice-play-btn{background:#fff!important;color:#1877f2!important;border:0!important;box-shadow:0 1px 3px rgba(0,0,0,.2)!important;font-size:14px!important;line-height:1!important}
 .chat-box .voice-note-sent .voice-play-btn:disabled{background:#fff!important;color:#1877f2!important;opacity:1!important}
+
+/* Message action popup: dismissible overlay and selected-message glow */
+.message-action-overlay{position:fixed;inset:0;z-index:89990;background:rgba(2,8,22,.28);backdrop-filter:blur(1px);-webkit-backdrop-filter:blur(1px)}
+#messages .message-row.message-action-focused{position:relative;z-index:89991}
+#messages .bubble.message-actions-open{position:relative;z-index:89992;outline:2px solid rgba(255,255,255,.96);outline-offset:3px;box-shadow:0 0 0 4px rgba(255,255,255,.13),0 0 22px rgba(255,255,255,.55)!important}
+#messages .message-actions-open .message-actions{position:relative;z-index:89993;display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:10px 34px 8px 8px;border-radius:13px;background:#111a31;border:1px solid rgba(137,174,255,.32);box-shadow:0 10px 28px rgba(0,0,0,.35)}
+#messages .message-actions .message-actions-close{position:absolute;right:6px;top:5px;width:25px;height:25px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.14);color:#fff;font-size:20px;line-height:1}
+#messages .message-actions button[data-message-action]{font-size:12px;padding:7px 9px;background:#202c4a;color:#fff;border:1px solid rgba(145,174,235,.24);border-radius:9px}
+/* Multiline chat composer textarea */
+#messageForm #messageInput{
+  display:block!important;flex:1 1 0%!important;width:0!important;min-width:0!important;max-width:none!important;
+  min-height:44px!important;height:44px!important;max-height:120px!important;margin:0!important;
+  padding:11px 15px!important;box-sizing:border-box!important;resize:none!important;
+  overflow-x:hidden!important;overflow-y:hidden!important;white-space:pre-wrap!important;
+  word-break:break-word!important;overflow-wrap:anywhere!important;line-height:20px!important;
+  border:1px solid var(--line)!important;border-radius:22px!important;background:var(--surface-2)!important;
+  color:var(--text)!important;font:inherit!important;font-size:14px!important;
+}
+#messageForm #messageInput.has-overflow{overflow-y:auto!important}
+#messageForm.has-message-text{align-items:flex-end!important}
+#messageForm.has-message-text #messageInput{height:44px}
+#messageForm.has-message-text .message-mic-btn{display:none!important}
+#messageForm:not(.has-message-text) .message-send-btn{display:none!important}
+#messageForm.has-message-text .message-send-btn{display:inline-flex!important}
+#messageForm .message-attach-btn,#messageForm .message-mic-btn,#messageForm .message-send-btn{align-self:flex-end!important;flex-shrink:0!important}
+@media(max-width:520px){
+  #messageForm #messageInput{font-size:13px!important;padding:11px 12px!important;min-height:42px!important}
+}
