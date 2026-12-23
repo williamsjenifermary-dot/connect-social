@@ -154,21 +154,23 @@ document.addEventListener("click",e=>{
 },true);
  let channelsReturnPage="feed";
 function setPage(page){
+  const lockedPage=page==="channels"||page==="premium";
   const visible=document.querySelector(".page:not(.hidden)");
-  if(page==="channels"&&visible&&visible.id!=="channelsPage"){
+  if(lockedPage&&visible&&visible.id!=="channelsPage"&&visible.id!=="premiumComingSoonPage"){
     channelsReturnPage=(visible.id||"feedPage").replace(/Page$/,"")||"feed";
   }
   document.querySelectorAll(".nav[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
   document.querySelectorAll(".mobile-bottom-nav [data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
-  document.querySelectorAll(".page").forEach(p=>show(p,p.id===page+"Page"));
-  document.body.classList.toggle("channels-coming-soon-open",page==="channels");
+  const targetPage=page==="premium"?"premiumComingSoon":page;
+  document.querySelectorAll(".page").forEach(p=>show(p,p.id===targetPage+"Page"));
+  document.body.classList.toggle("channels-coming-soon-open",lockedPage);
 }
 function closeChannelsComingSoon(){
-  const target=channelsReturnPage&&channelsReturnPage!=="channels"?channelsReturnPage:"feed";
+  const target=channelsReturnPage&&channelsReturnPage!=="channels"&&channelsReturnPage!=="premiumComingSoon"?channelsReturnPage:"feed";
   setPage(target);
 }
 document.addEventListener("click",e=>{
-  if(e.target.closest("#channelsComingSoonBack,#channelsComingSoonHome")){
+  if(e.target.closest("#channelsComingSoonBack,#channelsComingSoonHome,#premiumComingSoonBack,#premiumComingSoonHome")){
     e.preventDefault();
     closeChannelsComingSoon();
   }
