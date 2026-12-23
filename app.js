@@ -344,7 +344,7 @@ function watchPosts(){
               <button type="button" class="profile-open" data-profile-uid="${esc(p.uid)}">
                 <b>${verifiedName(p.uid,p.displayName||p.username,p.verified===true)}</b>
               </button>
-              <small>@${esc(p.username||"")}</small>
+              <small>@${esc(p.username||"")}${p.edited?" · Edited":""}</small>
             </div>
           </div>
           ${captionMarkup(p.text)}
@@ -430,7 +430,7 @@ function watchMyProfilePosts(){
       return `<article id="post-${d.id}" class="post card">
         <div class="post-head"><button type="button" class="post-owner-menu" data-post-owner-menu="${d.id}" aria-label="Post options">⋯</button>
           <button type="button" class="profile-open" data-profile-uid="${esc(me.uid)}" aria-label="View your profile">${avatar(profile.photoURL,profile.displayName||profile.username,profile.gender)}</button>
-          <div><button type="button" class="profile-open" data-profile-uid="${esc(me.uid)}"><b>${verifiedName(me.uid,profile.displayName||profile.username,profile.verified===true)}</b></button><small>@${esc(profile.username||"")}${dateLabel?" · "+esc(dateLabel):""}</small></div>
+          <div><button type="button" class="profile-open" data-profile-uid="${esc(me.uid)}"><b>${verifiedName(me.uid,profile.displayName||profile.username,profile.verified===true)}</b></button><small>@${esc(profile.username||"")}${dateLabel?" · "+esc(dateLabel):""}${p.edited?" · Edited":""}</small></div>
         </div>
         ${captionMarkup(p.text||"")}
         ${p.imageData?'<img class="post-image" src="data:image/jpeg;base64,'+esc(p.imageData)+'" alt="Post photo" loading="lazy">':''}
@@ -1774,7 +1774,7 @@ openSocialPost=async function(postId){
   const root=ensureSocialOverlay(),body=root.querySelector("#socialOverlayBody");root.classList.remove("hidden");body.innerHTML='<p class="muted">Loading post and comments…</p>';
   try{
     const ref=db.collection("posts").doc(postId),ps=await ref.get();if(!ps.exists){body.innerHTML='<p class="muted">This post is no longer available.</p>';return;}
-    const p=ps.data(),res=await Promise.all([ref.collection("comments").get(),ref.collection("reactions").get(),ref.collection("likes").doc(me.uid).get()]);
+    const p=ps.data(),res=await Promise.all([ref.collection("comments").get(),ref.collection("reactions").get()]);
     const docs=res[0].docs,reactions=res[1].docs,postLiked=reactions.some(d=>d.id===me.uid&&d.data().emoji==="👍");
     await Promise.all(docs.map(async d=>{try{socialCommentLikeCache[d.id]=(await d.ref.collection("likes").get()).docs;}catch(_){socialCommentLikeCache[d.id]=[];}}));
     const time=d=>{const v=d.data().updatedAt||d.data().createdAt;return v&&v.toMillis?v.toMillis():0;};
