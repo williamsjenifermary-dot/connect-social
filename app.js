@@ -1530,19 +1530,42 @@ function openMessageActions(row){
   messageActionOverlay=document.createElement("div");
   messageActionOverlay.className="message-action-overlay";
   messageActionOverlay.setAttribute("role","presentation");
-  messageActionOverlay.innerHTML='<div class="message-action-popup" role="group" aria-label="Message actions"><button type="button" class="message-actions-close" data-message-actions-close aria-label="Close message actions">×</button>'+actions.innerHTML+'</div>';
+  const previewSource=bubble.cloneNode(true);
+  previewSource.querySelectorAll(".message-actions,.voice-note-message,.chat-photo-thumb").forEach(node=>node.remove());
+  const previewText=(previewSource.textContent||"").trim();
+  const preview=previewText?previewText.slice(0,140):"Message";
+  const actionButtons=[...actions.querySelectorAll("[data-message-action]")].map(button=>'<button type="button" data-message-action="'+button.dataset.messageAction+'">'+button.textContent.trim()+'</button>').join("");
+  messageActionOverlay.innerHTML='<div class="message-action-popup" role="group" aria-label="Message actions"><div class="message-action-popup-head"><div class="message-action-preview"></div><button type="button" class="message-actions-close" data-message-actions-close aria-label="Close message actions">×</button></div><div class="message-action-popup-actions">'+actionButtons+'</div></div>';
   const popup=messageActionOverlay.querySelector(".message-action-popup");
+  popup.querySelector(".message-action-preview").textContent=preview;
   popup.dataset.messageId=messageActionTargetId;
   popup.addEventListener("click",e=>{
+    e.preventDefault();
     e.stopPropagation();
-    if(e.target.closest("[data-message-actions-close]")){e.preventDefault();closeMessageActions();return;}
+    if(e.target.closest("[data-message-actions-close]")){closeMessageActions();return;}
     const action=e.target.closest("[data-message-action]");
-    if(action){e.preventDefault();handleMessageAction(action.dataset.messageAction,popup.dataset.messageId);}
+    if(action)handleMessageAction(action.dataset.messageAction,popup.dataset.messageId);
   });
+  const ignoreReleaseUntil=Date.now()+550;
+  messageActionOverlay.addEventListener("pointerup",e=>{
+    if(Date.now()<ignoreReleaseUntil){e.preventDefault();e.stopPropagation();}
+  },true);
+  messageActionOverlay.addEventListener("touchend",e=>{
+    if(Date.now()<ignoreReleaseUntil){e.preventDefault();e.stopPropagation();}
+  },{capture:true,passive:false});
   messageActionOverlay.addEventListener("click",e=>{
+    if(Date.now()<ignoreReleaseUntil){e.preventDefault();e.stopPropagation();return;}
     if(e.target===messageActionOverlay)closeMessageActions();
   });
   document.body.appendChild(messageActionOverlay);
+  const rect=row.getBoundingClientRect();
+  const popupWidth=Math.min(260,window.innerWidth-28);
+  const popupHeight=popup.offsetHeight||170;
+  let left=Math.max(14,Math.min(rect.left,window.innerWidth-popupWidth-14));
+  let top=rect.bottom+10;
+  if(top+popupHeight>window.innerHeight-18)top=Math.max(18,rect.top-popupHeight-10);
+  popup.style.left=left+"px";
+  popup.style.top=top+"px";
   bubble.classList.add("message-actions-open");
   row.classList.add("message-action-focused");
   if(!messageActionHistoryState){
@@ -1551,11 +1574,7 @@ function openMessageActions(row){
   }
 }
 window.addEventListener("popstate",()=>{
-  if(messageActionOverlay){
-    closeMessageActions(true);
-    history.pushState({connectSocialMessageMenu:true},"","#chat-message-actions");
-    messageActionHistoryState=true;
-  }
+  if(messageActionOverlay)closeMessageActions(true);
 });
 async function handleMessageAction(kind,id){
   closeMessageActions();
