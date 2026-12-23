@@ -4196,3 +4196,47 @@ body.dark .country-picker-option{color:#fff!important}
   .social-comment-meta{gap:9px!important;margin-left:8px!important}
   .social-replies{margin-left:3px!important;padding-left:7px!important}
 }
+
+/* Mobile page scrolling and fixed-navigation clearance */
+@media(max-width:760px){
+  main{margin-bottom:0!important;padding-bottom:0!important}
+  .content{overflow:visible!important;padding-bottom:0!important}
+  .content>.page{
+    box-sizing:border-box;
+    min-height:100dvh!important;
+    height:auto!important;
+    max-height:none!important;
+    overflow-y:auto!important;
+    overflow-x:visible!important;
+    padding-bottom:calc(124px + env(safe-area-inset-bottom,0px))!important;
+  }
+  #friendsPage{
+    min-height:100dvh!important;
+    height:auto!important;
+    max-height:none!important;
+    overflow-y:auto!important;
+    padding-bottom:calc(124px + env(safe-area-inset-bottom,0px))!important;
+  }
+  #friendsPage #friendsList{
+    padding-bottom:110px!important;
+    overflow:visible!important;
+  }
+  #friendsPage .person-row{align-items:center;min-height:72px}
+  #friendsPage .person-avatar-link{
+    display:flex!important;flex:0 0 48px!important;
+    width:48px!important;height:48px!important;min-width:48px!important;
+    align-items:center;justify-content:center;padding:0!important;
+    overflow:hidden;border-radius:50%!important;
+  }
+  #friendsPage .person-avatar-link .avatar{
+    display:block;width:48px!important;height:48px!important;
+    min-width:48px!important;aspect-ratio:1/1;border-radius:50%!important;
+    object-fit:cover!important;
+  }
+  #friendsPage .person-info{flex:1 1 auto;min-width:0}
+  #friendsPage .person-info b{font-weight:800}
+  #friendsPage .person-actions{flex:0 0 auto}
+  #friendsPage .person-actions button{
+    min-height:40px;padding:9px 13px;touch-action:manipulation;
+  }
+}
