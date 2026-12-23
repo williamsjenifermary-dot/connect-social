@@ -4524,3 +4524,50 @@ body.dark .country-picker-option{color:#fff!important}
   -webkit-user-select:none!important;user-select:none!important;
   -webkit-touch-callout:none!important;
 }
+
+
+/* Final composer layout: grid prevents flex-basis:0 from collapsing the textarea. */
+#messageForm.chatgpt-composer{
+  display:grid!important;
+  grid-template-columns:36px minmax(0,1fr) 36px!important;
+  grid-template-rows:auto!important;
+  align-items:center!important;column-gap:8px!important;row-gap:5px!important;
+  width:100%!important;min-width:0!important;box-sizing:border-box!important;
+}
+#messageForm.chatgpt-composer .chat-composer-avatar{display:none!important}
+#messageForm.chatgpt-composer .chat-composer-controls{display:contents!important}
+#messageForm.chatgpt-composer #messageInput{
+  grid-column:2!important;grid-row:1!important;display:block!important;
+  flex:1 1 auto!important;width:100%!important;min-width:0!important;max-width:100%!important;
+  box-sizing:border-box!important;min-height:44px!important;max-height:120px!important;height:44px;
+  white-space:pre-wrap!important;overflow-wrap:anywhere!important;word-break:break-word!important;
+}
+#messageForm.chatgpt-composer .message-attach-btn{grid-column:1!important;grid-row:1!important}
+#messageForm.chatgpt-composer .message-mic-btn{grid-column:3!important;grid-row:1!important}
+#messageForm.chatgpt-composer .message-send-btn{display:none!important}
+#messageForm.chatgpt-composer .chat-composer-spacer{display:none!important}
+#messageForm.chatgpt-composer.has-message-text{
+  grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto 36px!important;align-items:end!important;
+}
+#messageForm.chatgpt-composer.has-message-text #messageInput{
+  grid-column:1!important;grid-row:1!important;width:100%!important;min-width:0!important;
+  max-width:100%!important;flex:1 1 auto!important;height:auto;
+}
+#messageForm.chatgpt-composer.has-message-text .chat-composer-controls{
+  grid-column:1!important;grid-row:2!important;display:flex!important;
+  align-items:center!important;justify-content:space-between!important;width:100%!important;min-width:0!important;
+}
+#messageForm.chatgpt-composer.has-message-text .message-attach-btn{grid-column:auto!important;grid-row:auto!important}
+#messageForm.chatgpt-composer.has-message-text .chat-composer-spacer{display:block!important;flex:1 1 auto!important}
+#messageForm.chatgpt-composer.has-message-text .message-mic-btn{display:none!important}
+#messageForm.chatgpt-composer.has-message-text .message-send-btn{display:inline-flex!important;flex:0 0 36px!important}
+#messageForm.chatgpt-composer.is-recording #messageInput{display:none!important}
+#messageForm.chatgpt-composer.is-recording .chat-composer-controls{display:flex!important;grid-column:1/-1!important;grid-row:1!important}
+#messageForm.chatgpt-composer.is-recording #voiceLiveWave{display:flex!important;flex:1 1 auto!important}
+#messages .message-row .bubble{
+  -webkit-user-select:none!important;user-select:none!important;
+  -webkit-touch-callout:none!important;touch-action:pan-y!important;
+}
+#messages .message-row .bubble *{
+  -webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;
+}
