@@ -104,3 +104,45 @@ body.dark .find-friend-card{box-shadow:none}
   flex:0 0 auto!important;
   margin-left:auto!important;
 }
+
+
+/* Find Friends search redesign — one pill, no nested input border. */
+.find-friends-page{padding:6px 0 28px;color:var(--text)}
+.find-friends-heading{padding:12px 2px 15px}
+.find-friends-heading h2{font-size:26px;margin:0 0 5px;color:var(--text)}
+.find-friends-heading p{margin:0;color:var(--muted)}
+.find-search-toolbar{display:flex;align-items:center;gap:10px;width:100%}
+.find-friends-search{box-sizing:border-box;display:flex;align-items:center;gap:10px;flex:1;min-width:0;height:54px;margin:0;padding:0 15px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);transition:border-color .18s,box-shadow .18s}
+.find-friends-search:focus-within{border-color:#2684ff;box-shadow:0 0 0 3px rgba(24,119,242,.16),0 0 18px rgba(24,119,242,.15)}
+.find-friends-search .find-search-icon{font-size:25px;line-height:1;color:var(--muted);flex:0 0 auto}
+.find-friends-search input#userSearch{display:block!important;flex:1;min-width:0;width:100%;height:50px;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;color:var(--text)!important;font-size:15px}
+.find-friends-search input#userSearch:focus{border:0!important;box-shadow:none!important;outline:0!important}
+.find-friends-search input#userSearch::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+.find-search-clear{width:27px;height:27px;flex:0 0 27px;border:0;border-radius:50%;background:var(--surface-2);color:var(--muted);font-size:20px;line-height:1;padding:0}
+.find-search-cancel{flex:0 0 auto;border:0;background:transparent;color:#2684ff;font-weight:700;padding:8px 2px}
+.people-search-filters{display:flex;gap:8px;overflow-x:auto;padding:14px 0 12px}
+.people-search-filters button{border:1px solid var(--line);border-radius:999px;padding:8px 15px;background:var(--surface-2);color:var(--muted);font-weight:700;white-space:nowrap}
+.people-search-filters button.active{border-color:#1877f2;background:rgba(24,119,242,.14);color:#2684ff}
+.recent-people-searches{padding:14px 2px 8px}
+.recent-searches-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;color:var(--text);font-size:13px}
+.recent-searches-heading button{border:0;background:transparent;color:#2684ff;font-weight:700}
+.recent-search-item{display:flex;align-items:center;gap:12px;width:100%;padding:11px 4px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--text);text-align:left}
+.recent-search-item span{font-size:19px;color:var(--muted)}
+.recent-searches-empty{font-size:13px;color:var(--muted);padding:8px 0}
+.find-search-results{display:flex;flex-direction:column;gap:2px}
+.find-search-row{display:flex;align-items:center;gap:12px;min-width:0;padding:11px 2px;border-bottom:1px solid var(--line)}
+.find-search-avatar{width:48px;height:48px;flex:0 0 48px;display:block;padding:0;border:0;border-radius:50%;overflow:hidden;background:var(--surface-2)}
+.find-search-avatar .avatar,.find-search-avatar img.avatar{display:block;width:48px!important;height:48px!important;min-width:48px!important;border-radius:50%!important;object-fit:cover}
+.find-search-identity{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:3px;padding:0;border:0;background:transparent;color:var(--text);text-align:left}
+.find-search-identity strong{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.find-search-identity span{font-size:12px;color:var(--muted)}
+.find-search-follow{flex:0 0 auto;min-width:78px;padding:7px 12px;border:1px solid #1877f2;border-radius:999px;background:#1877f2;color:white;font-size:12px;font-weight:750}
+.find-search-follow.is-following,.find-search-follow.primary{border-color:var(--line);background:var(--surface-2);color:var(--muted)}
+.find-friends-suggestions{margin-top:22px;padding:0;background:transparent;border:0;box-shadow:none}
+.find-friends-suggestions .find-friends-section-heading h2{font-size:19px;color:var(--text)}
+.find-friends-suggestions .find-friends-section-heading p{font-size:13px}
+.find-friends-suggestions .find-friends-filters{padding-top:13px}
+.find-friends-suggestions .find-follow-btn:not(.primary){background:#1877f2!important;border-color:#1877f2!important;color:#fff!important}
+.find-friends-suggestions .find-follow-btn.primary{background:var(--surface-2)!important;border-color:var(--line)!important;color:var(--muted)!important}
+.find-friends-suggestions .find-friend-avatar .avatar,.find-friends-suggestions .find-friend-avatar img.avatar{width:52px!important;height:52px!important;min-width:52px!important;border-radius:50%!important;object-fit:cover}
+@media(max-width:560px){.find-friends-grid{grid-template-columns:1fr}.find-friend-card{padding:13px}.find-friends-page{padding-top:2px}}
