@@ -1703,3 +1703,111 @@ if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serv
 
 // Welcome-screen sign-up shortcut uses the existing sign-up tab and auth flow.
 document.querySelector("#authSwitchSignup")?.addEventListener("click",()=>document.querySelector('.tab[data-mode="signup"]')?.click());
+
+/* Social interaction fixes: persistent comment likes, replies and owner controls. */
+let socialReplyTarget = null, socialEditingCommentId = null, socialEditingCommentText = "";
+const socialCommentLikeCache = Object.create(null);
+function socialResetComposer(){
+  socialReplyTarget=null;socialEditingCommentId=null;socialEditingCommentText="";
+  const form=document.getElementById("socialOverlayCommentForm");if(!form)return;
+  form.elements.comment.value="";socialUpdateComposerState();
+}
+function socialUpdateComposerState(){
+  const form=document.getElementById("socialOverlayCommentForm");if(!form)return;
+  const input=form.elements.comment,state=form.querySelector("[data-social-compose-state]"),send=form.querySelector('button[type="submit"]');
+  state.replaceChildren();
+  if(socialEditingCommentId){state.append("Editing comment ");input.placeholder="Edit your comment...";send.textContent="Save";state.classList.remove("hidden");}
+  else if(socialReplyTarget){state.append("Replying to "+socialReplyTarget.name+" ");input.placeholder="Write a reply...";send.textContent="Reply";state.classList.remove("hidden");}
+  else{state.classList.add("hidden");input.placeholder="Write a comment...";send.textContent="Send";}
+  if(socialEditingCommentId||socialReplyTarget){const x=document.createElement("button");x.type="button";x.dataset.socialCancelCompose="";x.textContent="✕";state.append(x);}
+}
+function socialShowSheet(title,actions,data){
+  document.getElementById("socialActionSheet")?.remove();
+  const sheet=document.createElement("div");sheet.id="socialActionSheet";sheet.className="social-sheet-backdrop";
+  sheet.dataset.postId=data.postId||"";sheet.dataset.commentId=data.commentId||"";
+  sheet.innerHTML='<section class="social-action-sheet" role="dialog" aria-modal="true"><strong>'+esc(title)+'</strong>'+actions.map(a=>'<button type="button" data-social-sheet-action="'+a.action+'" class="'+(a.danger?'danger':'')+'">'+a.label+'</button>').join("")+'<button type="button" data-social-sheet-cancel>Cancel</button></section>';
+  document.body.appendChild(sheet);sheet.addEventListener("click",e=>{if(e.target===sheet||e.target.closest("[data-social-sheet-cancel]"))sheet.remove();});
+}
+function socialEditPostModal(postId,oldText){
+  document.getElementById("socialEditPostModal")?.remove();
+  const modal=document.createElement("div");modal.id="socialEditPostModal";modal.className="social-sheet-backdrop";
+  modal.innerHTML='<section class="social-edit-dialog" role="dialog" aria-modal="true"><h3>Edit post</h3><textarea maxlength="5000"></textarea><div><button type="button" data-post-edit-cancel>Cancel</button><button type="button" class="primary" data-post-edit-save>Save</button></div></section>';
+  modal.querySelector("textarea").value=oldText||"";document.body.appendChild(modal);
+  modal.querySelector("[data-post-edit-cancel]").onclick=()=>modal.remove();
+  modal.querySelector("[data-post-edit-save]").onclick=async()=>{const text=modal.querySelector("textarea").value.trim();if(!text){alert("A post cannot be empty.");return;}try{const ref=db.collection("posts").doc(postId),s=await ref.get();if(!s.exists||s.data().uid!==me.uid)throw new Error("You can only edit your own posts.");await ref.update({text:text,edited:true,updatedAt:serverTime()});modal.remove();if(activeSocialPostId===postId)await openSocialPost(postId);}catch(err){alert("Could not save post: "+err.message);}};
+}
+async function socialDeletePost(postId){
+  const ref=db.collection("posts").doc(postId),s=await ref.get();if(!s.exists||s.data().uid!==me.uid)throw new Error("You can only delete your own posts.");
+  for(const name of ["comments","reactions","likes"]){const docs=(await ref.collection(name).get()).docs;for(let i=0;i<docs.length;i+=400){const batch=db.batch();docs.slice(i,i+400).forEach(d=>batch.delete(d.ref));await batch.commit();}}
+  await ref.delete();document.getElementById("post-"+postId)?.remove();
+  if(activeSocialPostId===postId){document.getElementById("socialPostOverlay")?.classList.add("hidden");activeSocialPostId=null;}
+}
+async function socialDeleteComment(commentId){
+  const ref=db.collection("posts").doc(activeSocialPostId).collection("comments"),s=await ref.doc(commentId).get();
+  if(!s.exists||s.data().uid!==me.uid)throw new Error("You can only delete your own comments.");
+  const all=await ref.get(),ids=new Set([commentId]);all.docs.forEach(d=>{if(d.data().parentId===commentId)ids.add(d.id);});
+  for(const d of all.docs.filter(x=>ids.has(x.id))){const likes=await d.ref.collection("likes").get(),batch=db.batch();likes.docs.forEach(x=>batch.delete(x.ref));batch.delete(d.ref);await batch.commit();}
+  await openSocialPost(activeSocialPostId);
+}
+showSocialPostMenu=function(){
+  const id=activeSocialPostId;db.collection("posts").doc(id).get().then(s=>{
+    if(!s.exists)return;
+    if(s.data().uid===me.uid)socialShowSheet("Post options",[{action:"edit-post",label:"✏️ Edit post"},{action:"delete-post",label:"🗑️ Delete post",danger:true}],{postId:id});
+    else socialShowSheet("Post options",[{action:"share-post",label:"↗ Share post"},{action:"report-post",label:"⚑ Report post"}],{postId:id});
+  });
+};
+openSocialPost=async function(postId){
+  if(!postId)return;activeSocialPostId=postId;
+  const root=ensureSocialOverlay(),body=root.querySelector("#socialOverlayBody");root.classList.remove("hidden");body.innerHTML='<p class="muted">Loading post and comments…</p>';
+  try{
+    const ref=db.collection("posts").doc(postId),ps=await ref.get();if(!ps.exists){body.innerHTML='<p class="muted">This post is no longer available.</p>';return;}
+    const p=ps.data(),res=await Promise.all([ref.collection("comments").get(),ref.collection("reactions").get(),ref.collection("likes").doc(me.uid).get()]);
+    const docs=res[0].docs,reactions=res[1].docs,postLiked=res[2].exists;
+    await Promise.all(docs.map(async d=>{try{socialCommentLikeCache[d.id]=(await d.ref.collection("likes").get()).docs;}catch(_){socialCommentLikeCache[d.id]=[];}}));
+    const time=d=>{const v=d.data().updatedAt||d.data().createdAt;return v&&v.toMillis?v.toMillis():0;};
+    const roots=docs.filter(d=>!d.data().parentId);roots.sort((a,b)=>socialPostSort==="Oldest"?time(a)-time(b):time(b)-time(a));
+    const children=new Map();docs.filter(d=>d.data().parentId).forEach(d=>{const k=d.data().parentId;if(!children.has(k))children.set(k,[]);children.get(k).push(d);});
+    const render=d=>{
+      const c=d.data(),mine=c.uid===me.uid,likes=socialCommentLikeCache[d.id]||[],liked=likes.some(x=>x.id===me.uid),replies=children.get(d.id)||[];
+      return '<article class="social-comment-row '+(c.parentId?'is-reply':'')+'" data-comment-id="'+esc(d.id)+'" data-comment-name="'+esc(c.displayName||c.username||"Member")+'">'+avatar(c.photoURL,c.displayName||c.username,c.gender)+'<div class="social-comment-content"><div class="social-comment-line"><div class="social-comment-bubble"><b>'+verifiedName(c.uid,c.displayName||c.username||"Member",c.verified===true)+'</b><p>'+esc(c.text||"")+'</p><div class="social-comment-meta"><small>'+esc(socialTime(c.updatedAt||c.createdAt))+'</small>'+(c.edited?'<small class="social-edited-label">Edited</small>':'')+'<button type="button" class="social-comment-action '+(liked?'is-liked':'')+'" data-comment-like="'+esc(d.id)+'">Like'+(likes.length?' '+likes.length:'')+'</button><button type="button" class="social-comment-action" data-comment-reply="'+esc(d.id)+'">Reply</button></div></div>'+(mine?'<button type="button" class="social-comment-menu" data-comment-menu="'+esc(d.id)+'" aria-label="Comment options">⋯</button>':'')+'</div>'+(replies.length?'<div class="social-replies">'+replies.map(render).join("")+'</div>':'')+'</div></article>';
+    };
+    const counts={};reactions.forEach(d=>{const e=d.data().emoji;counts[e]=(counts[e]||0)+1;});
+    body.innerHTML='<article class="social-full-post"><div class="post-head">'+avatar(p.photoURL,p.displayName||p.username,p.gender)+'<div><b>'+verifiedName(p.uid,p.displayName||p.username||"Member",p.verified===true)+'</b><small>@'+esc(p.username||"")+' · '+esc(socialTime(p.createdAt))+(p.edited?' · Edited':'')+'</small></div></div>'+(p.text?captionMarkup(p.text):"")+(p.imageData?'<img class="social-full-post-image" src="data:image/jpeg;base64,'+esc(p.imageData)+'" alt="Post image">':'')+'<div class="social-post-counts"><button type="button" data-social-reaction-filter="all">'+Object.entries(counts).map(x=>x[0]+' '+x[1]).join(' ')+' · '+reactions.length+' reactions</button><span>'+roots.length+' comments</span></div><div class="social-full-post-actions"><button type="button" data-social-like class="'+(postLiked?'is-liked':'')+'">👍 Like</button><button type="button" data-social-scroll-comments>💬 Comment</button><button type="button" data-social-share>↗ Share</button></div></article><div class="social-comments-heading"><h3>All comments</h3><span>'+roots.length+'</span></div><nav class="social-comment-sorts">'+["Recent","Newest","Oldest"].map(x=>'<button type="button" data-social-sort="'+x+'" class="'+(socialPostSort===x?'active':'')+'">'+x+'</button>').join('')+'</nav><div class="social-comments-list">'+(roots.map(render).join('')||'<p class="muted">No comments yet. Be the first to comment.</p>')+'</div>';
+    socialUpdateComposerState();
+  }catch(err){body.innerHTML='<p class="muted">Could not load this post: '+esc(err.message)+'</p>';}
+};
+(function(){
+  const root=ensureSocialOverlay();if(root.dataset.socialInteractions==="yes")return;root.dataset.socialInteractions="yes";
+  root.addEventListener("click",async e=>{
+    if(e.target.closest("[data-social-cancel-compose]")){socialResetComposer();return;}
+    const like=e.target.closest("[data-comment-like]");
+    if(like){const r=db.collection("posts").doc(activeSocialPostId).collection("comments").doc(like.dataset.commentLike).collection("likes").doc(me.uid);try{await db.runTransaction(async tx=>{const s=await tx.get(r);if(s.exists)tx.delete(r);else tx.set(r,{uid:me.uid,createdAt:serverTime()});});await openSocialPost(activeSocialPostId);}catch(err){alert("Could not update comment like: "+err.message);}return;}
+    const reply=e.target.closest("[data-comment-reply]");
+    if(reply){const row=reply.closest("[data-comment-id]");socialReplyTarget={id:reply.dataset.commentReply,name:row?.dataset.commentName||"Member"};socialEditingCommentId=null;socialUpdateComposerState();const input=root.querySelector("#socialOverlayCommentForm input");input.focus();input.scrollIntoView({block:"nearest",behavior:"smooth"});return;}
+    const menu=e.target.closest("[data-comment-menu]");
+    if(menu){socialShowSheet("Comment options",[{action:"edit-comment",label:"✏️ Edit comment"},{action:"delete-comment",label:"🗑️ Delete comment",danger:true}],{commentId:menu.dataset.commentMenu});return;}
+    if(e.target.closest("[data-social-like]")){const r=db.collection("posts").doc(activeSocialPostId).collection("likes").doc(me.uid);try{await db.runTransaction(async tx=>{const s=await tx.get(r);if(s.exists)tx.delete(r);else tx.set(r,{uid:me.uid,createdAt:serverTime()});});await openSocialPost(activeSocialPostId);}catch(err){alert("Could not update post like: "+err.message);}}
+  });
+  root.addEventListener("submit",async e=>{
+    if(e.target.id!=="socialOverlayCommentForm")return;e.preventDefault();e.stopImmediatePropagation();
+    const text=e.target.elements.comment.value.trim();if(!text||!activeSocialPostId)return;
+    const ref=db.collection("posts").doc(activeSocialPostId).collection("comments");
+    try{
+      if(socialEditingCommentId){const d=ref.doc(socialEditingCommentId),s=await d.get();if(!s.exists||s.data().uid!==me.uid)throw new Error("You can only edit your own comments.");await d.update({text:text,edited:true,updatedAt:serverTime()});}
+      else{const data={uid:me.uid,displayName:profile.displayName,username:profile.username,photoURL:profile.photoURL||"",text:text,createdAt:serverTime()};if(socialReplyTarget)data.parentId=socialReplyTarget.id;await ref.add(data);}
+      socialResetComposer();await openSocialPost(activeSocialPostId);
+    }catch(err){alert("Could not save comment: "+err.message);}
+  },true);
+})();
+document.addEventListener("click",async e=>{
+  const owner=e.target.closest("[data-post-owner-menu]");
+  if(owner){const id=owner.dataset.postOwnerMenu,s=await db.collection("posts").doc(id).get();if(s.exists&&s.data().uid===me.uid)socialShowSheet("Post options",[{action:"edit-post",label:"✏️ Edit post"},{action:"delete-post",label:"🗑️ Delete post",danger:true}],{postId:id});return;}
+  const b=e.target.closest("[data-social-sheet-action]");if(!b)return;
+  const sheet=b.closest(".social-sheet-backdrop"),kind=b.dataset.socialSheetAction;
+  try{
+    if(kind==="edit-post"||kind==="delete-post"){const id=sheet.dataset.postId,s=await db.collection("posts").doc(id).get();if(!s.exists||s.data().uid!==me.uid)throw new Error("You can only manage your own posts.");sheet.remove();if(kind==="edit-post")socialEditPostModal(id,s.data().text||"");else if(confirm("Delete this post? This cannot be undone.")){await socialDeletePost(id);alert("Post deleted");}}
+    else if(kind==="edit-comment"||kind==="delete-comment"){const id=sheet.dataset.commentId,r=db.collection("posts").doc(activeSocialPostId).collection("comments").doc(id),s=await r.get();if(!s.exists||s.data().uid!==me.uid)throw new Error("You can only manage your own comments.");sheet.remove();if(kind==="edit-comment"){socialEditingCommentId=id;socialEditingCommentText=s.data().text||"";socialReplyTarget=null;const form=document.getElementById("socialOverlayCommentForm");form.elements.comment.value=socialEditingCommentText;socialUpdateComposerState();form.elements.comment.focus();}else if(confirm("Delete this comment? This cannot be undone."))await socialDeleteComment(id);}
+    else if(kind==="share-post"){sheet.remove();await runSocialPostAction("share");}
+    else if(kind==="report-post"){sheet.remove();await runSocialPostAction("report");}
+  }catch(err){alert("Could not complete this action: "+err.message);}
+});
