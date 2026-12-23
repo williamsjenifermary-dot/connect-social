@@ -1444,13 +1444,23 @@ $("#messageInput").addEventListener("blur",()=>{if(typingTimer)clearTimeout(typi
   if(!activeFriend)return;
   stopMessages=db.collection("chats").doc(id).collection("messages").where("createdAt",">",firebase.firestore.Timestamp.fromMillis(cutoff)).orderBy("createdAt","asc").limit(100).onSnapshot(s=>{
     const visible=s.docs;
-    const unread=visible.filter(d=>{
+    const pref=chatPreferences[activeFriend.uid]||{};
+    if(pref.blocked===true){
+      $("#messages").innerHTML='<div class="chat-access-notice"><b>You blocked this person</b><p>Chat is disabled. Unblock them from the ⋮ menu to continue.</p></div>';
+      updateChatAccessState();
+      return;
+    }
+    const restricted=pref.restricted===true;
+    const pendingRequests=restricted?visible.filter(d=>{const m=d.data();return m.uid!==me.uid&&m.deletedForEveryone!==true&&!(Array.isArray(m.deletedFor)&&m.deletedFor.includes(me.uid));}):[];
+    const unread=(restricted?[]:visible).filter(d=>{
       const m=d.data();
-      return m.uid!==me.uid&&m.readBy!==me.uid;
+      return m.uid!==me.uid&&m.readBy!==me.uid&&m.deletedForEveryone!==true;
     });
     unread.forEach(d=>d.ref.update({readBy:me.uid,readAt:serverTime()}).catch(err=>console.warn("Could not mark message as read:",err)));
     const lastOwnMessage=[...visible].reverse().find(d=>{const m=d.data();return m.uid===me.uid&&!(Array.isArray(m.deletedFor)&&m.deletedFor.includes(me.uid));});
-    $("#messages").innerHTML=visible.map(d=>{
+    const renderDocs=restricted&&!chatRequestReviewOpen?visible.filter(d=>d.data().uid===me.uid):visible;
+    const requestBanner=restricted?'<div class="chat-request-notice"><b>Message request</b><p>'+pendingRequests.length+' message(s) from this person are in your requests.</p><button type="button" data-chat-request-action="review">Review messages</button><button type="button" data-chat-request-action="accept">Accept chat</button></div>':'';
+    $("#messages").innerHTML=requestBanner+renderDocs.map(d=>{
       const m=d.data(),mine=m.uid===me.uid;
       const voice=m.voiceNoteId?'<div class="voice-note-message '+(mine?'voice-note-sent':'voice-note-received')+'"><div class="voice-note-card"><button type="button" class="voice-play-btn" data-voice-play aria-label="Play voice note">▶</button><div class="voice-note-track"><div class="voice-wave"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="voice-note-progress"></div><div class="voice-note-times"><span class="voice-current-time">0:00</span><span class="voice-total-time">'+Number(m.voiceDurationSeconds||0)+' sec</span></div></div></div><audio class="voice-note-player" preload="none" data-voice-id="'+esc(m.voiceNoteId)+'"></audio></div>':'';
       if(Array.isArray(m.deletedFor)&&m.deletedFor.includes(me.uid))return '';
@@ -1469,6 +1479,7 @@ $("#messageInput").addEventListener("blur",()=>{if(typingTimer)clearTimeout(typi
       return '<div class="message-row '+(mine?'mine':'')+' '+(selected?'is-selected':'')+'" data-message-id="' +esc(d.id)+'">'+(mine?'<div class="message-stack"><div class="bubble mine">'+photo+messageText+voice+actions+'</div>'+status+'</div>':'<div class="bubble">'+photo+messageText+voice+actions+'</div>')+'</div>';
     }).join("");
     $("#messages").querySelectorAll("audio[data-voice-id]").forEach(loadVoiceAudio);
+    applyChatWallpaper();updateChatAccessState();
     updateMessageSelectionBar();
     $("#messages").scrollTop=$("#messages").scrollHeight;
   });
@@ -1500,6 +1511,12 @@ $("#messages").addEventListener("contextmenu",e=>{
   e.preventDefault();e.stopPropagation();openMessageActions(row);
 });
 $("#messages").addEventListener("click",async e=>{
+  const requestAction=e.target.closest("[data-chat-request-action]");
+  if(requestAction&&activeFriend){
+    if(requestAction.dataset.chatRequestAction==="review"){chatRequestReviewOpen=true;await watchMessages();}
+    else if(requestAction.dataset.chatRequestAction==="accept"){await saveChatPreference(activeFriend.uid,{restricted:false});chatRequestReviewOpen=false;await watchMessages();}
+    return;
+  }
   const photo=e.target.closest("[data-chat-photo-view]");
   if(photo){const all=[...$("#messages").querySelectorAll("[data-chat-photo-view]")];showChatPhotoAt(all.indexOf(photo));$("#chatPhotoViewer").classList.remove("hidden");return;}
   const action=e.target.closest("[data-message-action]");
