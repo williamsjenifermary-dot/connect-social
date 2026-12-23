@@ -4357,3 +4357,50 @@ body.dark .country-picker-option{color:#fff!important}
 @media(max-width:520px){
   #messageForm #messageInput{font-size:13px!important;padding:11px 12px!important;min-height:42px!important}
 }
+
+/* Definitive chat message action modal. Popup is outside the scrolling message list. */
+.message-action-overlay{
+  position:fixed!important;inset:0!important;z-index:2147483000!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  padding:22px!important;background:rgba(2,8,22,.38)!important;
+  -webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px);
+}
+.message-action-popup{
+  position:relative!important;z-index:1!important;display:flex!important;align-items:center!important;
+  justify-content:center!important;flex-wrap:wrap!important;gap:9px!important;
+  width:min(340px,calc(100vw - 40px))!important;min-height:64px!important;
+  padding:42px 14px 14px!important;border-radius:18px!important;
+  background:#111a31!important;color:#fff!important;border:1px solid rgba(135,170,255,.35)!important;
+  box-shadow:0 18px 55px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08)!important;
+}
+.message-action-popup button[data-message-action]{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  min-height:40px!important;padding:9px 12px!important;border-radius:11px!important;
+  border:1px solid rgba(145,174,235,.25)!important;background:#202c4a!important;color:#fff!important;
+}
+.message-action-popup .message-actions-close{
+  position:absolute!important;top:8px!important;right:9px!important;
+  display:grid!important;place-items:center!important;width:30px!important;height:30px!important;
+  padding:0!important;border:0!important;border-radius:50%!important;
+  background:rgba(255,255,255,.15)!important;color:#fff!important;font-size:23px!important;line-height:1!important;
+}
+#messages .bubble.message-actions-open{outline:2px solid #fff!important;outline-offset:3px!important;box-shadow:0 0 22px rgba(255,255,255,.65)!important}
+#messages .message-actions{display:none!important}
+/* Definitive multiline composer; removes legacy single-line input sizing. */
+#messageForm #messageInput{
+  display:block!important;flex:1 1 0!important;width:0!important;min-width:0!important;max-width:none!important;
+  height:44px;min-height:44px!important;max-height:120px!important;
+  margin:0!important;padding:11px 14px!important;box-sizing:border-box!important;
+  resize:none!important;overflow-y:hidden;overflow-x:hidden!important;
+  white-space:pre-wrap!important;word-break:break-word!important;overflow-wrap:anywhere!important;
+  line-height:20px!important;border:1px solid var(--line)!important;border-radius:22px!important;
+  background:var(--surface-2)!important;background-image:none!important;color:var(--text)!important;
+  font:inherit!important;font-size:14px!important;outline:none!important;
+}
+#messageForm #messageInput::placeholder{color:var(--muted)!important;opacity:1!important}
+#messageForm.has-message-text{align-items:flex-end!important}
+#messageForm.has-message-text .message-mic-btn{display:none!important}
+#messageForm:not(.has-message-text) .message-send-btn{display:none!important}
+#messageForm.has-message-text .message-send-btn{display:inline-flex!important}
+#messageForm .message-attach-btn,#messageForm .message-mic-btn,#messageForm .message-send-btn{align-self:flex-end!important;flex-shrink:0!important}
+@media(max-width:520px){#messageForm #messageInput{font-size:13px!important;padding:11px 12px!important}}
