@@ -1197,6 +1197,7 @@ async function sendPendingVoiceNote(){
       uid:me.uid,displayName:profile.displayName,voiceNoteId:result.id,
       voiceMimeType:pendingVoiceBlob.type||"audio/webm",voiceDurationSeconds:pendingVoiceDuration,createdAt:serverTime()
     });
+    notify(friendUid,"message","Sent you a voice message.",profile.displayName).catch(err=>console.warn("Message notification failed:",err));
     db.collection("chats").doc(id).set({members:[me.uid,friendUid],updatedAt:serverTime()},{merge:true}).catch(err=>console.warn("Chat metadata update failed:",err));
     clearVoicePreview();
     $("#voiceNoteStatus").textContent="Voice note sent.";
@@ -1357,6 +1358,7 @@ async function sendChatPhoto(){
   try{
     const friendUid=activeFriend.uid;
     await db.collection("chats").doc(id).collection("messages").add({uid:me.uid,displayName:profile.displayName,text:caption,photoData:photo,photoMimeType:"image/jpeg",createdAt:serverTime()});
+    notify(friendUid,"message",caption||"Sent you a photo.",profile.displayName).catch(err=>console.warn("Message notification failed:",err));
     db.collection("chats").doc(id).set({members:[me.uid,friendUid],updatedAt:serverTime()},{merge:true}).catch(err=>console.warn("Chat metadata update failed:",err));
     clearChatPhotoPreview();$("#messageInput").value="";$("#chatPhotoStatus").textContent="Photo sent.";
   }catch(err){alert("Photo failed to send: "+err.message);}
@@ -1655,7 +1657,7 @@ $("#deleteSelectedMessages").onclick=async()=>{
   catch(err){alert("Could not delete the selected messages: "+err.message);}
 };
 
-$("#messageForm").onsubmit=async e=>{e.preventDefault();if(!activeFriend){alert("Choose a friend first.");return;}if(isChatBlocked()){alert("You blocked this person. Unblock them to send messages.");return;}if(pendingVoiceBlob){await sendPendingVoiceNote();return;}if(pendingChatPhotoData){await sendChatPhoto();return;}const text=$("#messageInput").value.trim();if(!text)return;const friendUid=activeFriend.uid,id=chatId(me.uid,friendUid),chatRef=db.collection("chats").doc(id);if(typingTimer)clearTimeout(typingTimer);setMyTyping(false).catch(()=>{});const send=$("#messageForm button[type='submit']");if(send)send.disabled=true;try{await chatRef.collection("messages").add({uid:me.uid,displayName:profile.displayName,text,createdAt:serverTime()});$("#messageForm").reset();chatRef.set({members:[me.uid,friendUid],updatedAt:serverTime()},{merge:true}).catch(err=>console.warn("Chat metadata update failed:",err));}catch(err){alert("Message failed: "+err.message);}finally{if(send)send.disabled=false;}};
+$("#messageForm").onsubmit=async e=>{e.preventDefault();if(!activeFriend){alert("Choose a friend first.");return;}if(isChatBlocked()){alert("You blocked this person. Unblock them to send messages.");return;}if(pendingVoiceBlob){await sendPendingVoiceNote();return;}if(pendingChatPhotoData){await sendChatPhoto();return;}const text=$("#messageInput").value.trim();if(!text)return;const friendUid=activeFriend.uid,id=chatId(me.uid,friendUid),chatRef=db.collection("chats").doc(id);if(typingTimer)clearTimeout(typingTimer);setMyTyping(false).catch(()=>{});const send=$("#messageForm button[type='submit']");if(send)send.disabled=true;try{await chatRef.collection("messages").add({uid:me.uid,displayName:profile.displayName,text,createdAt:serverTime()});notify(friendUid,"message",text,profile.displayName).catch(err=>console.warn("Message notification failed:",err));$("#messageForm").reset();chatRef.set({members:[me.uid,friendUid],updatedAt:serverTime()},{merge:true}).catch(err=>console.warn("Chat metadata update failed:",err));}catch(err){alert("Message failed: "+err.message);}finally{if(send)send.disabled=false;}};
 function watchNotifications(){
   if(stopNotifications)stopNotifications();
 
@@ -1664,7 +1666,7 @@ function watchNotifications(){
     .orderBy("createdAt","desc")
     .limit(30)
     .onSnapshot(s=>{
-      const visibleDocs=s.docs.filter(d=>d.data().type!=="message");
+      const visibleDocs=s.docs.filter(d=>{const n=d.data(),p=chatPreferences[n.from]||{};return n.type!=="message"||(p.notificationsEnabled!==false&&p.restricted!==true&&p.blocked!==true);});
       const unread=visibleDocs.filter(d=>!d.data().read).length;
       $("#notificationBadge").textContent=unread?String(unread):"";const headerDot=$("#headerNotificationDot");if(headerDot)headerDot.classList.toggle("has-unread",unread>0);
 
