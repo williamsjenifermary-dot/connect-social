@@ -982,9 +982,12 @@ function watchFriends(){
   if(watchFriends.presenceStops)watchFriends.presenceStops.forEach(unsub=>unsub());
   watchFriends.presenceStops=[];
   stopFriends=db.collection("users").doc(me.uid).collection("friends").onSnapshot(async s=>{
-    const friendIds=s.docs.map(d=>d.id);
+    // Use every friendship document; only remove the signed-in account itself.
+    const friendIds=[...new Set(s.docs.map(d=>d.id).filter(uid=>uid&&uid!==me.uid))];
     const users=await Promise.all(friendIds.map(uid=>db.collection("users").doc(uid).get()));
-    const list=users.filter(x=>x.exists).map(x=>({...x.data(),uid:x.id}));
+    const list=users.filter(x=>x.exists&&x.id!==me.uid).map(x=>({...x.data(),uid:x.id}));
+    const countHeading=$("#friendsHeading");
+    if(countHeading)countHeading.textContent="Your friends ("+list.length+")";
     $("#friendsList").innerHTML=list.map(p=>personCard(p,"chat","Message")).join("")||'<p class="muted">No friends yet. Find people to connect.</p>';
     try{
       const prefs=await chatPrefsRef().get();
@@ -1011,7 +1014,7 @@ function watchFriends(){
       watchFriends.presenceStops.push(unsub);
     });
     if(stopNotifications)watchNotifications();
-  });
+  },err=>console.error("Friends list could not load:",err));
 }
 async function openFriendChat(uid){
   try{
