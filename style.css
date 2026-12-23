@@ -4240,3 +4240,64 @@ body.dark .country-picker-option{color:#fff!important}
     min-height:40px;padding:9px 13px;touch-action:manipulation;
   }
 }
+
+
+/* Portrait-first chat layout and viewport-safe options menu. */
+#chatConversationView{min-width:0;max-width:100%;box-sizing:border-box}
+#chatConversationView .chat-head{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:8px!important;width:100%!important;max-width:100%!important;
+  box-sizing:border-box!important;padding:10px 8px!important;overflow:visible!important;
+}
+#chatConversationView .chat-head-identity{
+  display:flex!important;align-items:center!important;gap:8px!important;
+  flex:1 1 auto!important;width:auto!important;min-width:0!important;padding:0!important;
+}
+#chatConversationView .chat-back-button{flex:0 0 34px!important;width:34px!important}
+#chatConversationView #chatAvatar{flex:0 0 44px!important;width:44px!important;min-width:44px!important}
+#chatConversationView #chatAvatar .chat-header-avatar-wrap,
+#chatConversationView #chatAvatar .chat-header-avatar-wrap>.avatar{
+  width:42px!important;height:42px!important;min-width:42px!important;
+  aspect-ratio:1/1!important;border-radius:50%!important;object-fit:cover!important;
+}
+#chatConversationView .chat-head-name{flex:1 1 auto!important;min-width:0!important}
+#chatConversationView .chat-head-name b{
+  display:block!important;max-width:100%!important;overflow:hidden!important;
+  text-overflow:ellipsis!important;white-space:nowrap!important;
+}
+#chatConversationView .chat-header-menu-wrap{
+  position:static!important;display:flex!important;flex:0 0 40px!important;
+  width:40px!important;margin-left:auto!important;transform:none!important;
+}
+#chatConversationView .chat-header-menu-btn{
+  width:40px!important;height:40px!important;flex:0 0 40px!important;
+  padding:0!important;position:relative!important;
+}
+#chatHeaderMenu{
+  position:fixed!important;top:70px!important;right:12px!important;left:auto!important;
+  width:220px!important;min-width:0!important;max-width:calc(100vw - 24px)!important;
+  z-index:99999!important;box-sizing:border-box!important;
+  background:#17243a!important;border:1px solid #344766!important;
+  box-shadow:0 14px 36px rgba(0,0,0,.48)!important;
+}
+#chatHeaderMenu button{width:100%!important;min-height:46px!important;text-align:left!important}
+#chatHeaderMenu #deleteChatForMe,
+#chatHeaderMenu #deleteChatForEveryone{color:#ff7777!important}
+#chatHeaderMenu.hidden{display:none!important}
+
+@media(max-width:899px){
+  #chatsPage #chatConversationView:not(.hidden)~#chatFriendsView{display:none!important}
+  #chatsPage:has(#chatConversationView:not(.hidden)) #chatFriendsView{display:none!important}
+  #chatsPage:has(#chatConversationView:not(.hidden)) .chat-layout{
+    display:block!important;grid-template-columns:minmax(0,1fr)!important;
+    width:100%!important;max-width:100%!important;overflow:visible!important;
+  }
+  #chatsPage #chatConversationView:not(.hidden){
+    display:flex!important;flex-direction:column!important;
+    width:100%!important;max-width:100%!important;min-width:0!important;
+    overflow:visible!important;
+  }
+}
+@media(min-width:900px){
+  #chatsPage .chat-layout{grid-template-columns:minmax(260px,320px) minmax(0,1fr)!important}
+}
