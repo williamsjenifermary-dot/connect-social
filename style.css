@@ -4399,7 +4399,7 @@ body.dark .country-picker-option{color:#fff!important}
 }
 .message-action-popup button[data-message-action]+button[data-message-action]{border-top:1px solid rgba(145,174,235,.13)!important}
 .message-action-popup button:active{background:rgba(70,120,220,.22)!important}
-#messages .bubble.message-actions-open{outline:2px solid #fff!important;outline-offset:3px!important;box-shadow:0 0 22px rgba(255,255,255,.65)!important}
+#messages .message-row.message-action-focused{position:relative!important;z-index:2147483001!important}#messages .bubble.message-actions-open{position:relative!important;z-index:2147483002!important;outline:2px solid #fff!important;outline-offset:3px!important;box-shadow:0 0 22px rgba(255,255,255,.65)!important}
 #messages .message-actions{display:none!important}
 
 .message-action-overlay{
@@ -4432,7 +4432,7 @@ body.dark .country-picker-option{color:#fff!important}
 /* Definitive multiline composer; removes legacy single-line input sizing. */
 #messageForm #messageInput{
   display:block!important;flex:1 1 0!important;width:0!important;min-width:0!important;max-width:none!important;
-  height:44px!important;min-height:44px!important;max-height:120px!important;
+  height:44px;min-height:44px!important;max-height:120px!important;
   margin:0!important;padding:11px 14px!important;box-sizing:border-box!important;
   resize:none!important;overflow-y:hidden!important;overflow-x:hidden!important;
   white-space:pre-wrap!important;word-break:break-word!important;overflow-wrap:anywhere!important;
