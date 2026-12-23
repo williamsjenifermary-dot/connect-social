@@ -137,14 +137,7 @@
             <span id="typingIndicator" class="typing-indicator hidden" aria-live="polite">Typing…</span>
           </div>
         </div>
-        <div class="chat-header-menu-wrap">
-          <button type="button" id="chatMenuToggle" class="chat-header-menu-btn" aria-label="Chat options" aria-expanded="false" title="Chat options">⋮</button>
-          <div id="chatHeaderMenu" class="chat-header-menu hidden">
-            <button type="button" id="selectChatMessages">Select</button>
-            <button type="button" id="deleteChatForMe">Delete for me</button>
-            <button type="button" id="deleteChatForEveryone">Delete for everyone</button>
-          </div>
-        </div>
+        <div class="chat-menu-anchor"><button type="button" id="chatMenuBtn" class="chat-menu-button" aria-label="Chat options" aria-expanded="false" title="Chat options">⋮</button></div>
       </div>
       <div id="messageSelectionBar" class="message-selection-bar hidden"><span id="selectedMessageCount">0 selected</span><button type="button" id="deleteSelectedMessages" disabled>Delete selected</button><button type="button" id="cancelMessageSelection">Cancel</button></div>
       <div id="messages" class="messages"></div>
@@ -436,6 +429,7 @@
   </div>
 </section></div><nav class="mobile-bottom-nav" aria-label="Main navigation"><button class="active" data-page="feed"><span>🏡</span><small>Home</small></button><button data-page="search"><span>🔍</span><small>Find</small></button><button data-page="friends"><span>👥</span><small>Friends</small></button><button data-page="chats"><span>💬</span><small>Message</small></button><button type="button" id="mobileMoreBtn" aria-expanded="false"><span>•••</span><small>More</small></button></nav><div id="mobileMoreMenu" class="mobile-more-menu hidden"><button data-page="channels">📣 Channels</button><button data-page="notifications">🔔 Notifications</button><button data-page="reports">⚑ Report Center</button><button data-page="support">? Live Support</button><button id="mobileAdminNav" class="hidden" data-page="admin">🛡️ Admin</button><button data-page="profile">👤 My Profile</button><button data-page="premium">💎 Premium Verification</button><button id="mobileLogoutBtn" type="button">↪ Log out</button></div></section>
 </main></div>
+<div id="chatMenu" aria-label="Chat options"><button type="button" data-chat-menu-action="select">Select</button><button type="button" data-chat-menu-action="delete-me">Delete for me</button><button type="button" data-chat-menu-action="delete-everyone">Delete for everyone</button></div>
 <div id="chatPhotoViewer" class="chat-photo-viewer hidden" role="dialog" aria-modal="true" aria-label="Photo viewer">
   <div class="chat-photo-viewer-toolbar"><button type="button" id="chatPhotoViewerClose" aria-label="Close photo">×</button><span id="chatPhotoViewerCount"></span><button type="button" id="chatPhotoViewerDownload" aria-label="Download photo">↓</button></div>
   <button type="button" id="chatPhotoViewerPrev" class="chat-photo-viewer-nav prev" aria-label="Previous photo">‹</button>
