@@ -1056,6 +1056,7 @@ async function openFriendChat(uid){
     $("#chatName").innerHTML=verifiedName(activeFriend.uid,activeFriend.displayName||activeFriend.username,activeFriend.verified===true);
     $("#chatStatus").textContent="";
     $("#typingIndicator").classList.add("hidden");
+    chatRequestReviewOpen=false;applyChatWallpaper();updateChatAccessState();
     setPage("chats");
     show($("#chatFriendsView"),false);
     show($("#chatConversationView"),true);
@@ -1174,6 +1175,7 @@ function clearVoicePreview(){
 }
 async function sendPendingVoiceNote(){
   if(!pendingVoiceBlob||voiceSending||!activeFriend)return;
+  if(isChatBlocked()){alert('You blocked this person. Unblock them to send messages.');return;}
   voiceSending=true;
   const btn=$("#messageForm button[type='submit']");
   const mic=$("#voiceNoteBtn");
@@ -1349,6 +1351,7 @@ $("#chatPhotoInput").addEventListener("change",async e=>{
 $("#chatPhotoRemove").onclick=()=>{clearChatPhotoPreview();$("#chatPhotoStatus").textContent="";};
 async function sendChatPhoto(){
   if(!activeFriend||!pendingChatPhotoData)return;
+  if(isChatBlocked()){alert('You blocked this person. Unblock them to send messages.');return;}
   const send=$("#messageForm button[type='submit']");send.disabled=true;
   const caption=$("#messageInput").value.trim(),photo=pendingChatPhotoData,id=chatId(me.uid,activeFriend.uid);
   try{
@@ -1582,31 +1585,50 @@ async function deleteActiveChat(mode){
     alert("Conversation messages deleted for everyone.");
   }catch(err){alert("Could not delete all messages: "+err.message);}
 }
-function closeChatMenu(){
- const menu=$("#chatMenu");if(menu)menu.classList.remove("open");
- $("#chatMenuBtn")?.setAttribute("aria-expanded","false");
+const CHAT_WALLPAPERS=[["navy","Dark navy"],["purple","Purple gradient"],["sunset","Sunset"],["ocean","Ocean"],["stars","Stars"],["blue-wave","Blue wave"],["abstract","Abstract patterns"],["midnight","Midnight"]];
+let chatRequestReviewOpen=false;
+function chatPref(){return activeFriend?(chatPreferences[activeFriend.uid]||{}):{};}
+function isChatBlocked(){return chatPref().blocked===true;}
+function applyChatWallpaper(){const el=$("#messages");if(el)el.dataset.chatWallpaper=chatPref().wallpaper||"navy";}
+function updateChatAccessState(){const f=$("#messageForm");if(f)f.classList.toggle("chat-composer-disabled",isChatBlocked());}
+function chatMenuItem(action,icon,label,cls=""){return '<button type="button" class="chat-menu-item '+cls+'" data-chat-menu-action="'+action+'"><span class="chat-menu-icon">'+icon+'</span><span class="chat-menu-label">'+label+'</span></button>';}
+function renderChatMenu(){
+ const p=chatPref(),on=p.notificationsEnabled!==false;
+ $("#chatMenu").innerHTML=chatMenuItem("profile","♙","View profile")+chatMenuItem("search","⌕","Search in chat")+chatMenuItem("media","▧","Media, links and docs")+chatMenuItem("wallpaper","◐","Chat wallpaper")+'<div class="chat-menu-divider"></div>'+chatMenuItem("select","☑","Select messages")+'<button type="button" class="chat-menu-item chat-menu-switch" data-chat-menu-action="notifications" role="switch" aria-checked="'+on+'"><span class="chat-menu-icon">♢</span><span class="chat-menu-label">Message notifications</span><span class="chat-menu-switch-track '+(on?"is-on":"")+'"><i></i></span></button>'+'<div class="chat-menu-divider"></div>'+chatMenuItem("clear","⌫","Clear chat")+chatMenuItem("delete-me","▱","Delete for me","is-danger")+chatMenuItem("delete-everyone","✕","Delete for everyone","is-danger")+'<div class="chat-menu-divider"></div>'+chatMenuItem("restrict","↗",p.restricted?"Unrestrict user":"Restrict user")+chatMenuItem("block","⊗",p.blocked?"Unblock user":"Block user",p.blocked?"":"is-danger")+chatMenuItem("report","⚑","Report user","is-danger");
 }
-function openChatMenu(){
- const menu=$("#chatMenu"),button=$("#chatMenuBtn");if(!menu||!button)return;
- if(menu.parentElement!==document.body)document.body.appendChild(menu);
- Object.assign(menu.style,{position:"fixed",top:"72px",right:"12px",left:"auto",width:"230px",maxWidth:"calc(100vw - 24px)",zIndex:"999999"});
- menu.classList.add("open");button.setAttribute("aria-expanded","true");
+function closeChatMenu(){$("#chatMenu")?.classList.remove("open");$("#chatMenuBtn")?.setAttribute("aria-expanded","false");}
+function openChatMenu(){const menu=$("#chatMenu"),btn=$("#chatMenuBtn");if(!menu||!btn||!activeFriend)return;renderChatMenu();if(menu.parentElement!==document.body)document.body.appendChild(menu);Object.assign(menu.style,{position:"fixed",top:"72px",right:"12px",left:"auto",width:"min(310px, calc(100vw - 24px))",maxHeight:"80dvh",overflowY:"auto",zIndex:"999999"});menu.classList.add("open");btn.setAttribute("aria-expanded","true");}
+function toggleChatMenu(e){e.preventDefault();e.stopPropagation();$("#chatMenu")?.classList.contains("open")?closeChatMenu():openChatMenu();}
+function showChatSheet(title,subtitle,html){
+ let root=$("#chatToolSheet");
+ if(!root){root=document.createElement("div");root.id="chatToolSheet";root.className="chat-tool-sheet hidden";root.innerHTML='<div class="chat-tool-sheet-backdrop" data-sheet-close></div><section class="chat-tool-sheet-panel" role="dialog" aria-modal="true"><div class="chat-tool-sheet-handle"></div><header><div><h2 data-sheet-title></h2><p data-sheet-subtitle></p></div><button type="button" data-sheet-close aria-label="Close">×</button></header><div data-sheet-content></div></section>';document.body.appendChild(root);}
+ root.querySelector("[data-sheet-title]").textContent=title;root.querySelector("[data-sheet-subtitle]").textContent=subtitle;root.querySelector("[data-sheet-content]").innerHTML=html;root.classList.remove("hidden");
 }
-function toggleChatMenu(e){
- e.preventDefault();e.stopPropagation();
- if($("#chatMenu")?.classList.contains("open"))closeChatMenu();else openChatMenu();
+function openWallpaperSheet(){const selected=chatPref().wallpaper||"navy";showChatSheet("Chat wallpaper","Suggested by Connect Social",'<div class="chat-wallpaper-grid">'+CHAT_WALLPAPERS.map(w=>'<button type="button" class="chat-wallpaper-option '+(w[0]===selected?"is-selected":"")+'" data-wallpaper="'+w[0]+'"><span class="chat-wallpaper-preview wallpaper-'+w[0]+'">'+(w[0]===selected?'<i>✓</i>':"")+'</span><span>'+w[1]+'</span></button>').join("")+'</div>');}
+async function openChatMedia(){
+ showChatSheet("Media, links and docs","Shared in this conversation","<p>Loading shared items…</p>");
+ try{const s=await db.collection("chats").doc(chatId(me.uid,activeFriend.uid)).collection("messages").orderBy("createdAt","desc").limit(100).get(),items=[];s.docs.forEach(d=>{const m=d.data();if(m.photoData)items.push('<a class="chat-media-item" href="'+esc(m.photoData)+'" target="_blank" rel="noopener"><img src="'+esc(m.photoData)+'" alt="Photo"><span>Photo</span></a>');if(m.voiceNoteId)items.push('<div class="chat-media-item">🎙 Voice note</div>');(String(m.text||"").match(/https?:\/\/[^\s]+/g)||[]).forEach(u=>items.push('<a class="chat-media-item chat-media-link" href="'+esc(u)+'" target="_blank" rel="noopener">↗ '+esc(u)+'</a>'));if(m.fileUrl||m.documentUrl)items.push('<a class="chat-media-item" href="'+esc(m.fileUrl||m.documentUrl)+'" target="_blank" rel="noopener">▤ Document</a>');});$("#chatToolSheet [data-sheet-content]").innerHTML=items.length?'<div class="chat-media-grid">'+items.join("")+'</div>':'<p>No shared media, links or documents yet.</p>';}catch(e){$("#chatToolSheet [data-sheet-content]").textContent="Could not load shared items: "+e.message;}
+}
+async function clearChatForMe(){if(!confirm("Clear this chat for you only? The other person keeps their messages."))return;try{await db.collection("chats").doc(chatId(me.uid,activeFriend.uid)).collection("hidden").doc(me.uid).set({deletedAt:serverTime()});await watchMessages();}catch(e){alert("Could not clear chat: "+e.message);}}
+async function deleteChatForMe(){if(!confirm("Delete this conversation from your chat list? The other person keeps their messages."))return;const uid=activeFriend.uid;try{await db.collection("chats").doc(chatId(me.uid,uid)).collection("hidden").doc(me.uid).set({deletedAt:serverTime()});await saveChatPreference(uid,{deleted:true});if(stopMessages)stopMessages();stopMessages=null;activeFriend=null;$("#messages").innerHTML="";show($("#chatConversationView"),false);show($("#chatFriendsView"),true);renderChatContacts(Object.values(watchChatPreviews.liveProfiles||{}));}catch(e){alert("Could not delete chat: "+e.message);}}
+async function deleteOwnMessagesForEveryone(){if(!confirm("Delete all messages you sent in this chat for both people? The other person's messages will remain."))return;try{const q=await db.collection("chats").doc(chatId(me.uid,activeFriend.uid)).collection("messages").where("uid","==",me.uid).get();for(let i=0;i<q.docs.length;i+=400){const b=db.batch();q.docs.slice(i,i+400).forEach(d=>b.update(d.ref,{deletedForEveryone:true,text:"",photoData:firebase.firestore.FieldValue.delete(),voiceNoteId:firebase.firestore.FieldValue.delete(),deletedAt:serverTime()}));await b.commit();}alert("Your messages were deleted for everyone.");}catch(e){alert("Could not delete your messages: "+e.message);}}
+async function handleChatMenuAction(action){
+ if(!activeFriend)return;const uid=activeFriend.uid,p=chatPref();closeChatMenu();
+ if(action==="profile"){openPublicProfile(uid);return;}
+ if(action==="search"){const q=prompt("Search for a word or phrase in this chat:");if(q===null)return;const rows=[...$("#messages").querySelectorAll("[data-message-id]")];rows.forEach(x=>x.classList.toggle("chat-search-match",!!q.trim()&&x.textContent.toLowerCase().includes(q.trim().toLowerCase())));const found=rows.find(x=>x.classList.contains("chat-search-match"));if(found)found.scrollIntoView({behavior:"smooth",block:"center"});else if(q.trim())alert("No matching messages in the loaded chat.");return;}
+ if(action==="media"){openChatMedia();return;}if(action==="wallpaper"){openWallpaperSheet();return;}if(action==="select"){selectionMode=true;selectedMessageIds.clear();renderMessageSelectionState();return;}
+ if(action==="notifications"){try{await saveChatPreference(uid,{notificationsEnabled:p.notificationsEnabled===false});renderChatMenu();}catch(e){alert("Could not save preference: "+e.message);}return;}
+ if(action==="clear"){clearChatForMe();return;}if(action==="delete-me"){deleteChatForMe();return;}if(action==="delete-everyone"){deleteOwnMessagesForEveryone();return;}
+ if(action==="restrict"){try{await saveChatPreference(uid,{restricted:!p.restricted});chatRequestReviewOpen=false;await watchMessages();}catch(e){alert("Could not update restriction: "+e.message);}return;}
+ if(action==="block"){const next=!p.blocked;if(next&&!confirm("Block this person? They will not be able to send you new messages or view your profile and active status."))return;try{await saveChatPreference(uid,{blocked:next});updateChatAccessState();await watchMessages();if(next)alert("Person blocked. Use this menu to unblock.");}catch(e){alert("Could not update block: "+e.message);}return;}
+ if(action==="report"){const n=prompt("Report reason:\n1. Spam\n2. Harassment\n3. Fake account\n4. Other");if(n===null)return;const reasons=["Spam","Harassment","Fake account","Other"],reason=reasons[Number(n)-1];if(!reason){alert("Choose 1, 2, 3 or 4.");return;}const extra=reason==="Other"?(prompt("Optional details:")||""):"";try{await db.collection("reports").add({uid:me.uid,category:"Chat",target:uid,details:("Chat report: "+reason+" "+extra).slice(0,1500),status:"open",createdAt:serverTime()});alert("Report submitted privately to the admin team.");}catch(e){alert("Could not submit report: "+e.message);}return;}
 }
 $("#chatMenuBtn")?.addEventListener("click",toggleChatMenu);
-$("#chatMenu")?.addEventListener("click",e=>{
- e.stopPropagation();const action=e.target.closest("[data-chat-menu-action]");if(!action)return;
- const kind=action.dataset.chatMenuAction;closeChatMenu();
- if(kind==="select"){selectionMode=true;selectedMessageIds.clear();renderMessageSelectionState();}
- else if(kind==="delete-me")deleteActiveChat("me");
- else if(kind==="delete-everyone")deleteActiveChat("everyone");
-});
+$("#chatMenu")?.addEventListener("click",e=>{e.stopPropagation();const b=e.target.closest("[data-chat-menu-action]");if(b)handleChatMenuAction(b.dataset.chatMenuAction);});
 document.addEventListener("click",e=>{if(e.target.closest("#chatMenu")||e.target.closest("#chatMenuBtn"))return;closeChatMenu();});
-document.addEventListener("keydown",e=>{if(e.key==="Escape")closeChatMenu();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeChatMenu();$("#chatToolSheet")?.classList.add("hidden");}});
 window.addEventListener("resize",()=>{if($("#chatMenu")?.classList.contains("open"))openChatMenu();});
+document.addEventListener("click",async e=>{if(e.target.closest("[data-sheet-close]")){$("#chatToolSheet")?.classList.add("hidden");return;}const w=e.target.closest("[data-wallpaper]");if(w&&activeFriend){try{await saveChatPreference(activeFriend.uid,{wallpaper:w.dataset.wallpaper});applyChatWallpaper();openWallpaperSheet();}catch(err){alert("Could not save wallpaper: "+err.message);}}});
 $("#cancelMessageSelection").onclick=()=>{selectionMode=false;selectedMessageIds.clear();renderMessageSelectionState();};
 $("#deleteSelectedMessages").onclick=async()=>{
   if(!selectedMessageIds.size||!activeFriend)return;
@@ -1616,7 +1638,7 @@ $("#deleteSelectedMessages").onclick=async()=>{
   catch(err){alert("Could not delete the selected messages: "+err.message);}
 };
 
-$("#messageForm").onsubmit=async e=>{e.preventDefault();if(!activeFriend){alert("Choose a friend first.");return;}if(pendingVoiceBlob){await sendPendingVoiceNote();return;}if(pendingChatPhotoData){await sendChatPhoto();return;}const text=$("#messageInput").value.trim();if(!text)return;const friendUid=activeFriend.uid,id=chatId(me.uid,friendUid),chatRef=db.collection("chats").doc(id);if(typingTimer)clearTimeout(typingTimer);setMyTyping(false).catch(()=>{});const send=$("#messageForm button[type='submit']");if(send)send.disabled=true;try{await chatRef.collection("messages").add({uid:me.uid,displayName:profile.displayName,text,createdAt:serverTime()});$("#messageForm").reset();chatRef.set({members:[me.uid,friendUid],updatedAt:serverTime()},{merge:true}).catch(err=>console.warn("Chat metadata update failed:",err));}catch(err){alert("Message failed: "+err.message);}finally{if(send)send.disabled=false;}};
+$("#messageForm").onsubmit=async e=>{e.preventDefault();if(!activeFriend){alert("Choose a friend first.");return;}if(isChatBlocked()){alert("You blocked this person. Unblock them to send messages.");return;}if(pendingVoiceBlob){await sendPendingVoiceNote();return;}if(pendingChatPhotoData){await sendChatPhoto();return;}const text=$("#messageInput").value.trim();if(!text)return;const friendUid=activeFriend.uid,id=chatId(me.uid,friendUid),chatRef=db.collection("chats").doc(id);if(typingTimer)clearTimeout(typingTimer);setMyTyping(false).catch(()=>{});const send=$("#messageForm button[type='submit']");if(send)send.disabled=true;try{await chatRef.collection("messages").add({uid:me.uid,displayName:profile.displayName,text,createdAt:serverTime()});$("#messageForm").reset();chatRef.set({members:[me.uid,friendUid],updatedAt:serverTime()},{merge:true}).catch(err=>console.warn("Chat metadata update failed:",err));}catch(err){alert("Message failed: "+err.message);}finally{if(send)send.disabled=false;}};
 function watchNotifications(){
   if(stopNotifications)stopNotifications();
 
