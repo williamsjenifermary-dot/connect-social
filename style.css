@@ -4340,7 +4340,7 @@ body.dark .country-picker-option{color:#fff!important}
 /* Multiline chat composer textarea */
 #messageForm #messageInput{
   display:block!important;flex:1 1 0%!important;width:0!important;min-width:0!important;max-width:none!important;
-  min-height:44px!important;height:44px!important;max-height:120px!important;margin:0!important;
+  min-height:44px!important;max-height:120px!important;margin:0!important;
   padding:11px 15px!important;box-sizing:border-box!important;resize:none!important;
   overflow-x:hidden!important;overflow-y:hidden!important;white-space:pre-wrap!important;
   word-break:break-word!important;overflow-wrap:anywhere!important;line-height:20px!important;
@@ -4349,7 +4349,7 @@ body.dark .country-picker-option{color:#fff!important}
 }
 #messageForm #messageInput.has-overflow{overflow-y:auto!important}
 #messageForm.has-message-text{align-items:flex-end!important}
-#messageForm.has-message-text #messageInput{height:44px}
+
 #messageForm.has-message-text .message-mic-btn{display:none!important}
 #messageForm:not(.has-message-text) .message-send-btn{display:none!important}
 #messageForm.has-message-text .message-send-btn{display:inline-flex!important}
