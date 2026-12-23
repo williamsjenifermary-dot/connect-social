@@ -5,8 +5,20 @@ service cloud.firestore {
     function activeUser() { return signedIn() && (!exists(/databases/$(database)/documents/users/$(request.auth.uid)) || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('suspended', false) != true); }
     function isAdmin() { return signedIn() && request.auth.uid == '8Ec4cV787gMZLjlJTCL4CUXh9J03'; }
     function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
+    function isBlockedByProfileOwner(ownerUid) {
+      let settingsPath = /databases/$(database)/documents/users/$(ownerUid)/private/chatSettings;
+      return exists(settingsPath)
+        && get(settingsPath).data.get(request.auth.uid, {}).get('blocked', false) == true;
+    }
+    function recipientBlockedSender(chatId) {
+      let members = get(/databases/$(database)/documents/chats/$(chatId)).data.members;
+      let recipientUid = members[0] == request.auth.uid ? members[1] : members[0];
+      let settingsPath = /databases/$(database)/documents/users/$(recipientUid)/private/chatSettings;
+      return exists(settingsPath)
+        && get(settingsPath).data.get(request.auth.uid, {}).get('blocked', false) == true;
+    }
     match /users/{uid} {
-      allow read: if activeUser() || isSelf(uid) || isAdmin();
+      allow read: if isAdmin() || isSelf(uid) || (activeUser() && !isBlockedByProfileOwner(uid));
       allow create: if isSelf(uid) && activeUser() && !request.resource.data.keys().hasAny(['verified','verifiedAt','verifiedBy']);
       allow update: if (isSelf(uid) && activeUser() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['suspended', 'suspensionReason', 'suspendedAt', 'suspendedBy', 'verified', 'verifiedAt', 'verifiedBy'])) || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['suspended', 'suspensionReason', 'suspendedAt', 'suspendedBy', 'verified', 'verifiedAt', 'verifiedBy', 'verifiedSource', 'verifiedReason']));
       allow delete: if false;
@@ -201,9 +213,10 @@ match /stories/{storyId} {
     }
     match /chats/{chatId}/messages/{messageId} {
       allow read: if activeUser() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
-      allow create: if activeUser() && request.resource.data.uid == request.auth.uid && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
+      allow create: if activeUser() && request.resource.data.uid == request.auth.uid && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members && !recipientBlockedSender(chatId);
       allow update: if activeUser() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members && resource.data.uid != request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy', 'readAt']) && request.resource.data.readBy == request.auth.uid && request.resource.data.readAt is timestamp;
       allow update: if activeUser() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deletedFor']) && request.resource.data.deletedFor is list && request.auth.uid in request.resource.data.deletedFor && resource.data.get('deletedFor', []) is list && request.resource.data.deletedFor.size() == resource.data.get('deletedFor', []).size() + 1;
+      allow update: if activeUser() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members && resource.data.uid == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deletedForEveryone','text','photoData','voiceNoteId','deletedAt']) && request.resource.data.deletedForEveryone == true && request.resource.data.text == '';
       allow delete: if activeUser() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
     }
     match /chats/{chatId} {
