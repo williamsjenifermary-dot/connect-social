@@ -1737,16 +1737,31 @@ function socialEditPostModal(postId,oldText){
   modal.querySelector("[data-post-edit-save]").onclick=async()=>{const text=modal.querySelector("textarea").value.trim();if(!text){alert("A post cannot be empty.");return;}try{const ref=db.collection("posts").doc(postId),s=await ref.get();if(!s.exists||s.data().uid!==me.uid)throw new Error("You can only edit your own posts.");await ref.update({text:text,edited:true,updatedAt:serverTime()});modal.remove();if(activeSocialPostId===postId)await openSocialPost(postId);}catch(err){alert("Could not save post: "+err.message);}};
 }
 async function socialDeletePost(postId){
-  const ref=db.collection("posts").doc(postId),s=await ref.get();if(!s.exists||s.data().uid!==me.uid)throw new Error("You can only delete your own posts.");
-  for(const name of ["comments","reactions","likes"]){const docs=(await ref.collection(name).get()).docs;for(let i=0;i<docs.length;i+=400){const batch=db.batch();docs.slice(i,i+400).forEach(d=>batch.delete(d.ref));await batch.commit();}}
+  const ref=db.collection("posts").doc(postId),s=await ref.get();
+  if(!s.exists||s.data().uid!==me.uid)throw new Error("You can only delete your own posts.");
+  const comments=(await ref.collection("comments").get()).docs;
+  for(const comment of comments){
+    const likes=(await comment.ref.collection("likes").get()).docs;
+    for(let i=0;i<likes.length;i+=400){const batch=db.batch();likes.slice(i,i+400).forEach(d=>batch.delete(d.ref));await batch.commit();}
+  }
+  for(const name of ["comments","reactions","likes"]){
+    const docs=(name==="comments"?comments:(await ref.collection(name).get()).docs);
+    for(let i=0;i<docs.length;i+=400){const batch=db.batch();docs.slice(i,i+400).forEach(d=>batch.delete(d.ref));await batch.commit();}
+  }
   await ref.delete();document.getElementById("post-"+postId)?.remove();
   if(activeSocialPostId===postId){document.getElementById("socialPostOverlay")?.classList.add("hidden");activeSocialPostId=null;}
 }
 async function socialDeleteComment(commentId){
   const ref=db.collection("posts").doc(activeSocialPostId).collection("comments"),s=await ref.doc(commentId).get();
   if(!s.exists||s.data().uid!==me.uid)throw new Error("You can only delete your own comments.");
-  const all=await ref.get(),ids=new Set([commentId]);all.docs.forEach(d=>{if(d.data().parentId===commentId)ids.add(d.id);});
-  for(const d of all.docs.filter(x=>ids.has(x.id))){const likes=await d.ref.collection("likes").get(),batch=db.batch();likes.docs.forEach(x=>batch.delete(x.ref));batch.delete(d.ref);await batch.commit();}
+  const all=(await ref.get()).docs,ids=new Set([commentId]);
+  let changed=true;
+  while(changed){changed=false;all.forEach(d=>{if(d.data().parentId&&ids.has(d.data().parentId)&&!ids.has(d.id)){ids.add(d.id);changed=true;}});}
+  for(const d of all.filter(x=>ids.has(x.id))){
+    const likes=(await d.ref.collection("likes").get()).docs;
+    for(let i=0;i<likes.length;i+=400){const batch=db.batch();likes.slice(i,i+400).forEach(x=>batch.delete(x.ref));await batch.commit();}
+    await d.ref.delete();
+  }
   await openSocialPost(activeSocialPostId);
 }
 showSocialPostMenu=function(){
@@ -1762,7 +1777,7 @@ openSocialPost=async function(postId){
   try{
     const ref=db.collection("posts").doc(postId),ps=await ref.get();if(!ps.exists){body.innerHTML='<p class="muted">This post is no longer available.</p>';return;}
     const p=ps.data(),res=await Promise.all([ref.collection("comments").get(),ref.collection("reactions").get(),ref.collection("likes").doc(me.uid).get()]);
-    const docs=res[0].docs,reactions=res[1].docs,postLiked=res[2].exists;
+    const docs=res[0].docs,reactions=res[1].docs,postLiked=reactions.some(d=>d.id===me.uid&&d.data().emoji==="👍");
     await Promise.all(docs.map(async d=>{try{socialCommentLikeCache[d.id]=(await d.ref.collection("likes").get()).docs;}catch(_){socialCommentLikeCache[d.id]=[];}}));
     const time=d=>{const v=d.data().updatedAt||d.data().createdAt;return v&&v.toMillis?v.toMillis():0;};
     const roots=docs.filter(d=>!d.data().parentId);roots.sort((a,b)=>socialPostSort==="Oldest"?time(a)-time(b):time(b)-time(a));
@@ -1786,7 +1801,6 @@ openSocialPost=async function(postId){
     if(reply){const row=reply.closest("[data-comment-id]");socialReplyTarget={id:reply.dataset.commentReply,name:row?.dataset.commentName||"Member"};socialEditingCommentId=null;socialUpdateComposerState();const input=root.querySelector("#socialOverlayCommentForm input");input.focus();input.scrollIntoView({block:"nearest",behavior:"smooth"});return;}
     const menu=e.target.closest("[data-comment-menu]");
     if(menu){socialShowSheet("Comment options",[{action:"edit-comment",label:"✏️ Edit comment"},{action:"delete-comment",label:"🗑️ Delete comment",danger:true}],{commentId:menu.dataset.commentMenu});return;}
-    if(e.target.closest("[data-social-like]")){const r=db.collection("posts").doc(activeSocialPostId).collection("likes").doc(me.uid);try{await db.runTransaction(async tx=>{const s=await tx.get(r);if(s.exists)tx.delete(r);else tx.set(r,{uid:me.uid,createdAt:serverTime()});});await openSocialPost(activeSocialPostId);}catch(err){alert("Could not update post like: "+err.message);}}
   });
   root.addEventListener("submit",async e=>{
     if(e.target.id!=="socialOverlayCommentForm")return;e.preventDefault();e.stopImmediatePropagation();
