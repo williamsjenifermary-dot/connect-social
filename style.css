@@ -4514,3 +4514,13 @@ body.dark .country-picker-option{color:#fff!important}
   #messageForm.chatgpt-composer{padding:7px 8px!important;gap:4px!important}
   #messageForm.chatgpt-composer #messageInput{font-size:14px!important;padding:10px 11px!important}
 }
+
+/* Long-press message bubbles: disable native selection/callout. */
+#messages .message-row .bubble{
+  -webkit-user-select:none!important;user-select:none!important;
+  -webkit-touch-callout:none!important;touch-action:pan-y!important;
+}
+#messages .message-row .bubble *{
+  -webkit-user-select:none!important;user-select:none!important;
+  -webkit-touch-callout:none!important;
+}
