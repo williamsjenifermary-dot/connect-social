@@ -1440,6 +1440,7 @@ async function loadVoiceAudio(player){
 document.addEventListener("click",e=>{if(e.target.closest("#messageForm [data-open-own-profile]"))setPage("profile");});
 function resizeChatMessageInput(){
   const field=$("#messageInput");if(!field)return;
+  field.placeholder=field.value?"":"Type a message...";
   field.style.height="auto";
   const fullHeight=field.scrollHeight;
   field.style.height=Math.min(fullHeight,120)+"px";
@@ -1532,11 +1533,14 @@ function openMessageActions(row){
   messageActionOverlay.innerHTML='<div class="message-action-popup" role="group" aria-label="Message actions"><button type="button" class="message-actions-close" data-message-actions-close aria-label="Close message actions">×</button>'+actions.innerHTML+'</div>';
   const popup=messageActionOverlay.querySelector(".message-action-popup");
   popup.dataset.messageId=messageActionTargetId;
-  popup.addEventListener("click",e=>e.stopPropagation());
-  messageActionOverlay.addEventListener("click",e=>{
-    if(e.target===messageActionOverlay||e.target.closest("[data-message-actions-close]")){e.preventDefault();closeMessageActions();return;}
+  popup.addEventListener("click",e=>{
+    e.stopPropagation();
+    if(e.target.closest("[data-message-actions-close]")){e.preventDefault();closeMessageActions();return;}
     const action=e.target.closest("[data-message-action]");
-    if(action){e.preventDefault();e.stopPropagation();handleMessageAction(action.dataset.messageAction,popup.dataset.messageId);}
+    if(action){e.preventDefault();handleMessageAction(action.dataset.messageAction,popup.dataset.messageId);}
+  });
+  messageActionOverlay.addEventListener("click",e=>{
+    if(e.target===messageActionOverlay)closeMessageActions();
   });
   document.body.appendChild(messageActionOverlay);
   bubble.classList.add("message-actions-open");
