@@ -1,4 +1,4 @@
-const CACHE_NAME = "connect-social-v11";
+const CACHE_NAME = "connect-social-v12-friends-presence";
 
 const FILES_TO_CACHE = [
   "./",
