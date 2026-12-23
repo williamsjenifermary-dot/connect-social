@@ -4311,3 +4311,21 @@ body.dark .country-picker-option{color:#fff!important}
 .chat-media-item img{width:100%;height:72px;object-fit:cover;border-radius:8px}
 .chat-media-link{font-size:10px}
 @media(max-width:420px){.chat-media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Chat wallpaper: remove opaque dark layers so the selected gradient is visible. */
+#chatConversationView.chat-box{background:transparent!important;background-image:none!important}
+#chatConversationView .messages{position:relative;isolation:isolate;background:transparent!important;background-color:transparent!important;background-image:none!important;z-index:0}
+#chatConversationView .messages>.bubble,#chatConversationView .messages>.chat-request-notice,#chatConversationView .messages>.chat-access-notice{position:relative;z-index:1}
+#chatConversationView .messages[data-chat-wallpaper="sunset"]{background:linear-gradient(135deg,#ff5f6d 0%,#ffc371 100%)!important}
+#chatConversationView .messages[data-chat-wallpaper="purple"]{background:linear-gradient(135deg,#24104d 0%,#7136a8 52%,#17254e 100%)!important}
+#chatConversationView .messages[data-chat-wallpaper="navy"]{background:linear-gradient(145deg,#071426 0%,#10233e 100%)!important}
+#chatConversationView .messages[data-chat-wallpaper="ocean"]{background:linear-gradient(135deg,#031d3b 0%,#087f9e 55%,#57b5c5 100%)!important}
+#chatConversationView .messages[data-chat-wallpaper="stars"]{background:radial-gradient(#dbeafe 1px,transparent 1.5px),radial-gradient(#93c5fd 1px,transparent 1.5px),linear-gradient(135deg,#071426,#101d33)!important;background-size:34px 34px,57px 57px,auto!important}
+#chatConversationView .messages[data-chat-wallpaper="blue-wave"]{background:radial-gradient(ellipse at 20% 100%,#2563eb 0%,transparent 50%),radial-gradient(ellipse at 90% 0%,#38bdf8 0%,transparent 45%),#071a38!important}
+#chatConversationView .messages[data-chat-wallpaper="abstract"]{background:repeating-linear-gradient(135deg,#101d33 0 16px,#1b3760 16px 32px,#0b2444 32px 48px)!important}
+#chatConversationView .messages[data-chat-wallpaper="midnight"]{background:radial-gradient(circle at 20% 20%,#264a78 0 2px,transparent 3px),linear-gradient(135deg,#050d1c,#152943)!important}
+#chatStatus{display:block!important;min-height:14px;margin-top:3px;font-size:11px;font-weight:650;line-height:1.2}
+#chatStatus.is-online{color:#22c55e!important}
+#chatStatus.is-offline{color:#aab4c4!important}
+.chat-box .voice-note-sent .voice-play-btn{background:#fff!important;color:#1877f2!important;border:0!important;box-shadow:0 1px 3px rgba(0,0,0,.2)!important;font-size:14px!important;line-height:1!important}
+.chat-box .voice-note-sent .voice-play-btn:disabled{background:#fff!important;color:#1877f2!important;opacity:1!important}
