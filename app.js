@@ -1726,6 +1726,17 @@ function socialShowSheet(title,actions,data){
   sheet.innerHTML='<section class="social-action-sheet" role="dialog" aria-modal="true"><strong>'+esc(title)+'</strong>'+actions.map(a=>'<button type="button" data-social-sheet-action="'+a.action+'" class="'+(a.danger?'danger':'')+'">'+a.label+'</button>').join("")+'<button type="button" data-social-sheet-cancel>Cancel</button></section>';
   document.body.appendChild(sheet);sheet.addEventListener("click",e=>{if(e.target===sheet||e.target.closest("[data-social-sheet-cancel]"))sheet.remove();});
 }
+function socialConfirmDelete(message){
+  return new Promise(resolve=>{
+    const modal=document.createElement("div");modal.className="social-sheet-backdrop";
+    modal.innerHTML='<section class="social-confirm-dialog" role="dialog" aria-modal="true"><p>'+esc(message)+'</p><div><button type="button" data-confirm-cancel>Cancel</button><button type="button" class="danger" data-confirm-delete>Delete</button></div></section>';
+    document.body.appendChild(modal);
+    modal.addEventListener("click",e=>{
+      if(e.target===modal||e.target.closest("[data-confirm-cancel]")){modal.remove();resolve(false);}
+      else if(e.target.closest("[data-confirm-delete]")){modal.remove();resolve(true);}
+    });
+  });
+}
 function socialEditPostModal(postId,oldText){
   document.getElementById("socialEditPostModal")?.remove();
   const modal=document.createElement("div");modal.id="socialEditPostModal";modal.className="social-sheet-backdrop";
@@ -1820,8 +1831,8 @@ document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-social-sheet-action]");if(!b)return;
   const sheet=b.closest(".social-sheet-backdrop"),kind=b.dataset.socialSheetAction;
   try{
-    if(kind==="edit-post"||kind==="delete-post"){const id=sheet.dataset.postId,s=await db.collection("posts").doc(id).get();if(!s.exists||s.data().uid!==me.uid)throw new Error("You can only manage your own posts.");sheet.remove();if(kind==="edit-post")socialEditPostModal(id,s.data().text||"");else if(confirm("Delete this post? This cannot be undone.")){await socialDeletePost(id);alert("Post deleted");}}
-    else if(kind==="edit-comment"||kind==="delete-comment"){const id=sheet.dataset.commentId,r=db.collection("posts").doc(activeSocialPostId).collection("comments").doc(id),s=await r.get();if(!s.exists||s.data().uid!==me.uid)throw new Error("You can only manage your own comments.");sheet.remove();if(kind==="edit-comment"){socialEditingCommentId=id;socialEditingCommentText=s.data().text||"";socialReplyTarget=null;const form=document.getElementById("socialOverlayCommentForm");form.elements.comment.value=socialEditingCommentText;socialUpdateComposerState();form.elements.comment.focus();}else if(confirm("Delete this comment? This cannot be undone."))await socialDeleteComment(id);}
+    if(kind==="edit-post"||kind==="delete-post"){const id=sheet.dataset.postId,s=await db.collection("posts").doc(id).get();if(!s.exists||s.data().uid!==me.uid)throw new Error("You can only manage your own posts.");sheet.remove();if(kind==="edit-post")socialEditPostModal(id,s.data().text||"");else if(await socialConfirmDelete("Delete this post? This cannot be undone.")){await socialDeletePost(id);alert("Post deleted");}}
+    else if(kind==="edit-comment"||kind==="delete-comment"){const id=sheet.dataset.commentId,r=db.collection("posts").doc(activeSocialPostId).collection("comments").doc(id),s=await r.get();if(!s.exists||s.data().uid!==me.uid)throw new Error("You can only manage your own comments.");sheet.remove();if(kind==="edit-comment"){socialEditingCommentId=id;socialEditingCommentText=s.data().text||"";socialReplyTarget=null;const form=document.getElementById("socialOverlayCommentForm");form.elements.comment.value=socialEditingCommentText;socialUpdateComposerState();form.elements.comment.focus();}else if(await socialConfirmDelete("Delete this comment? This cannot be undone."))await socialDeleteComment(id);}
     else if(kind==="share-post"){sheet.remove();await runSocialPostAction("share");}
     else if(kind==="report-post"){sheet.remove();await runSocialPostAction("report");}
   }catch(err){alert("Could not complete this action: "+err.message);}
