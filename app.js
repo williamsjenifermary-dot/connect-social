@@ -16,11 +16,45 @@ function notify(to,type,text,fromName,postPreview=null,metadata={}){const data={
 async function notifyConnections(type,text,metadata={}){if(!me)return;try{const [friends,followers]=await Promise.all([db.collection("users").doc(me.uid).collection("friends").get(),db.collection("users").doc(me.uid).collection("followers").get()]);const targets=[...new Set([...friends.docs,...followers.docs].map(d=>d.id).filter(uid=>uid&&uid!==me.uid))];for(let i=0;i<targets.length;i+=20){await Promise.allSettled(targets.slice(i,i+20).map(uid=>notify(uid,type,text,profile.displayName,null,metadata)));}}catch(err){console.warn("Connection notifications could not all be delivered:",err);}}
 function chatId(a,b){return [a,b].sort().join("_");}
 function avatar(url,name,gender){return url?'<img class="avatar" src="'+esc(url)+'" alt="">':'<span class="avatar avatar-fallback gender-avatar gender-'+(gender==="male"?"male":gender==="female"?"female":"neutral")+'" role="img" aria-label="Default profile picture">'+(gender==="male"?"👨":gender==="female"?"👩":"👤")+'</span>';}
+function lastSeenMillis(value){
+  if(!value)return NaN;
+  if(typeof value.toMillis==="function")return value.toMillis();
+  if(typeof value.toDate==="function")return value.toDate().getTime();
+  if(value instanceof Date)return value.getTime();
+  if(typeof value==="number")return value;
+  return Date.parse(value);
+}
+function friendPresenceText(p){
+  if(!p||p.showOnlineStatus===false)return {text:"Offline",online:false};
+  if(isUserOnline(p))return {text:"Active now",online:true};
+  const lastSeenMs=lastSeenMillis(p.lastSeen);
+  if(!Number.isFinite(lastSeenMs)||lastSeenMs<=0)return {text:"Offline",online:false};
+  const elapsed=Math.max(0,Date.now()-lastSeenMs),minutes=Math.floor(elapsed/60000);
+  if(minutes<1)return {text:"Active just now",online:false};
+  if(minutes<60)return {text:"Active "+minutes+"m ago",online:false};
+  const hours=Math.floor(minutes/60);
+  if(hours<24)return {text:"Active "+hours+"h ago",online:false};
+  if(hours<48)return {text:"Active yesterday",online:false};
+  return {text:"Active "+Math.floor(hours/24)+"d ago",online:false};
+}
+function presenceAvatarMarkup(p,photo){
+  const state=friendPresenceText(p);
+  return '<span class="friend-avatar-wrap"><span class="friend-avatar-image">'+photo+'</span>'+
+    (state.online?'<i class="friend-online-dot" aria-label="Active now"></i>':"")+'</span>';
+}
+function friendListCard(p){
+  const photo=avatar(p.photoURL||p.profilePicture||p.avatar,p.displayName||p.username,p.gender),state=friendPresenceText(p);
+  return '<div class="person-row friend-list-row"><div class="person-identity">'+
+    '<button type="button" class="profile-open person-avatar-link friend-list-avatar-link" data-profile-uid="'+esc(p.uid)+'">'+presenceAvatarMarkup(p,photo)+'</button>'+
+    '<div class="person-info friend-list-info"><button type="button" class="profile-open person-name-link" data-profile-uid="'+esc(p.uid)+'"><b>'+verifiedName(p.uid,p.displayName||p.username,p.verified)+'</b></button>'+
+    '<small class="friend-presence-text '+(state.online?'is-online':'is-offline')+'">'+esc(state.text)+'</small></div></div>'+
+    '<div class="person-actions"><button type="button" class="secondary friend-message-pill" data-uid="'+esc(p.uid)+'">Message</button></div></div>';
+}
 function chatPresenceAvatar(p){
-  const photo=avatar(p.photoURL,p.displayName||p.username,p.gender);
+  const photo=avatar(p.photoURL||p.profilePicture||p.avatar,p.displayName||p.username,p.gender);
   if(!p||p.showOnlineStatus===false)return photo;
-  const onlineNow=isUserOnline(p);
-  return '<span class="chat-avatar-wrap chat-header-avatar-wrap">'+photo+'<i class="chat-active-dot '+(onlineNow?'is-online':'is-offline')+'" aria-label="'+(onlineNow?'Active':'Inactive')+'"></i></span>';
+  const state=friendPresenceText(p);
+  return '<span class="chat-avatar-wrap chat-header-avatar-wrap">'+photo+(state.online?'<i class="chat-active-dot is-online" aria-label="Active now"></i>':"")+'</span>';
 }
 function personCard(p,action,label,mutualMarkup=""){
   const friendControl=(action==="friends"||action==="sent")?'<span class="friend-status">'+(action==="friends"?"Friends":"Request Sent")+'</span>':'<button class="secondary" data-action="'+action+'" data-uid="'+esc(p.uid)+'">'+label+'</button>';
@@ -284,7 +318,7 @@ for(let d=1;d<=31;d++)birthDay.add(new Option(String(d),String(d)));
 for(let y=new Date().getFullYear();y>=1900;y--)birthYear.add(new Option(String(y),String(y)));
 updateAuthForm();
 $("#passwordVisibilityBtn")?.addEventListener("click",()=>{const field=$("#password"),button=$("#passwordVisibilityBtn"),showing=field.type==="password";field.type=showing?"text":"password";button.setAttribute("aria-label",showing?"Hide password":"Show password");button.setAttribute("aria-pressed",showing?"true":"false");button.innerHTML=showing?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 3.8M6.2 6.2C3.5 8.1 2 12 2 12s3.6 7 10 7c1 0 2-.2 2.9-.5"></path></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>';});
-$("#logoutBtn").onclick=()=>auth.signOut();
+$("#logoutBtn").onclick=async()=>{try{await presence(false);}catch(err){console.warn("Could not mark account offline before logout:",err);}await auth.signOut();};
 document.querySelectorAll(".nav[data-page]").forEach(b=>b.onclick=()=>setPage(b.dataset.page));
 function applyTheme(isDark){document.body.classList.toggle("dark",isDark);localStorage.setItem("connectDark",isDark?"1":"0");const button=$("#themeBtn");if(button){button.textContent=isDark?"☀️ Light":"🌙 Dark";button.setAttribute("aria-label",isDark?"Switch to light theme":"Switch to dark theme");}if(window.AndroidConnect){if(typeof window.AndroidConnect.setSplashTheme==="function")window.AndroidConnect.setSplashTheme(isDark);if(typeof window.AndroidConnect.setNavigationBarTheme==="function")window.AndroidConnect.setNavigationBarTheme(isDark?"#242526":"#ffffff",!isDark);}}
 $("#themeBtn").onclick=()=>applyTheme(!document.body.classList.contains("dark"));
@@ -958,8 +992,9 @@ function renderChatContacts(list){
     const onlineNow=isUserOnline(p);
     return '<div class="chat-contact-row" data-contact-uid="'+esc(p.uid)+'">'+
       '<button type="button" class="contact" data-uid="'+esc(p.uid)+'">'+
-      (p.showOnlineStatus===false?avatar(p.photoURL,p.displayName||p.username,p.gender):'<span class="chat-avatar-wrap">'+avatar(p.photoURL,p.displayName||p.username,p.gender)+'<i class="chat-active-dot '+(onlineNow?'is-online':'is-offline')+'" aria-label="'+(onlineNow?'Active':'Inactive')+'"></i></span>')+
+      (p.showOnlineStatus===false?avatar(p.photoURL||p.profilePicture||p.avatar,p.displayName||p.username,p.gender):'<span class="chat-avatar-wrap">'+avatar(p.photoURL||p.profilePicture||p.avatar,p.displayName||p.username,p.gender)+(onlineNow?'<i class="chat-active-dot is-online" aria-label="Active now"></i>':"")+'</span>')+
       '<span class="contact-copy"><b>'+verifiedName(p.uid,p.displayName||p.username,p.verified)+'</b>'+
+      '<small class="chat-presence-text '+(friendPresenceText(p).online?'is-online':'is-offline')+'">'+esc(friendPresenceText(p).text)+'</small>'+
       (chatPreviewData[p.uid]&&chatPreviewData[p.uid].text?'<small class="chat-last-preview">'+esc(chatPreviewData[p.uid].text)+'</small>':'')+
       (chatPreviewData[p.uid]&&chatPreviewData[p.uid].receipt?'<small class="chat-list-receipt">'+esc(chatPreviewData[p.uid].receipt)+'</small>':'')+
       '</span>'+
@@ -988,7 +1023,8 @@ function watchFriends(){
     const list=users.filter(x=>x.exists&&x.id!==me.uid).map(x=>({...x.data(),uid:x.id}));
     const countHeading=$("#friendsHeading");
     if(countHeading)countHeading.textContent="Your friends ("+list.length+")";
-    $("#friendsList").innerHTML=list.map(p=>personCard(p,"chat","Message")).join("")||'<p class="muted">No friends yet. Find people to connect.</p>';
+    const renderFriendsList=()=>{$("#friendsList").innerHTML=list.map(friendListCard).join("")||'<p class="muted">No friends yet. Find people to connect.</p>';};
+    renderFriendsList();
     try{
       const prefs=await chatPrefsRef().get();
       chatPreferences=prefs.exists?prefs.data():{};
@@ -1003,7 +1039,11 @@ function watchFriends(){
       const unsub=db.collection("users").doc(uid).onSnapshot(userSnap=>{
         if(userSnap.exists)liveProfiles[uid]={...userSnap.data(),uid};
         else delete liveProfiles[uid];
-        renderLiveContacts();
+        const updated=liveProfiles[uid],friendIndex=list.findIndex(friend=>friend.uid===uid);
+        if(friendIndex!==-1&&updated)list[friendIndex]=updated;
+        else if(friendIndex!==-1&&!updated)list.splice(friendIndex,1);
+        const liveCount=$("#friendsHeading");if(liveCount)liveCount.textContent="Your friends ("+list.length+")";
+        renderFriendsList();renderLiveContacts();
         if(activeFriend&&activeFriend.uid===uid&&userSnap.exists){
           activeFriend=liveProfiles[uid];
           $("#chatAvatar").innerHTML=chatPresenceAvatar(activeFriend);
@@ -1694,15 +1734,9 @@ $("#notifications").onclick=async e=>{
 };
 $("#markAllRead").onclick=async()=>{const snap=await db.collection("notifications").where("to","==",me.uid).where("read","==",false).limit(30).get();if(snap.empty)return;const batch=db.batch();snap.docs.forEach(d=>batch.update(d.ref,{read:true}));await batch.commit();};
 async function presence(online){
-  if(!me)return;
-  try{
-    await db.collection("users").doc(me.uid).set({
-      online,
-      lastSeen:serverTime()
-    },{merge:true});
-  }catch(err){
-    console.error("Presence update failed:",err);
-  }
+  const user=auth.currentUser||me;if(!user)return;
+  try{await db.collection("users").doc(user.uid).set({online:!!online,lastSeen:serverTime()},{merge:true});}
+  catch(err){console.error("Presence update failed:",err);}
 }
 function isUserOnline(p){
   if(!p||p.showOnlineStatus===false||p.online!==true||!p.lastSeen)return false;
@@ -1716,9 +1750,13 @@ function isUserOnline(p){
 }
 auth.onAuthStateChanged(async u=>{me=u;const headerActions=$("#headerAccountActions");if(headerActions)headerActions.classList.add("hidden");if(stopAccountStatus){stopAccountStatus();stopAccountStatus=null;}if(!u){show($("#authView"),true);show($("#homeView"),false);[stopPosts,stopMessages,stopRequests,stopFriends,stopNotifications,stopSearch].forEach(f=>f&&f());if(watchFriends.presenceStops)watchFriends.presenceStops.forEach(unsub=>unsub());watchFriends.presenceStops=[];if(window.connectStopNotifications)window.connectStopNotifications();return;}try{let suspensionHandled=false,suspensionReason="";const handleSuspension=()=>{if(suspensionHandled)return;suspensionHandled=true;alert("This Connect Social account is suspended. Reason: "+(suspensionReason||"Community rules review")+". Contact the app administrator if you believe this is a mistake.");auth.signOut();};stopAccountStatus=db.collection("users").doc(u.uid).onSnapshot(s=>{if(s.exists&&s.data().suspended===true){suspensionReason=s.data().suspensionReason||"";handleSuspension();}});const accountSnap=await db.collection("users").doc(u.uid).get();if(accountSnap.exists&&accountSnap.data().suspended===true){suspensionReason=accountSnap.data().suspensionReason||"";handleSuspension();return;}await loadProfile();show($("#authView"),false);show($("#homeView"),true);if(headerActions)headerActions.classList.remove("hidden");setPage("feed");watchPosts();watchMyProfilePosts();watchStories();watchRequests();watchFriends();if(window.connectWatchNotifications)window.connectWatchNotifications();else watchNotifications();loadFriendSuggestions();loadOwnFollowStats();await presence(true);
 if(window.presenceTimer)clearInterval(window.presenceTimer);
-window.presenceTimer=setInterval(()=>presence(true),30000);
-window.addEventListener("beforeunload",()=>presence(false));
-window.addEventListener("beforeunload",()=>presence(false));}catch(e){console.error(e);alert("Connect could not load your profile. Check Firebase setup and security rules: "+e.message);}});
+window.presenceTimer=setInterval(()=>{if(document.visibilityState==="visible")presence(true);},30000);
+if(!window.connectPresenceHandlersInstalled){
+ window.connectPresenceHandlersInstalled=true;
+ document.addEventListener("visibilitychange",()=>presence(document.visibilityState==="visible"));
+ window.addEventListener("pagehide",()=>presence(false));
+ window.addEventListener("beforeunload",()=>presence(false));
+}}catch(e){console.error(e);alert("Connect could not load your profile. Check Firebase setup and security rules: "+e.message);}});
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));
 
 // Welcome-screen sign-up shortcut uses the existing sign-up tab and auth flow.
