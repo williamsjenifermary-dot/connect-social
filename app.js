@@ -620,7 +620,23 @@ async function openStoryItem(item){
     activeStoryRef=ref;activeStoryData=story;
     $("#viewStoryImage").src="data:image/jpeg;base64,"+story.imageData;
     $("#viewStoryName").textContent=story.displayName||story.username||"Story";
+    const storyAvatar=$("#storyViewer .story-viewer-avatar");
+    let storyOwnerPhoto=story.photoURL||story.profilePicture||story.avatar||"";
+    if(!storyOwnerPhoto){
+      try{
+        const ownerSnap=await db.collection("users").doc(story.uid).get();
+        if(ownerSnap.exists){
+          const owner=ownerSnap.data()||{};
+          storyOwnerPhoto=owner.photoURL||owner.profilePicture||owner.avatar||"";
+        }
+      }catch(ownerPhotoError){console.warn("Could not load story owner photo:",ownerPhotoError);}
+    }
+    const storyOwnerName=story.displayName||story.username||"Story";
+    storyAvatar.innerHTML=storyOwnerPhoto
+      ? '<img class="story-header-photo" src="'+esc(storyOwnerPhoto)+'" alt="" onerror="this.replaceWith(Object.assign(document.createElement(\\'span\\'),{className:\\'story-header-initial\\',textContent:'+JSON.stringify(initials(storyOwnerName))+'}))">'
+      : '<span class="story-header-initial">'+esc(initials(storyOwnerName))+'</span>';
     $("#storyCommentInput").value="";$("#storyReactionStatus").textContent="";
+    document.body.classList.add("story-open");
     show($("#storyViewer"),true);
     await refreshStoryViewCount(ref,story);
     if(story.uid!==me.uid){
@@ -696,7 +712,7 @@ $("#nextStory").onclick=()=>{
   if(index>=0&&index<items.length-1)openStoryItem(items[index+1]);else $("#closeStory").click();
 };
 $("#closeStory").onclick=()=>{
-  stopStoryPlayback();show($("#storyViewer"),false);$("#viewStoryImage").removeAttribute("src");
+  stopStoryPlayback();show($("#storyViewer"),false);document.body.classList.remove("story-open");$("#viewStoryImage").removeAttribute("src");
   $("#storyViews").classList.add("hidden");activeStoryItem=null;activeStoryRef=null;activeStoryData=null;
 };
 
