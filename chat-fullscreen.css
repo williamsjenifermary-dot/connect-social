@@ -1,3 +1,4 @@
+/* Chat full-screen layout and chat composer overrides. */
 /* Full-screen friend conversation view */
 @media (max-width: 760px) {
   body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)),
@@ -141,54 +142,6 @@
     -webkit-overflow-scrolling: touch !important;
   }
 
-  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #messageForm {
-    flex: 0 0 auto !important;
-    width: 100% !important;
-    max-width: none !important;
-    min-width: 0 !important;
-    flex-wrap: nowrap !important;
-    align-items: center !important;
-    gap: 7px !important;
-    margin: 0 !important;
-    padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
-    border-top: 1px solid #252a34 !important;
-    background: #0b0d12 !important;
-  }
-
-  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #messageForm #messageInput {
-    flex: 1 1 0 !important;
-    width: 0 !important;
-    min-width: 0 !important;
-    height: 38px !important;
-    min-height: 38px !important;
-    padding: 0 13px !important;
-    border: 0 !important;
-    border-radius: 22px !important;
-    background: #252a34 !important;
-    color: #fff !important;
-    font-size: 13px !important;
-    box-shadow: none !important;
-  }
-
-  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #messageForm #messageInput::placeholder {
-    color: #aeb5c2 !important;
-  }
-
-  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #messageForm .message-attach-btn,
-  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #messageForm .message-mic-btn,
-  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #messageForm .message-send-btn {
-    flex: 0 0 32px !important;
-    width: 32px !important;
-    min-width: 32px !important;
-    max-width: 32px !important;
-    height: 32px !important;
-    min-height: 32px !important;
-    max-height: 32px !important;
-    padding: 0 !important;
-    border-radius: 50% !important;
-    font-size: 16px !important;
-  }
-
   body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #chatAttachNotice,
   body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #voiceNoteStatus {
     flex: 0 0 auto !important;
@@ -223,13 +176,6 @@ body.dark .chat-box {
   --chat-outgoing: #0878f9;
   --chat-outgoing-text: #ffffff;
 }
-.chat-box .chat-head,
-.chat-box .messages,
-.chat-box #messageForm {
-  background: var(--chat-bg) !important;
-  color: var(--chat-text) !important;
-  border-color: var(--chat-line) !important;
-}
 .chat-box .chat-head { border-bottom: 1px solid var(--chat-line) !important; }
 .chat-box .messages { color: var(--chat-text) !important; }
 .chat-box .bubble:not(.mine) {
@@ -248,12 +194,6 @@ body.dark .chat-box {
   background: var(--chat-outgoing) !important;
   color: var(--chat-outgoing-text) !important;
 }
-.chat-box #messageForm #messageInput {
-  background: var(--chat-panel) !important;
-  color: var(--chat-text) !important;
-  border: 1px solid var(--chat-line) !important;
-}
-.chat-box #messageForm #messageInput::placeholder { color: var(--chat-muted) !important; }
 .chat-box .chat-back-button {
   display: inline-flex !important;
   flex: 0 0 34px !important;
@@ -301,21 +241,10 @@ body.dark .chat-box {
 
 /* Apply theme colors even to the fixed, edge-to-edge mobile chat shell */
 @media (max-width: 760px) {
-  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #chatsPage,
-  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .chat-layout,
-  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #chatConversationView.chat-box,
-  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #messages.messages,
-  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #messageForm {
-    background: var(--chat-bg) !important;
-    color: var(--chat-text) !important;
-  }
   body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .chat-head {
     background: var(--chat-bg) !important;
     color: var(--chat-text) !important;
     border-bottom-color: var(--chat-line) !important;
-  }
-  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #messageForm {
-    border-top-color: var(--chat-line) !important;
   }
 }
 
@@ -425,62 +354,6 @@ body.dark .chat-context-menu button{color:#f4f6fa}body.dark .chat-context-menu b
 }
 
 
-/* Blue circular plus button for attaching chat photos */
-.chat-box #messageForm .message-attach-btn {
-  display: inline-flex !important;
-  flex: 0 0 34px !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 34px !important;
-  min-width: 34px !important;
-  height: 34px !important;
-  padding: 0 0 2px !important;
-  border: 0 !important;
-  border-radius: 50% !important;
-  background: #2878e5 !important;
-  color: #fff !important;
-  font-size: 27px !important;
-  font-weight: 500 !important;
-  line-height: 1 !important;
-  box-shadow: 0 2px 7px rgba(40,120,229,.25) !important;
-}
-.chat-box #messageForm .message-attach-btn:active { transform: scale(.94); }
-
-
-/* Connect Social voice-note control: blue microphone button */
-#messageForm .message-mic-btn {
-  background: #2878e5 !important;
-  color: #ffffff !important;
-  border: 0 !important;
-  border-radius: 50% !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  line-height: 1 !important;
-  box-shadow: none !important;
-}
-#messageForm .message-mic-btn svg { display: block; width: 20px; height: 20px; }
-#messageForm.is-recording .message-mic-btn {
-  background: #e53935 !important;
-  color: #ffffff !important;
-}
-
-
-/* While a recorded voice note is awaiting send, keep only Send in the composer. */
-#messageForm.has-voice-preview .message-attach-btn,
-#messageForm.has-voice-preview #messageInput,
-#messageForm.has-voice-preview .message-mic-btn,
-#messageForm.has-voice-preview #voiceLiveWave {
-  display: none !important;
-}
-#messageForm.has-voice-preview .message-send-btn {
-  display: inline-flex !important;
-  visibility: visible !important;
-  opacity: 1 !important;
-  margin-left: auto !important;
-}
-
-
 /* Play/pause control for the local voice-note preview. */
 #voiceRecordingPreview .voice-preview-play {
   border: 0;
@@ -498,3 +371,17 @@ body.dark .chat-context-menu button{color:#f4f6fa}body.dark .chat-context-menu b
   cursor: pointer;
 }
 #voiceRecordingPreview audio { display: none; }
+
+@media (max-width:760px) {
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #messageForm.chat-input-wrap{
+    flex:0 0 auto!important;width:100%!important;max-width:100%!important;min-width:0!important;
+    margin:0!important;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px))!important;
+    box-sizing:border-box!important;border-top:1px solid var(--chat-line,#252a34)!important;
+    background:var(--chat-bg,#0b0d12)!important;
+  }
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #chatInputBar{width:100%!important;min-width:0!important}
+  body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) #msgInput{
+    flex:1 1 0%!important;width:100%!important;min-width:0!important;max-width:100%!important;
+    height:auto;font-size:16px!important;
+  }
+}
