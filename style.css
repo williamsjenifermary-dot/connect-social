@@ -4490,3 +4490,28 @@ body.dark .country-picker-option{color:#fff!important}
     font-size:16px!important;
   }
 }
+
+
+/* Facebook-style parent-to-reply connector: measured to the final visible reply avatar. */
+.social-comment-row{position:relative!important}
+.social-thread-line{
+  position:absolute!important;
+  top:0!important;
+  left:0!important;
+  display:none;
+  overflow:visible!important;
+  pointer-events:none!important;
+  z-index:0!important;
+}
+.social-comment-row.thread-expanded>.social-thread-line{display:block!important}
+.social-thread-line path{
+  fill:none!important;
+  stroke:var(--line,#52627a)!important;
+  stroke-width:2!important;
+  stroke-linecap:round!important;
+  stroke-linejoin:round!important;
+}
+.social-comment-row>.avatar,
+.social-comment-row>.social-comment-content{position:relative!important;z-index:1!important}
+.social-replies{border-left:0!important}
+.social-replies.hidden{display:none!important}
