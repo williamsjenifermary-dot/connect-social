@@ -558,21 +558,46 @@ function renderStoryComments(snapshot){
   }).join("")||'<p class="story-comments-empty">No comments yet. Be the first to comment.</p>';
   list.scrollTop=list.scrollHeight;
 }
+function storyViewedAgo(value){
+  const date=value&&value.toDate?value.toDate():(value instanceof Date?value:new Date(value||0));
+  if(!date||Number.isNaN(date.getTime()))return "Viewed recently";
+  const ms=Math.max(0,Date.now()-date.getTime()),mins=Math.floor(ms/60000);
+  if(mins<1)return "Viewed just now";
+  if(mins<60)return "Viewed "+mins+"m ago";
+  const hours=Math.floor(mins/60);
+  if(hours<24)return "Viewed "+hours+"h ago";
+  const days=Math.floor(hours/24);
+  return "Viewed "+days+"d ago";
+}
+async function getStoryViewerProfile(viewDoc){
+  const data=viewDoc.data()||{};
+  let user={};
+  if(!data.photoURL||!data.username||!data.displayName){
+    try{const snap=await db.collection("users").doc(viewDoc.id).get();if(snap.exists)user=snap.data()||{};}catch(err){console.warn("Could not load story viewer profile:",err);}
+  }
+  const username=data.username||user.username||"";
+  const displayName=data.displayName||user.displayName||username||"User";
+  const photoURL=data.photoURL||user.photoURL||user.profilePicture||user.avatar||"";
+  const gender=data.gender||user.gender||"";
+  const when=data.viewedAt||data.createdAt||null;
+  const avatarHtml=photoURL
+    ? '<img class="story-viewer-photo" src="'+esc(photoURL)+'" alt="" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'story-viewer-initial\',textContent:'+JSON.stringify(initials(displayName))+'}))">'
+    : '<span class="story-viewer-initial">'+esc(initials(displayName))+'</span>';
+  return {uid:viewDoc.id,username,displayName,photoURL,gender,when,avatarHtml};
+}
 async function refreshStoryViewCount(ref,story){
-  const count=$("#storyViewCountNumber");
+  const count=$("#storyViewCountNumber"),stack=$("#storyViewAvatarStack");
   if(story.uid===me.uid){
     const views=await ref.collection("views").get();
     count.textContent=String(views.size);
     $("#storyViewCount").disabled=false;
-    const rows=await Promise.all(views.docs.map(async d=>{
-      const user=await db.collection("users").doc(d.id).get();
-      const p=user.exists?user.data():{};
-      return '<div class="story-viewer-row">'+avatar(p.photoURL,p.displayName||p.username,p.gender)+'<span>'+esc(p.displayName||p.username||"User")+'</span></div>';
-    }));
-    $("#storyViewersList").innerHTML=rows.join("")||"No views yet.";
+    const people=await Promise.all(views.docs.map(getStoryViewerProfile));
+    stack.innerHTML=people.slice(0,3).map(p=>'<span class="story-view-stack-avatar">'+(p.photoURL?'<img src="'+esc(p.photoURL)+'" alt="" onerror="this.style.display=\'none\'">':'<span>'+esc(initials(p.displayName))+'</span>')+'</span>').join("");
+    $("#storyViewersList").innerHTML=people.map(p=>'<div class="story-viewer-row" data-viewer-uid="'+esc(p.uid)+'">'+(p.photoURL?'<img class="story-viewer-photo" src="'+esc(p.photoURL)+'" alt="" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'story-viewer-initial\',textContent:'+JSON.stringify(initials(p.displayName))+'}))">':'<span class="story-viewer-initial">'+esc(initials(p.displayName))+'</span>')+'<span class="story-viewer-details"><strong>'+esc(p.username||p.displayName)+'</strong><small>'+esc(storyViewedAgo(p.when))+'</small></span></div>').join("")||'<p class="story-viewers-empty">No one has viewed this story yet.</p>';
   }else{
     count.textContent=String(Number(story.viewCount)||0);
     $("#storyViewCount").disabled=true;
+    stack.innerHTML="";
     $("#storyViewersList").innerHTML="";
   }
   $("#storyViews").classList.add("hidden");
@@ -605,7 +630,23 @@ async function openStoryItem(item){
         const viewSnap=await tx.get(viewRef);
         if(!viewSnap.exists){
           const current=storyNow.exists?storyNow.data():story;
-          tx.set(viewRef,{uid:me.uid,createdAt:serverTime()});
+          let viewerPhoto=profile.photoURL||profile.profilePicture||profile.avatar||me.photoURL||"";
+          let viewerName=profile.displayName||profile.username||me.displayName||"Member";
+          let viewerUsername=profile.username||"";
+          let viewerGender=profile.gender||"";
+          if(!viewerPhoto||!viewerUsername){
+            try{
+              const viewerSnap=await db.collection("users").doc(me.uid).get();
+              if(viewerSnap.exists){
+                const viewerProfile=viewerSnap.data()||{};
+                viewerPhoto=viewerPhoto||viewerProfile.photoURL||viewerProfile.profilePicture||viewerProfile.avatar||"";
+                viewerName=viewerName||viewerProfile.displayName||viewerProfile.username||"Member";
+                viewerUsername=viewerUsername||viewerProfile.username||"";
+                viewerGender=viewerGender||viewerProfile.gender||"";
+              }
+            }catch(profileError){console.warn("Could not fetch story viewer profile:",profileError);}
+          }
+          tx.set(viewRef,{uid:me.uid,username:viewerUsername,displayName:viewerName,photoURL:viewerPhoto,gender:viewerGender,viewedAt:serverTime(),createdAt:serverTime()});
           tx.update(ref,{viewCount:(Number(current.viewCount)||0)+1});
           return true;
         }
@@ -624,7 +665,8 @@ async function openStoryItem(item){
   }catch(err){alert("Could not open story: "+err.message);}
 }
 $("#storiesList").onclick=e=>{const item=e.target.closest("[data-story-id]");if(item)openStoryItem(item);};
-$("#storyViewCount").onclick=()=>{if(activeStoryData&&activeStoryData.uid===me.uid)$("#storyViews").classList.toggle("hidden");};
+$("#storyViewCount").onclick=()=>{if(activeStoryData&&activeStoryData.uid===me.uid)$("#storyViews").classList.remove("hidden");};
+$("#storyViews").addEventListener("click",e=>{if(e.target.closest("[data-close-story-views]"))$("#storyViews").classList.add("hidden");});
 document.querySelectorAll("[data-story-reaction]").forEach(button=>{
   button.onclick=async()=>{
     if(!activeStoryRef||!me)return;
