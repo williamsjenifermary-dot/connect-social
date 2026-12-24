@@ -2122,6 +2122,7 @@ openSocialPost=async function(postId){
           '</div>'+
           replyMarkup+
         '</div>'+
+        (replies.length?'<svg class="social-thread-line" aria-hidden="true" focusable="false"><path></path></svg>':'')+
       '</article>';
     };
     const counts={};
@@ -2144,6 +2145,29 @@ openSocialPost=async function(postId){
     body.innerHTML='<p class="muted">Could not load this post: '+esc(err.message)+'</p>';
   }
 };
+function socialDrawThreadLine(row){
+  if(!row||!row.classList.contains("thread-expanded"))return;
+  const replies=row.querySelector(":scope > .social-comment-content > .social-replies");
+  const svg=row.querySelector(":scope > .social-thread-line");
+  const parentAvatar=row.querySelector(":scope > .avatar");
+  const replyRows=replies&&!replies.classList.contains("hidden")?[...replies.querySelectorAll(":scope > .social-comment-row")]:[];
+  const lastReply=replyRows[replyRows.length-1];
+  const replyAvatar=lastReply?.querySelector(":scope > .avatar");
+  if(!svg||!parentAvatar||!replyAvatar)return;
+  const base=row.getBoundingClientRect(),parent=parentAvatar.getBoundingClientRect(),target=replyAvatar.getBoundingClientRect();
+  const width=Math.max(1,row.clientWidth),height=Math.max(1,target.top+target.height/2-base.top);
+  const x1=parent.left+parent.width/2-base.left,y1=parent.bottom-base.top;
+  const x2=target.left-base.left,y2=target.top+target.height/2-base.top;
+  const bend=Math.min(14,Math.max(6,(x2-x1)/2));
+  svg.setAttribute("viewBox","0 0 "+width+" "+height);
+  svg.setAttribute("width",String(width));svg.setAttribute("height",String(height));
+  svg.style.width=width+"px";svg.style.height=height+"px";
+  const path=svg.querySelector("path");
+  path.setAttribute("d","M "+x1+" "+y1+" L "+x1+" "+(y2-bend)+" Q "+x1+" "+y2+" "+(x1+bend)+" "+y2+" L "+x2+" "+y2);
+}
+window.addEventListener("resize",()=>{
+  document.querySelectorAll(".social-comment-row.thread-expanded").forEach(socialDrawThreadLine);
+});
 (function(){
   const root=ensureSocialOverlay();if(root.dataset.socialInteractions==="yes")return;root.dataset.socialInteractions="yes";
   root.addEventListener("click",async e=>{
@@ -2154,9 +2178,12 @@ openSocialPost=async function(postId){
       if(replies){
         const opening=replies.classList.contains("hidden");
         replies.classList.toggle("hidden",!opening);
+        const parentRow=replies.closest(".social-comment-row");
+        parentRow?.classList.toggle("thread-expanded",opening);
         repliesToggle.setAttribute("aria-expanded",opening?"true":"false");
         const count=replies.querySelectorAll(":scope > .social-comment-row").length;
         repliesToggle.textContent=opening?"Hide replies ⌃":"View "+count+" "+(count===1?"reply":"replies")+" ⌄";
+        if(opening)requestAnimationFrame(()=>socialDrawThreadLine(parentRow));
       }
       return;
     }
