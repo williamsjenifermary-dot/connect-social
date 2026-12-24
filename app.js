@@ -633,8 +633,17 @@ async function openStoryItem(item){
     }
     const storyOwnerName=story.displayName||story.username||"Story";
     storyAvatar.innerHTML=storyOwnerPhoto
-      ? '<img class="story-header-photo" src="'+esc(storyOwnerPhoto)+'" alt="" onerror="this.replaceWith(Object.assign(document.createElement(\\'span\\'),{className:\\'story-header-initial\\',textContent:'+JSON.stringify(initials(storyOwnerName))+'}))">'
+      ? '<img class="story-header-photo" src="'+esc(storyOwnerPhoto)+'" alt="">'
       : '<span class="story-header-initial">'+esc(initials(storyOwnerName))+'</span>';
+    if(storyOwnerPhoto){
+      const headerPhoto=storyAvatar.querySelector("img");
+      headerPhoto.onerror=()=>{
+        const fallback=document.createElement("span");
+        fallback.className="story-header-initial";
+        fallback.textContent=initials(storyOwnerName);
+        headerPhoto.replaceWith(fallback);
+      };
+    }
     $("#storyCommentInput").value="";$("#storyReactionStatus").textContent="";
     document.body.classList.add("story-open");
     show($("#storyViewer"),true);
