@@ -4626,3 +4626,13 @@ body.story-open #userSearch{visibility:hidden!important}
   min-height:28px!important;max-height:28px!important;
   flex:0 0 28px!important;border-radius:50%!important;object-fit:cover!important;
 }
+
+
+/* <!-- v4 story grouping debug --> */
+.story-add{display:none!important}
+.story-group-item{min-width:76px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer}
+.story-group-photo-wrap{position:relative;width:66px;height:66px;flex:0 0 66px;display:grid;place-items:center}
+.story-group-item .story-avatar,.story-group-item .story-avatar-fallback{width:66px;height:66px;min-width:66px;min-height:66px;box-sizing:border-box;border-radius:50%;object-fit:cover;border:3px solid #3978ff;padding:2px;display:grid;place-items:center;background:#172b4d;color:#fff;font-size:22px;overflow:hidden}
+.story-group-item .story-avatar-fallback[hidden]{display:none!important}
+.story-add-badge{position:absolute;right:-2px;bottom:-2px;width:25px;height:25px;min-width:25px;padding:0;border:2px solid var(--surface,#101b32);border-radius:50%;background:#2878ff;color:#fff;font-size:21px;line-height:20px;font-weight:700;display:grid;place-items:center;z-index:2}
+.story-group-item .story-name{max-width:76px;text-align:center}
