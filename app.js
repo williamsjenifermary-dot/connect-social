@@ -1174,6 +1174,7 @@ function clearVoicePreview(){
   if(pendingVoiceUrl){URL.revokeObjectURL(pendingVoiceUrl);pendingVoiceUrl="";}
   const play=$("#voicePreviewPlay");if(play){play.textContent="▶";play.setAttribute("aria-label","Play voice note");}
   pendingVoiceBlob=null;pendingVoiceDuration=0;
+  updateChatComposerButton();
   const preview=$("#voiceRecordingPreview");
   if(preview)preview.classList.add("hidden");
   const form=$("#messageForm");
@@ -1183,7 +1184,7 @@ async function sendPendingVoiceNote(){
   if(!pendingVoiceBlob||voiceSending||!activeFriend)return;
   if(isChatBlocked()){alert('You blocked this person. Unblock them to send messages.');return;}
   voiceSending=true;
-  const btn=$("#messageForm button[type='submit']");
+  const btn=$("#voiceNoteBtn");
   const mic=$("#voiceNoteBtn");
   if(btn)btn.disabled=true;
   if(mic)mic.disabled=true;
@@ -1252,6 +1253,7 @@ async function startVoiceRecording(){
        $("#voiceNoteBtn").setAttribute("aria-label","Record voice note");
        $("#voiceNoteBtn").title="Record voice note";
        $("#messageForm").classList.add("has-voice-preview");
+      updateChatComposerButton();
       $("#voiceNoteStatus").textContent="Voice note ready. Tap Send to send it.";
       voiceRecorder=null;voiceChunks=[];
     };
@@ -1274,9 +1276,34 @@ async function startVoiceRecording(){
     alert("Could not start recording. Check microphone permission and try again.");
   }
 }
+function updateChatComposerButton(){
+  const button=$("#voiceNoteBtn"),field=$("#msgInput"),form=$("#messageForm");
+  if(!button)return;
+  const recording=!!(voiceRecorder&&voiceRecorder.state==="recording");
+  const shouldSend=!!(pendingVoiceBlob||pendingChatPhotoData||(field&&field.value.trim()));
+  if(recording){
+    button.textContent="■";
+    button.setAttribute("aria-label","Stop recording");
+    button.title="Stop recording";
+  }else if(shouldSend){
+    button.textContent="➤";
+    button.setAttribute("aria-label","Send message");
+    button.title="Send message";
+  }else{
+    button.textContent="🎤";
+    button.setAttribute("aria-label","Record voice note");
+    button.title="Record voice note";
+  }
+  if(form)form.classList.toggle("has-voice-preview",!!pendingVoiceBlob);
+}
 $("#voiceNoteBtn").onclick=()=>{
-  if(voiceRecorder&&voiceRecorder.state==="recording")voiceRecorder.stop();
-  else if(!pendingVoiceBlob)startVoiceRecording();
+  if(voiceRecorder&&voiceRecorder.state==="recording"){voiceRecorder.stop();return;}
+  const field=$("#msgInput");
+  if(pendingVoiceBlob||pendingChatPhotoData||(field&&field.value.trim())){
+    $("#messageForm").requestSubmit();
+    return;
+  }
+  startVoiceRecording();
 };
 $("#voicePreviewDelete").onclick=()=>{clearVoicePreview();$("#voiceNoteStatus").textContent="Voice note discarded.";};
 $("#voicePreviewPlay").onclick=async()=>{
@@ -1352,21 +1379,22 @@ $("#chatPhotoInput").addEventListener("change",async e=>{
     pendingChatPhotoUrl=URL.createObjectURL(file);
     $("#chatPhotoPreviewImage").src=pendingChatPhotoUrl;
     $("#chatPhotoPreview").classList.remove("hidden");
+    updateChatComposerButton();
     status.textContent="Photo ready to send";
   }catch(err){clearChatPhotoPreview();status.textContent=err.message||"Could not prepare this photo.";}
 });
-$("#chatPhotoRemove").onclick=()=>{clearChatPhotoPreview();$("#chatPhotoStatus").textContent="";};
+$("#chatPhotoRemove").onclick=()=>{clearChatPhotoPreview();updateChatComposerButton();$("#chatPhotoStatus").textContent="";};
 async function sendChatPhoto(){
   if(!activeFriend||!pendingChatPhotoData)return;
   if(isChatBlocked()){alert('You blocked this person. Unblock them to send messages.');return;}
-  const send=$("#messageForm button[type='submit']");send.disabled=true;
-  const caption=$("#messageInput").value.trim(),photo=pendingChatPhotoData,id=chatId(me.uid,activeFriend.uid);
+  const send=$("#voiceNoteBtn");send.disabled=true;
+  const caption=$("#msgInput").value.trim(),photo=pendingChatPhotoData,id=chatId(me.uid,activeFriend.uid);
   try{
     const friendUid=activeFriend.uid;
     await db.collection("chats").doc(id).collection("messages").add({uid:me.uid,displayName:profile.displayName,text:caption,photoData:photo,photoMimeType:"image/jpeg",createdAt:serverTime()});
     notify(friendUid,"message",caption||"Sent you a photo.",profile.displayName).catch(err=>console.warn("Message notification failed:",err));
     db.collection("chats").doc(id).set({members:[me.uid,friendUid],updatedAt:serverTime()},{merge:true}).catch(err=>console.warn("Chat metadata update failed:",err));
-    clearChatPhotoPreview();$("#messageInput").value="";resizeChatMessageInput();$("#chatPhotoStatus").textContent="Photo sent.";
+    clearChatPhotoPreview();$("#msgInput").value="";resizeChatMessageInput();updateChatComposerButton();$("#chatPhotoStatus").textContent="Photo sent.";
   }catch(err){alert("Photo failed to send: "+err.message);}
   finally{send.disabled=false;}
 }
@@ -1439,26 +1467,19 @@ async function loadVoiceAudio(player){
 }
 document.addEventListener("click",e=>{if(e.target.closest("#messageForm [data-open-own-profile]"))setPage("profile");});
 function resizeChatMessageInput(){
-  const field=$("#messageInput");
-  const form=$("#messageForm");
-  if(!field||!form)return;
-  const hasText=field.value.length>0;
-  form.classList.toggle("has-message-text",hasText);
-  field.placeholder=hasText?"":"Type a message...";
+  const field=$("#msgInput");
+  if(!field)return;
   field.style.height="auto";
-  const contentHeight=field.scrollHeight;
-  const nextHeight=Math.min(Math.max(contentHeight,44),120);
-  field.style.height=nextHeight+"px";
-  field.style.overflowY=contentHeight>120?"auto":"hidden";
-  field.style.overflowX="hidden";
-  field.classList.toggle("has-overflow",contentHeight>120);
+  field.style.height=Math.min(field.scrollHeight,120)+"px";
 }
-$("#messageInput").addEventListener("input",()=>{
+$("#msgInput").addEventListener("input",()=>{
   resizeChatMessageInput();
+  updateChatComposerButton();
   if(!activeFriend)return;setMyTyping(true);if(typingTimer)clearTimeout(typingTimer);typingTimer=setTimeout(()=>setMyTyping(false),2500);
 });
-$("#messageInput").addEventListener("blur",()=>{if(typingTimer)clearTimeout(typingTimer);setMyTyping(false);});
+$("#msgInput").addEventListener("blur",()=>{if(typingTimer)clearTimeout(typingTimer);setMyTyping(false);});
 resizeChatMessageInput();
+updateChatComposerButton();
  async function watchMessages(){
   if(stopMessages)stopMessages();
   if(!activeFriend)return;
@@ -1853,7 +1874,7 @@ $("#deleteSelectedMessages").onclick=async()=>{
   catch(err){alert("Could not delete the selected messages: "+err.message);}
 };
 
-$("#messageForm").onsubmit=async e=>{e.preventDefault();if(!activeFriend){alert("Choose a friend first.");return;}if(isChatBlocked()){alert("You blocked this person. Unblock them to send messages.");return;}if(pendingVoiceBlob){await sendPendingVoiceNote();return;}if(pendingChatPhotoData){await sendChatPhoto();return;}const text=$("#messageInput").value.trim();if(!text)return;const friendUid=activeFriend.uid,id=chatId(me.uid,friendUid),chatRef=db.collection("chats").doc(id);if(typingTimer)clearTimeout(typingTimer);setMyTyping(false).catch(()=>{});const send=$("#messageForm button[type='submit']");if(send)send.disabled=true;try{await chatRef.collection("messages").add({uid:me.uid,displayName:profile.displayName,text,createdAt:serverTime()});notify(friendUid,"message",text,profile.displayName).catch(err=>console.warn("Message notification failed:",err));$("#messageForm").reset();resizeChatMessageInput();chatRef.set({members:[me.uid,friendUid],updatedAt:serverTime()},{merge:true}).catch(err=>console.warn("Chat metadata update failed:",err));}catch(err){alert("Message failed: "+err.message);}finally{if(send)send.disabled=false;}};
+$("#messageForm").onsubmit=async e=>{e.preventDefault();if(!activeFriend){alert("Choose a friend first.");return;}if(isChatBlocked()){alert("You blocked this person. Unblock them to send messages.");return;}if(pendingVoiceBlob){await sendPendingVoiceNote();return;}if(pendingChatPhotoData){await sendChatPhoto();return;}const text=$("#msgInput").value.trim();if(!text)return;const friendUid=activeFriend.uid,id=chatId(me.uid,friendUid),chatRef=db.collection("chats").doc(id);if(typingTimer)clearTimeout(typingTimer);setMyTyping(false).catch(()=>{});const send=$("#voiceNoteBtn");if(send)send.disabled=true;try{await chatRef.collection("messages").add({uid:me.uid,displayName:profile.displayName,text,createdAt:serverTime()});notify(friendUid,"message",text,profile.displayName).catch(err=>console.warn("Message notification failed:",err));$("#messageForm").reset();resizeChatMessageInput();updateChatComposerButton();chatRef.set({members:[me.uid,friendUid],updatedAt:serverTime()},{merge:true}).catch(err=>console.warn("Chat metadata update failed:",err));}catch(err){alert("Message failed: "+err.message);}finally{if(send)send.disabled=false;}};
 function watchNotifications(){
   if(stopNotifications)stopNotifications();
 
