@@ -4654,3 +4654,67 @@ body.story-open #userSearch{visibility:hidden!important}
 /* Navigation page loading errors */
 .page-load-error{margin:10px 0;padding:11px 13px;border:1px solid rgba(239,68,68,.35);border-radius:12px;background:rgba(239,68,68,.09);color:#ffb4b4;font-size:13px;line-height:1.45}
 .page-load-error.hidden{display:none!important}
+
+/* <!-- v7 full width --> */
+/* Mobile: remove horizontal gutters without changing page flow, story scrolling, or nav positioning. */
+@media(max-width:767px){
+  html,body{
+    margin:0!important;
+    padding:0!important;
+    width:100%!important;
+    max-width:100%!important;
+    overflow-x:hidden!important;
+    background:#0b1220;
+  }
+  .app,.container,main,#homePage,.page{
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    margin-left:0!important;
+    margin-right:0!important;
+    box-sizing:border-box!important;
+  }
+  main{
+    margin-top:0!important;
+    margin-bottom:90px!important;
+    padding:0!important;
+  }
+  #homePage,.page{padding-left:0!important;padding-right:0!important}
+  .layout,.content{width:100%!important;max-width:none!important;min-width:0!important;margin-left:0!important;margin-right:0!important}
+  .topbar{
+    width:100%!important;
+    max-width:none!important;
+    left:0!important;
+    right:0!important;
+    box-sizing:border-box!important;
+  }
+  .sidebar,.bottom-nav,#bottomNav{
+    left:0!important;
+    right:0!important;
+    width:100%!important;
+    max-width:none!important;
+    box-sizing:border-box!important;
+  }
+  /* Full-bleed home feed surfaces; retain readable spacing inside each card. */
+  .stories-section,.composer,.composer.card,#postForm,
+  .post,.post-card,.post.card{
+    width:100%!important;
+    max-width:none!important;
+    margin-left:0!important;
+    margin-right:0!important;
+    box-sizing:border-box!important;
+  }
+  .stories-section,.composer,.composer.card,.post,.post-card,.post.card{
+    border-radius:0!important;
+    margin-bottom:8px!important;
+  }
+  .composer,.composer.card,.post,.post-card,.post.card{padding:14px!important}
+  .stories-section{padding:0 14px!important}
+  .stories-row,.stories-list{min-width:0;max-width:100%;box-sizing:border-box}
+  /* Preserve story horizontal scrolling and its touch interaction. */
+  .stories-row{overflow-x:auto!important;overscroll-behavior-x:contain}
+}
+@media(min-width:768px){
+  main{width:min(600px,calc(100% - 36px));max-width:600px;margin-left:auto;margin-right:auto}
+  .app,.container,#homePage,.page{box-sizing:border-box}
+}
