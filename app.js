@@ -172,6 +172,40 @@ function closeMobileMoreMenu(){
   if(menu)menu.classList.add("hidden");
   if(button)button.setAttribute("aria-expanded","false");
 }
+function showPageDiagnostic(pageId,error,label){
+  const messages={
+    searchPage:"findPageError",
+    friendsPage:"friendsPageError",
+    chatsPage:"messagePageError"
+  };
+  const targetId=messages[pageId];
+  const target=targetId?document.getElementById(targetId):null;
+  const detail=String(error&&error.message?error.message:error||"Unknown error");
+  const prefix=label?label+": ":"";
+  const message=prefix+detail;
+  if(target){
+    target.textContent="Page diagnostic — "+message;
+    target.classList.remove("hidden");
+  }
+  const contentTarget=pageId==="searchPage"?document.getElementById("friendSuggestions"):pageId==="friendsPage"?document.getElementById("friendsList"):document.getElementById("chatContacts");
+  if(contentTarget&&!contentTarget.innerHTML.trim()){
+    contentTarget.innerHTML='<p class="muted">'+esc("Could not load this section: "+message)+'</p>';
+  }
+}
+function activeDiagnosticPage(){
+  const page=document.querySelector(".page:not(.hidden)");
+  return page&&["searchPage","friendsPage","chatsPage"].includes(page.id)?page.id:null;
+}
+window.addEventListener("unhandledrejection",event=>{
+  const pageId=activeDiagnosticPage();
+  if(!pageId)return;
+  showPageDiagnostic(pageId,event.reason,"Async operation failed");
+});
+window.addEventListener("error",event=>{
+  const pageId=activeDiagnosticPage();
+  if(!pageId)return;
+  showPageDiagnostic(pageId,event.message||"JavaScript error","Page script failed");
+});
 function setPage(page){
   const pageKey=String(page||"feed").toLowerCase();
   const targetId=pageIdByKey[pageKey];
@@ -937,6 +971,10 @@ $("#userSearch").oninput=()=>{
     const cards=await Promise.all(docs.map(d=>personCardWithMutual({...d.data(),uid:d.id},myFriendIds)));
     $("#searchResults").innerHTML=cards.join("")||'<p>No matching users found.</p>';
     await refreshFollowButtons($("#searchResults"));
+  },err=>{
+    console.warn("Find search listener failed:",err);
+    showPageDiagnostic("searchPage",err,"User search permission/listener error");
+    $("#searchResults").innerHTML='<p class="muted">'+esc("Search failed: "+err.message)+'</p>';
   });
 };
 document.addEventListener("click",async e=>{
@@ -992,7 +1030,7 @@ function watchChatPreviews(friendIds){
       chatPreviewData[uid]=preview;
       const profiles=Object.values(watchChatPreviews.liveProfiles||{});
       if(profiles.length)renderChatContacts(profiles);
-    },err=>console.warn("Chat preview listener failed for "+uid+":",err));
+    },err=>{console.warn("Chat preview listener failed for "+uid+":",err);showPageDiagnostic("chatsPage",err,"Chat preview permission/listener error");});
     chatPreviewStops.push(stop);
   });
 }
