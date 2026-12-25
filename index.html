@@ -60,26 +60,12 @@
     <div id="storiesList" class="stories-list"></div>
     <div id="storyViewer" class="story-viewer hidden" role="dialog" aria-modal="true" aria-label="Story viewer">
       <div class="story-viewer-top">
-        <div class="story-viewer-progress"><span></span></div>
-        <div class="story-viewer-header">
-          <div class="story-viewer-user"><span class="story-viewer-avatar">●</span><h3 id="viewStoryName"></h3></div>
-          <button id="closeStory" type="button" aria-label="Close story">✕</button>
-        </div>
-      </div>
-      <button id="previousStory" class="story-nav story-nav-prev" type="button" aria-label="Previous story">‹</button>
-      <img id="viewStoryImage" alt="Story photo">
-      <button id="nextStory" class="story-nav story-nav-next" type="button" aria-label="Next story">›</button>
+        <div class="story-viewer-top"><div class="story-viewer-progress" id="storyViewerProgress"></div><div class="story-viewer-header"><div class="story-viewer-user"><span class="story-viewer-avatar">●</span><h3 id="viewStoryName"></h3></div><button id="closeStory" type="button" aria-label="Close story">✕</button></div></div>
+      <div class="story-tap-zone story-tap-zone-left" data-story-side="previous" aria-label="Previous story"></div><img id="viewStoryImage" alt="Story photo"><div class="story-tap-zone story-tap-zone-right" data-story-side="next" aria-label="Next story"></div>
       <div class="story-interaction-panel">
-        <button id="storyViewCount" class="story-view-count" type="button" disabled><span id="storyViewAvatarStack" class="story-view-avatar-stack" aria-hidden="true"></span><span aria-hidden="true">👁</span> <strong id="storyViewCountNumber">0</strong> <span>Views</span></button>
-        <div class="story-reaction-row" aria-label="React to this story">
-          <button type="button" data-story-reaction="❤️" aria-label="Love">❤️</button><button type="button" data-story-reaction="😂" aria-label="Laugh">😂</button><button type="button" data-story-reaction="😍" aria-label="Love eyes">😍</button><button type="button" data-story-reaction="😮" aria-label="Wow">😮</button><button type="button" data-story-reaction="😢" aria-label="Sad">😢</button><button type="button" data-story-reaction="🔥" aria-label="Fire">🔥</button>
-        </div>
-        <div id="storyReactionStatus" class="story-reaction-status" aria-live="polite"></div>
-        <div id="storyCommentsList" class="story-comments-list"></div>
-        <form id="storyCommentForm" class="story-comment-form">
-          <input id="storyCommentInput" maxlength="300" placeholder="Write a comment..." autocomplete="off" required>
-          <button id="storyCommentSend" type="submit" aria-label="Send comment">➤</button>
-        </form>
+        <button id="storyViewCount" class="story-view-count" type="button" disabled><span id="storyViewAvatarStack" class="story-view-avatar-stack" aria-hidden="true"></span><span>👁</span> <strong id="storyViewCountNumber">0</strong> <span>Views</span></button>
+        <div class="story-reaction-row"><button type="button" data-story-reaction="❤️">❤️</button><button type="button" data-story-reaction="😂">😂</button><button type="button" data-story-reaction="😍">😍</button><button type="button" data-story-reaction="😮">😮</button><button type="button" data-story-reaction="😢">😢</button><button type="button" data-story-reaction="🔥">🔥</button></div>
+        <div id="storyReactionStatus" class="story-reaction-status"></div><form id="storyReplyForm" class="story-reply-form"><input id="storyReplyInput" maxlength="300" placeholder="Reply to story..." autocomplete="off"><button id="storyReplySend" type="submit" aria-label="Send story reply">➤</button></form>
       </div>
       <section id="storyViews" class="story-views hidden" role="dialog" aria-modal="true" aria-labelledby="storyViewsTitle">
         <button type="button" class="story-views-backdrop" data-close-story-views aria-label="Close viewers"></button>
