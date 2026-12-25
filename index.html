@@ -79,6 +79,7 @@
   </div>
 </div><div class="card composer"><h2>What's happening?</h2><form id="postForm"><textarea id="postText" maxlength="500" placeholder="Share something with your friends..."></textarea><div class="post-tools"><label class="photo-picker" for="postImage">🖼️ Gallery</label><input id="postImage" type="file" accept="image/*" hidden><label class="photo-picker" for="postCamera">📸 Camera</label><input id="postCamera" type="file" accept="image/*" capture="environment" hidden><button class="primary" type="submit">Post</button></div><div id="postImagePreview" class="image-preview hidden"><img id="postPreviewImg" alt="Selected photo preview"><button type="button" id="removePostImage" class="secondary">Remove photo</button></div></form></div><div id="posts"></div></div>
 <div id="searchPage" class="page hidden">
+  <p id="findPageError" class="page-load-error hidden" role="alert"></p>
   <section class="find-friends-page">
     <div class="find-friends-heading"><div class="find-friends-eyebrow">CONNECT • DISCOVER</div><h2>Find Friends</h2><p class="muted">Find people, follow their updates and grow your circle.</p></div>
     <div class="find-search-toolbar">
@@ -104,9 +105,10 @@
     </section>
   </section>
 </div>
-<div id="friendsPage" class="page hidden"><div class="card"><h2>Friend requests</h2><div id="friendRequests"></div></div><div class="card"><h2 id="friendsHeading">Your friends (0)</h2><div id="friendsList"></div></div></div>
+<div id="friendsPage" class="page hidden"><p id="friendsPageError" class="page-load-error hidden" role="alert"></p><div class="card"><h2>Friend requests</h2><div id="friendRequests"></div></div><div class="card"><h2 id="friendsHeading">Your friends (0)</h2><div id="friendsList"></div></div></div>
 
 <div id="chatsPage" class="page hidden">
+  <p id="messagePageError" class="page-load-error hidden" role="alert"></p>
   <div class="chat-layout card">
 
     <div id="chatFriendsView" class="chat-list">
