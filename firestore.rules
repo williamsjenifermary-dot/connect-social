@@ -52,7 +52,20 @@ service cloud.firestore {
       allow read: if activeUser();
       allow create: if activeUser() && request.resource.data.uid == request.auth.uid && (!('imageData' in request.resource.data) || request.resource.data.imageData.size() <= 500000);
       allow update: if activeUser() && (
-        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount']) && request.resource.data.likeCount >= 0)
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount'])
+          && request.resource.data.likeCount is int
+          && request.resource.data.likeCount >= 0
+          && resource.data.get('likeCount', 0) is int
+          && (
+            (request.resource.data.likeCount == resource.data.get('likeCount', 0) + 1
+              && !exists(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid))
+              && existsAfter(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid))
+              && getAfter(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid)).data.uid == request.auth.uid)
+            ||
+            (request.resource.data.likeCount == resource.data.get('likeCount', 0) - 1
+              && exists(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid))
+              && !existsAfter(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid)))
+          ))
         || (resource.data.uid == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','edited','updatedAt'])
           && request.resource.data.text is string
@@ -170,16 +183,98 @@ match /friendRequests/{requestId} {
       allow delete: if false;
     }
     match /chats/{chatId}/messages/{messageId} {
-      allow read: if activeUser() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
-      allow create: if activeUser() && request.resource.data.uid == request.auth.uid && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members && !recipientBlockedSender(chatId);
-      allow update: if activeUser() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members && resource.data.uid != request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy', 'readAt']) && request.resource.data.readBy == request.auth.uid && request.resource.data.readAt is timestamp;
-      allow update: if activeUser() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deletedFor']) && request.resource.data.deletedFor is list && request.auth.uid in request.resource.data.deletedFor && resource.data.get('deletedFor', []) is list && request.resource.data.deletedFor.size() == resource.data.get('deletedFor', []).size() + 1;
-      allow update: if activeUser() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members && resource.data.uid == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deletedForEveryone','text','photoData','voiceNoteId','deletedAt']) && request.resource.data.deletedForEveryone == true && request.resource.data.text == '';
-      allow delete: if activeUser() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
+      function isChatMember() {
+        return activeUser()
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
+      }
+      allow read: if isChatMember();
+      allow create: if isChatMember()
+        && !recipientBlockedSender(chatId)
+        && request.resource.data.keys().hasOnly([
+          'uid','displayName','text','createdAt','photoData','photoMimeType',
+          'voiceNoteId','voiceMimeType','voiceDurationSeconds','type','storyId',
+          'storyThumbnail','storyOwnerUid','storyOwnerName','replyLabel'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt is timestamp
+        && (!('displayName' in request.resource.data)
+          || (request.resource.data.displayName is string && request.resource.data.displayName.size() <= 80))
+        && (!('text' in request.resource.data)
+          || (request.resource.data.text is string && request.resource.data.text.size() <= 3000))
+        && (!('photoData' in request.resource.data)
+          || (request.resource.data.photoData is string
+            && request.resource.data.photoData.size() <= 700000
+            && request.resource.data.photoData.matches('^data:image/(jpeg|png|webp);base64,.*')))
+        && (!('photoMimeType' in request.resource.data)
+          || request.resource.data.photoMimeType in ['image/jpeg','image/png','image/webp'])
+        && (!('voiceNoteId' in request.resource.data)
+          || (request.resource.data.voiceNoteId is string && request.resource.data.voiceNoteId.size() <= 200))
+        && (!('voiceMimeType' in request.resource.data)
+          || (request.resource.data.voiceMimeType is string && request.resource.data.voiceMimeType.size() <= 80))
+        && (!('voiceDurationSeconds' in request.resource.data)
+          || (request.resource.data.voiceDurationSeconds is number
+            && request.resource.data.voiceDurationSeconds >= 0
+            && request.resource.data.voiceDurationSeconds <= 300))
+        && (!('type' in request.resource.data)
+          || request.resource.data.type == 'storyReply')
+        && (!('storyId' in request.resource.data)
+          || (request.resource.data.storyId is string && request.resource.data.storyId.size() <= 128))
+        && (!('storyThumbnail' in request.resource.data)
+          || (request.resource.data.storyThumbnail is string && request.resource.data.storyThumbnail.size() <= 700000))
+        && (!('storyOwnerUid' in request.resource.data)
+          || (request.resource.data.storyOwnerUid is string && request.resource.data.storyOwnerUid.size() <= 128))
+        && (!('storyOwnerName' in request.resource.data)
+          || (request.resource.data.storyOwnerName is string && request.resource.data.storyOwnerName.size() <= 80))
+        && (!('replyLabel' in request.resource.data)
+          || request.resource.data.replyLabel == 'Replied to story')
+        && request.resource.data.keys().hasAny(['text','photoData','voiceNoteId','type']);
+      allow update: if isChatMember()
+        && resource.data.uid != request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy','readAt'])
+        && request.resource.data.readBy == request.auth.uid
+        && request.resource.data.readAt is timestamp;
+      allow update: if isChatMember()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deletedFor'])
+        && request.resource.data.deletedFor is list
+        && resource.data.get('deletedFor', []) is list
+        && !resource.data.get('deletedFor', []).hasAny([request.auth.uid])
+        && request.resource.data.deletedFor.hasAll(resource.data.get('deletedFor', []))
+        && request.auth.uid in request.resource.data.deletedFor
+        && request.resource.data.deletedFor.size() == resource.data.get('deletedFor', []).size() + 1;
+      allow update: if isChatMember()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deletedForEveryone','text','photoData','voiceNoteId','deletedAt'])
+        && request.resource.data.deletedForEveryone == true
+        && request.resource.data.text == ''
+        && (!('deletedAt' in request.resource.data) || request.resource.data.deletedAt is timestamp);
+      allow delete: if isChatMember()
+        && (resource.data.uid == request.auth.uid || isAdmin());
     }
     match /chats/{chatId} {
-      allow read: if activeUser() && request.auth.uid in resource.data.members;
-      allow create, update: if activeUser() && request.auth.uid in request.resource.data.members;
+      allow read: if activeUser()
+        && resource.data.members is list
+        && request.auth.uid in resource.data.members;
+      allow create: if activeUser()
+        && request.resource.data.keys().hasOnly(['members','updatedAt'])
+        && request.resource.data.members is list
+        && request.resource.data.members.size() == 2
+        && request.resource.data.members[0] is string
+        && request.resource.data.members[1] is string
+        && request.resource.data.members[0] != request.resource.data.members[1]
+        && request.auth.uid in request.resource.data.members
+        && (!('updatedAt' in request.resource.data)
+          || request.resource.data.updatedAt is timestamp);
+      allow update: if activeUser()
+        && resource.data.members is list
+        && resource.data.members.size() == 2
+        && request.auth.uid in resource.data.members
+        && request.resource.data.members is list
+        && request.resource.data.members.size() == 2
+        && request.resource.data.members.hasAll(resource.data.members)
+        && resource.data.members.hasAll(request.resource.data.members)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt'])
+        && request.resource.data.updatedAt is timestamp;
+      allow delete: if false;
     }
     match /groups/{groupId} {
       allow read: if activeUser() && request.auth.uid in resource.data.memberIds;
