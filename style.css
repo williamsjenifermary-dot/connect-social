@@ -134,7 +134,7 @@ body.dark .auth-view::before{opacity:1;background-image:repeating-linear-gradien
 body.dark .auth-card{background:rgba(24,34,53,.93)}
 body.dark .tab.active{background:#26354b;color:#bfdbfe}
 @media(max-width:760px){
- .topbar{height:60px;padding:0 16px}.brand{font-size:24px}main{width:calc(100% - 22px);margin:16px auto 90px}
+ .topbar{height:60px;padding:0 16px}.brand{font-size:24px}main{width:100%;margin:0 auto 90px}
  .layout{display:flex;flex-direction:column;gap:12px}.sidebar{position:fixed;z-index:30;left:0;right:0;bottom:0;top:auto;margin:0;padding:7px 5px calc(7px + env(safe-area-inset-bottom));border-radius:14px 14px 0 0;border:1px solid var(--line);border-bottom:0;box-shadow:0 -5px 22px rgba(20,35,65,.1);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
  .nav{font-size:11px;text-align:center;padding:10px 2px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  .content{max-width:none}.card{padding:17px;border-radius:14px}.post{padding:17px}.auth-view{min-height:calc(100vh - 95px);padding:18px 4px}.auth-card{padding:27px 21px}
@@ -2441,8 +2441,8 @@ body:has(.app #authView:not(.hidden)) .auth-card::-webkit-scrollbar{
 #friendsList .avatar{width:46px;height:46px;min-width:46px}
 @media(max-width:760px){
  .topbar{height:58px;padding:0 12px;gap:8px}.top-actions{gap:7px}.user-pill{display:none}
- main{width:100%;margin:10px auto 78px}.layout{display:block!important}.sidebar{display:none!important}
- .content{padding:0 10px 12px;max-width:none}
+ main{width:100%;margin:0 auto 78px}.layout{display:block!important}.sidebar{display:none!important}
+ .content{padding:0 0 12px;max-width:none}
  .mobile-bottom-nav{position:fixed;z-index:900;left:0;right:0;bottom:0;display:flex;align-items:stretch;justify-content:flex-start;gap:2px;height:66px;padding:5px 5px calc(5px + env(safe-area-inset-bottom,0px));overflow-x:auto;overflow-y:hidden;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -5px 20px rgba(20,35,65,.08);scrollbar-width:none}
  .mobile-bottom-nav::-webkit-scrollbar{display:none}
  .mobile-bottom-nav button{flex:1 0 65px;min-width:65px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:11px;background:transparent;color:var(--muted);font-weight:700}
@@ -4717,4 +4717,50 @@ body.story-open #userSearch{visibility:hidden!important}
 @media(min-width:768px){
   main{width:min(600px,calc(100% - 36px));max-width:600px;margin-left:auto;margin-right:auto}
   .app,.container,#homePage,.page{box-sizing:border-box}
+}
+
+
+/* <!-- v8 zero side padding --> */
+/* Remove horizontal gutters from every page/feed wrapper; card contents keep their own padding. */
+*{box-sizing:border-box}
+html,body{
+  margin:0!important;
+  padding:0!important;
+  width:100%!important;
+  max-width:100%!important;
+  overflow-x:hidden!important;
+}
+#app,.app,.container,main,.page,#homePage,.feed,#feed,#posts,#feedPage,
+.content,.layout{
+  width:100%!important;
+  max-width:none!important;
+  margin-left:0!important;
+  margin-right:0!important;
+  padding-left:0!important;
+  padding-right:0!important;
+}
+.stories-section,.composer,.create-post,.post,.post-card,
+#feedPage .stories-section,#feedPage .composer,#feedPage .post{
+  width:100%!important;
+  max-width:none!important;
+  margin-left:0!important;
+  margin-right:0!important;
+  border-radius:0!important;
+  box-sizing:border-box!important;
+}
+/* Keep spacing inside feed cards, never on their outer page wrappers. */
+.composer,.create-post,.post,.post-card,
+#feedPage .composer,#feedPage .post{
+  padding:14px!important;
+}
+.stories-section,#feedPage .stories-section{
+  padding:0 14px!important;
+}
+@media(min-width:768px){
+  main{
+    width:min(600px,100%)!important;
+    max-width:600px!important;
+    margin-left:auto!important;
+    margin-right:auto!important;
+  }
 }
