@@ -522,7 +522,7 @@ const STORY_DURATION_MS=15000;
 function stopStoryPlayback(){
   if(storyProgressTimer){clearTimeout(storyProgressTimer);storyProgressTimer=null;}
   if(stopStoryComments){stopStoryComments();stopStoryComments=null;}
-  const bar=document.querySelector(".story-viewer-progress span");
+  const bar=document.querySelector(".story-viewer-progress i");
   if(bar){bar.style.animation="none";bar.style.width="0%";}
 }
 function renderStoryComments(snapshot){
