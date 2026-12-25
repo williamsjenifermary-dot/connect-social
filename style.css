@@ -4643,3 +4643,8 @@ body.story-open #userSearch{visibility:hidden!important}
 
 /* v5 progress segment sizing override */
 .story-viewer-progress .story-progress-segment{display:block;flex:1 1 0;width:auto;height:3px;min-width:0;background:rgba(255,255,255,.35);overflow:hidden}.story-viewer-progress .story-progress-segment i{display:block;width:0;height:100%;background:#fff;border-radius:8px}
+
+
+/* Navigation page loading errors */
+.page-load-error{margin:10px 0;padding:11px 13px;border:1px solid rgba(239,68,68,.35);border-radius:12px;background:rgba(239,68,68,.09);color:#ffb4b4;font-size:13px;line-height:1.45}
+.page-load-error.hidden{display:none!important}
