@@ -153,19 +153,47 @@ document.addEventListener("click",e=>{
   e.preventDefault();
   openPublicProfile(b.dataset.profileUid);
 },true);
- let channelsReturnPage="feed";
+let channelsReturnPage="feed";
+const pageIdByKey={
+  feed:"feedPage",home:"feedPage",
+  search:"searchPage",find:"searchPage",
+  friends:"friendsPage",
+  chats:"chatsPage",message:"chatsPage",
+  channels:"channelsPage",
+  premium:"premiumComingSoonPage",
+  notifications:"notificationsPage",
+  reports:"reportsPage",
+  support:"supportPage",
+  admin:"adminPage",
+  profile:"profilePage"
+};
+function closeMobileMoreMenu(){
+  const menu=$("#mobileMoreMenu"),button=$("#mobileMoreBtn");
+  if(menu)menu.classList.add("hidden");
+  if(button)button.setAttribute("aria-expanded","false");
+}
 function setPage(page){
-  if(page!=='chats'&&typeof closeMessageActions==='function')closeMessageActions();
-  const lockedPage=page==="channels"||page==="premium";
+  const pageKey=String(page||"feed").toLowerCase();
+  const targetId=pageIdByKey[pageKey];
+  if(!targetId){console.warn("Unknown Connect Social page:",page);return;}
+  if(pageKey!=="chats"&&pageKey!=="message"&&typeof closeMessageActions==="function")closeMessageActions();
+  const lockedPage=pageKey==="channels"||pageKey==="premium";
   const visible=document.querySelector(".page:not(.hidden)");
   if(lockedPage&&visible&&visible.id!=="channelsPage"&&visible.id!=="premiumComingSoonPage"){
     channelsReturnPage=(visible.id||"feedPage").replace(/Page$/,"")||"feed";
   }
-  document.querySelectorAll(".nav[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
-  document.querySelectorAll(".mobile-bottom-nav [data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
-  const targetPage=page==="premium"?"premiumComingSoon":page;
-  document.querySelectorAll(".page").forEach(p=>show(p,p.id===targetPage+"Page"));
+  document.querySelectorAll(".page").forEach(section=>section.classList.add("hidden"));
+  const target=document.getElementById(targetId);
+  if(target)target.classList.remove("hidden");
+  const activeKey=pageKey==="find"?"search":pageKey==="message"?"chats":pageKey;
+  document.querySelectorAll(".nav[data-page],.mobile-bottom-nav [data-page]").forEach(button=>{
+    button.classList.toggle("active",button.dataset.page===activeKey);
+  });
   document.body.classList.toggle("channels-coming-soon-open",lockedPage);
+  closeMobileMoreMenu();
+  if(pageKey==="search"||pageKey==="find")loadFindFriends();
+  else if(pageKey==="friends")loadFriends();
+  else if(pageKey==="chats"||pageKey==="message")loadChats();
 }
 function closeChannelsComingSoon(){
   const target=channelsReturnPage&&channelsReturnPage!=="channels"&&channelsReturnPage!=="premiumComingSoon"?channelsReturnPage:"feed";
@@ -175,11 +203,27 @@ document.addEventListener("click",e=>{
   if(e.target.closest("#channelsComingSoonBack,#channelsComingSoonHome,#premiumComingSoonBack,#premiumComingSoonHome")){
     e.preventDefault();
     closeChannelsComingSoon();
+    return;
+  }
+  const navButton=e.target.closest("button[data-page]");
+  if(navButton&&navButton.id!=="mobileMoreBtn"){
+    e.preventDefault();
+    setPage(navButton.dataset.page);
+    return;
+  }
+  const menu=$("#mobileMoreMenu"),moreButton=$("#mobileMoreBtn");
+  if(menu&&!menu.classList.contains("hidden")&&!e.target.closest("#mobileMoreMenu")&&!e.target.closest("#mobileMoreBtn")){
+    closeMobileMoreMenu();
   }
 });
-document.querySelector(".mobile-bottom-nav")?.addEventListener("click",e=>{const b=e.target.closest("button[data-page]");if(b)setPage(b.dataset.page);});
-$("#mobileMoreBtn").onclick=()=>{const menu=$("#mobileMoreMenu");const open=menu.classList.toggle("hidden")===false;$("#mobileMoreBtn").setAttribute("aria-expanded",String(open));};
-$("#mobileMoreMenu").onclick=e=>{const b=e.target.closest("button[data-page]");if(b){setPage(b.dataset.page);$("#mobileMoreMenu").classList.add("hidden");$("#mobileMoreBtn").setAttribute("aria-expanded","false");}};
+$("#mobileMoreBtn").onclick=e=>{
+  e.preventDefault();
+  const menu=$("#mobileMoreMenu"),button=$("#mobileMoreBtn");
+  if(!menu)return;
+  const open=menu.classList.toggle("hidden")===false;
+  button.setAttribute("aria-expanded",String(open));
+};
+$("#mobileLogoutBtn").onclick=()=>$("#logoutBtn").click();
 $("#mobileLogoutBtn").onclick=()=>$("#logoutBtn").click();
 $("#headerNotifications").onclick=()=>setPage("notifications");
 $("#headerProfile").onclick=()=>setPage("profile");
@@ -809,6 +853,58 @@ async function loadFriendSuggestions(){try{
   const target=$("#friendSuggestions");
   if(target)target.innerHTML='<p class="muted">Could not load verified account suggestions: '+esc(e.message)+'</p>';
 }}
+
+async function loadFindFriends(){
+  const error=$("#findPageError");
+  if(error){error.textContent="";error.classList.add("hidden");}
+  try{
+    if(!me)throw new Error("Please sign in to find people.");
+    await loadFriendSuggestions();
+    const suggestions=$("#friendSuggestions");
+    if(suggestions&&suggestions.textContent.includes("Could not load verified account suggestions:")){
+      throw new Error(suggestions.textContent.replace("Could not load verified account suggestions:","").trim());
+    }
+  }catch(err){
+    if(error){error.textContent="Could not load Find: "+err.message;error.classList.remove("hidden");}
+    else if($("#searchResults"))$("#searchResults").innerHTML='<p class="muted">Could not load Find: '+esc(err.message)+'</p>';
+  }
+}
+async function loadFriends(){
+  const error=$("#friendsPageError");
+  if(error){error.textContent="";error.classList.add("hidden");}
+  try{
+    if(!me)throw new Error("Please sign in to view friends.");
+    const snapshot=await db.collection("users").doc(me.uid).collection("friends").get();
+    const users=await Promise.all(snapshot.docs.map(doc=>db.collection("users").doc(doc.id).get()));
+    const friends=users.filter(doc=>doc.exists&&doc.id!==me.uid).map(doc=>({...doc.data(),uid:doc.id}));
+    const heading=$("#friendsHeading");
+    if(heading)heading.textContent="Your friends ("+friends.length+")";
+    const list=$("#friendsList");
+    if(list)list.innerHTML=friends.map(friendListCard).join("")||'<p class="muted">No friends yet. Find people to connect.</p>';
+    if(typeof watchRequests==="function")watchRequests();
+  }catch(err){
+    if(error){error.textContent="Could not load Friends: "+err.message;error.classList.remove("hidden");}
+    else if($("#friendsList"))$("#friendsList").innerHTML='<p class="muted">Could not load Friends: '+esc(err.message)+'</p>';
+  }
+}
+async function loadChats(){
+  const error=$("#messagePageError");
+  if(error){error.textContent="";error.classList.add("hidden");}
+  try{
+    if(!me)throw new Error("Please sign in to view messages.");
+    const snapshot=await db.collection("users").doc(me.uid).collection("friends").get();
+    const users=await Promise.all(snapshot.docs.map(doc=>db.collection("users").doc(doc.id).get()));
+    const friends=users.filter(doc=>doc.exists&&doc.id!==me.uid).map(doc=>({...doc.data(),uid:doc.id}));
+    const liveProfiles=Object.fromEntries(friends.map(friend=>[friend.uid,friend]));
+    watchChatPreviews(friends.map(friend=>friend.uid));
+    watchChatPreviews.liveProfiles=liveProfiles;
+    renderChatContacts(friends);
+  }catch(err){
+    if(error){error.textContent="Could not load Messages: "+err.message;error.classList.remove("hidden");}
+    else if($("#chatContacts"))$("#chatContacts").innerHTML='<p class="muted">Could not load Messages: '+esc(err.message)+'</p>';
+  }
+}
+
 document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-follow-uid]");
   if(!b)return;
