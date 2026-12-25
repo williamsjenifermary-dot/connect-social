@@ -1,6 +1,6 @@
 // Connect Social Report Center and Support Chat
 (function(){
- const ADMIN_UID="8Ec4cV787gMZJljJTCL4CUXh9J03";
+ const ADMIN_UID="8Ec4cV787gMZLjlJTCL4CUXh9J03";
  const $=id=>document.getElementById(id);
  const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
  const stamp=v=>v&&v.toDate?v.toDate().toLocaleString():"Just now";
