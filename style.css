@@ -4764,3 +4764,78 @@ html,body{
     margin-right:auto!important;
   }
 }
+
+
+/* <!-- v9 true viewport edge-to-edge feed --> */
+/* The feed sits inside nested layout wrappers; break it out to the actual phone viewport. */
+@media(max-width:767px){
+  html,body,.app{
+    width:100%!important;
+    max-width:100%!important;
+    margin:0!important;
+    padding:0!important;
+    overflow-x:hidden!important;
+  }
+  .app>main,
+  .app main,
+  #homeView,
+  #homeView>.layout,
+  #homeView .content,
+  #feedPage{
+    width:100vw!important;
+    min-width:100vw!important;
+    max-width:100vw!important;
+    margin-left:calc(50% - 50vw)!important;
+    margin-right:calc(50% - 50vw)!important;
+    padding-left:0!important;
+    padding-right:0!important;
+    left:auto!important;
+    right:auto!important;
+    transform:none!important;
+    box-sizing:border-box!important;
+  }
+  #homeView>.layout{
+    display:block!important;
+    gap:0!important;
+  }
+  #homeView .content{
+    display:block!important;
+    min-width:100vw!important;
+    max-width:100vw!important;
+  }
+  #feedPage{
+    display:flex!important;
+    flex-direction:column!important;
+    gap:0!important;
+    overflow:visible!important;
+  }
+  #feedPage>.stories-section,
+  #feedPage>.composer,
+  #feedPage>#posts,
+  #feedPage #posts>.post,
+  #feedPage #posts>.post-card,
+  #feedPage .post,
+  #feedPage .post-card{
+    width:100vw!important;
+    min-width:100vw!important;
+    max-width:100vw!important;
+    margin-left:calc(50% - 50vw)!important;
+    margin-right:calc(50% - 50vw)!important;
+    border-radius:0!important;
+    box-sizing:border-box!important;
+  }
+  #feedPage>.stories-section{
+    padding-left:14px!important;
+    padding-right:14px!important;
+  }
+  #feedPage>.composer,
+  #feedPage #posts>.post,
+  #feedPage #posts>.post-card{
+    padding-left:14px!important;
+    padding-right:14px!important;
+  }
+  #feedPage>#posts{
+    padding-left:0!important;
+    padding-right:0!important;
+  }
+}
