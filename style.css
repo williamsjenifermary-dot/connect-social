@@ -4893,3 +4893,47 @@ body:has(.app #authView:not(.hidden)) main{
   box-sizing:border-box!important;
   background:#071426!important;
 }
+
+
+
+/* v2: make the actual login view and every ancestor reach the phone's bottom edge. */
+html,
+body{
+  background:#071426!important;
+  margin:0!important;
+  min-height:100dvh!important;
+}
+body:has(#authView:not(.hidden)),
+body:has(#authView:not(.hidden)) .app,
+body:has(#authView:not(.hidden)) main,
+body:has(#authView:not(.hidden)) #authView{
+  background:#071426!important;
+}
+body:has(#authView:not(.hidden)) .app{
+  min-height:100dvh!important;
+  height:auto!important;
+}
+body:has(#authView:not(.hidden)) main{
+  min-height:100dvh!important;
+  height:auto!important;
+  max-height:none!important;
+  margin-top:0!important;
+  margin-bottom:0!important;
+  padding-top:0!important;
+  padding-bottom:0!important;
+  overflow:visible!important;
+}
+#authView.auth-view{
+  display:flex!important;
+  min-height:100dvh!important;
+  height:auto!important;
+  max-height:none!important;
+  margin:0!important;
+  padding-top:0!important;
+  padding-bottom:40px!important;
+  box-sizing:border-box!important;
+  background:#071426!important;
+}
+#authView.auth-view>.auth-card{
+  background:#071426!important;
+}
