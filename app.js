@@ -2033,15 +2033,68 @@ function isUserOnline(p){
   else lastSeenMs=Date.parse(p.lastSeen);
   return Number.isFinite(lastSeenMs)&&Date.now()-lastSeenMs<120000;
 }
-auth.onAuthStateChanged(async u=>{me=u;const headerActions=$("#headerAccountActions");if(headerActions)headerActions.classList.add("hidden");if(stopAccountStatus){stopAccountStatus();stopAccountStatus=null;}if(!u){show($("#authView"),true);show($("#homeView"),false);[stopPosts,stopMessages,stopRequests,stopFriends,stopNotifications,stopSearch].forEach(f=>f&&f());if(watchFriends.presenceStops)watchFriends.presenceStops.forEach(unsub=>unsub());watchFriends.presenceStops=[];if(window.connectStopNotifications)window.connectStopNotifications();return;}try{let suspensionHandled=false,suspensionReason="";const handleSuspension=()=>{if(suspensionHandled)return;suspensionHandled=true;alert("This Connect Social account is suspended. Reason: "+(suspensionReason||"Community rules review")+". Contact the app administrator if you believe this is a mistake.");auth.signOut();};stopAccountStatus=db.collection("users").doc(u.uid).onSnapshot(s=>{if(s.exists&&s.data().suspended===true){suspensionReason=s.data().suspensionReason||"";handleSuspension();}});const accountSnap=await db.collection("users").doc(u.uid).get();if(accountSnap.exists&&accountSnap.data().suspended===true){suspensionReason=accountSnap.data().suspensionReason||"";handleSuspension();return;}await loadProfile();show($("#authView"),false);show($("#homeView"),true);if(headerActions)headerActions.classList.remove("hidden");setPage("feed");watchPosts();watchMyProfilePosts();watchStories();watchRequests();watchFriends();if(window.connectWatchNotifications)window.connectWatchNotifications();else watchNotifications();loadFriendSuggestions();loadOwnFollowStats();await presence(true);
-if(window.presenceTimer)clearInterval(window.presenceTimer);
-window.presenceTimer=setInterval(()=>{if(document.visibilityState==="visible")presence(true);},30000);
-if(!window.connectPresenceHandlersInstalled){
- window.connectPresenceHandlersInstalled=true;
- document.addEventListener("visibilitychange",()=>presence(document.visibilityState==="visible"));
- window.addEventListener("pagehide",()=>presence(false));
- window.addEventListener("beforeunload",()=>presence(false));
-}}catch(e){console.error(e);alert("Connect could not load your profile. Check Firebase setup and security rules: "+e.message);}});
+auth.onAuthStateChanged(async u=>{
+  me=u;
+  const headerActions=$("#headerAccountActions");
+  const mobileNav=document.querySelector(".mobile-bottom-nav");
+  const setScreen=authenticated=>{
+    show($("#authView"),!authenticated);
+    show($("#homeView"),authenticated);
+    show(mobileNav,authenticated);
+    if(headerActions)headerActions.classList.toggle("hidden",!authenticated);
+    document.body.classList.toggle("authenticated",authenticated);
+  };
+  if(stopAccountStatus){stopAccountStatus();stopAccountStatus=null;}
+  if(!u){
+    setScreen(false);
+    if(window.presenceTimer){clearInterval(window.presenceTimer);window.presenceTimer=null;}
+    [stopPosts,stopMessages,stopRequests,stopFriends,stopNotifications,stopSearch].forEach(f=>f&&f());
+    if(watchFriends.presenceStops)watchFriends.presenceStops.forEach(unsub=>unsub());
+    watchFriends.presenceStops=[];
+    if(window.connectStopNotifications)window.connectStopNotifications();
+    return;
+  }
+  setScreen(false);
+  try{
+    let suspensionHandled=false,suspensionReason="";
+    const handleSuspension=()=>{
+      if(suspensionHandled)return;
+      suspensionHandled=true;
+      alert("This Connect Social account is suspended. Reason: "+(suspensionReason||"Community rules review")+". Contact the app administrator if you believe this is a mistake.");
+      auth.signOut();
+    };
+    stopAccountStatus=db.collection("users").doc(u.uid).onSnapshot(s=>{
+      if(s.exists&&s.data().suspended===true){
+        suspensionReason=s.data().suspensionReason||"";
+        handleSuspension();
+      }
+    });
+    const accountSnap=await db.collection("users").doc(u.uid).get();
+    if(accountSnap.exists&&accountSnap.data().suspended===true){
+      suspensionReason=accountSnap.data().suspensionReason||"";
+      handleSuspension();
+      return;
+    }
+    await loadProfile();
+    setScreen(true);
+    setPage("feed");
+    watchPosts();watchMyProfilePosts();watchStories();watchRequests();watchFriends();
+    if(window.connectWatchNotifications)window.connectWatchNotifications();else watchNotifications();
+    loadFriendSuggestions();loadOwnFollowStats();await presence(true);
+    if(window.presenceTimer)clearInterval(window.presenceTimer);
+    window.presenceTimer=setInterval(()=>{if(document.visibilityState==="visible")presence(true);},30000);
+    if(!window.connectPresenceHandlersInstalled){
+      window.connectPresenceHandlersInstalled=true;
+      document.addEventListener("visibilitychange",()=>presence(document.visibilityState==="visible"));
+      window.addEventListener("pagehide",()=>presence(false));
+      window.addEventListener("beforeunload",()=>presence(false));
+    }
+  }catch(e){
+    console.error(e);
+    setScreen(false);
+    alert("Connect could not load your profile. Check Firebase setup and security rules: "+e.message);
+  }
+});
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));
 
 // Welcome-screen sign-up shortcut uses the existing sign-up tab and auth flow.
