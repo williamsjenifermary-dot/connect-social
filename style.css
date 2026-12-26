@@ -4864,3 +4864,32 @@ body{
 .app:has(#authView:not(.hidden)) .auth-card{
   background:var(--bg)!important;
 }
+
+
+/* Connect Social login bottom-edge hard override (real auth container: #authView). */
+html,
+body{
+  background:#071426!important;
+  margin:0!important;
+  min-height:100dvh!important;
+}
+body:has(.app #authView:not(.hidden)),
+body:has(.app #authView:not(.hidden)) .app,
+body:has(.app #authView:not(.hidden)) main{
+  background:#071426!important;
+}
+body:has(.app #authView:not(.hidden)) .app{
+  min-height:100dvh!important;
+}
+body:has(.app #authView:not(.hidden)) main{
+  min-height:calc(100dvh - 60px)!important;
+}
+#authView.auth-view{
+  min-height:100dvh!important;
+  height:auto!important;
+  max-height:none!important;
+  margin:0!important;
+  padding-bottom:40px!important;
+  box-sizing:border-box!important;
+  background:#071426!important;
+}
