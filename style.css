@@ -4923,7 +4923,7 @@ body:has(#authView:not(.hidden)) main{
   padding-bottom:0!important;
   overflow:visible!important;
 }
-#authView.auth-view{
+#authView.auth-view:not(.hidden){
   display:flex!important;
   min-height:100dvh!important;
   height:auto!important;
@@ -4934,6 +4934,7 @@ body:has(#authView:not(.hidden)) main{
   box-sizing:border-box!important;
   background:#071426!important;
 }
+#authView.auth-view.hidden{display:none!important;}
 #authView.auth-view>.auth-card{
   background:#071426!important;
 }
