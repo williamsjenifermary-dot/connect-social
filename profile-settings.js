@@ -17,6 +17,8 @@
     originalRenderProfile();
     if (!profile) return;
     byId("profileUsername").value = profile.username || "";
+    byId("profileLocation").value = profile.location || "";
+    byId("profileWebsite").value = profile.website || "";
     byId("profileGender").value = profile.gender || "unspecified";
     setupProfileCountryPicker();
     setProfileCountryValue(profile.country || "");
@@ -230,6 +232,8 @@ function compressCover(file) {
       if (username.length < 2) throw new Error("Username must contain at least 2 valid characters.");
       const displayName = byId("displayName").value.trim().slice(0, 40) || username;
       const bio = byId("bioInput").value.trim().slice(0, 160);
+      const location = byId("profileLocation").value.trim().slice(0, 100);
+      const website = byId("profileWebsite").value.trim().slice(0, 200);
       const gender = byId("profileGender").value;
       const countryLabel = byId("profileCountryValue").textContent.trim();
       const country = byId("signupCountry")?.value || (countryLabel === "Select your country" ? "" : countryLabel);
@@ -307,6 +311,8 @@ if (coverFile) {
         usernameLower: username,
         displayName,
         bio,
+        location,
+        website,
         gender,
         country,
         showAgePublicly,
@@ -318,7 +324,7 @@ if (coverFile) {
       await db.collection("users").doc(me.uid).collection("private").doc("details").set({age}, {merge:true});
       message("profileSaveMessage", "Updating your account…");
       await me.updateProfile({ displayName });
-      profile = { ...profile, username, displayName, bio, photoURL, coverPhotoURL, gender, country, showAgePublicly, age: showAgePublicly ? age : undefined };
+      profile = { ...profile, username, displayName, bio, location, website, photoURL, coverPhotoURL, gender, country, showAgePublicly, age: showAgePublicly ? age : undefined };
       byId("avatarInput").value = "";
       renderProfile();
       message("profileSaveMessage", "Your profile has been saved.");
