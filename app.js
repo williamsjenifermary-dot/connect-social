@@ -1023,7 +1023,7 @@ function watchChatPreviews(friendIds){
   chatPreviewStops=[];
   friendIds.forEach(uid=>{
     const ref=db.collection("chats").doc(chatId(me.uid,uid)).collection("messages");
-    const stop=ref.orderBy("createdAt","desc").limit(50).onSnapshot(snapshot=>{
+    const stop=ref.orderBy("createdAt","desc").onSnapshot(snapshot=>{
       const docs=snapshot.docs;
       const latest=docs.find(d=>!(Array.isArray(d.data().deletedFor)&&d.data().deletedFor.includes(me.uid)));
       const unread=docs.filter(d=>{
@@ -1121,6 +1121,16 @@ function watchFriends(){
   if(stopNotifications)watchNotifications();
  },error=>console.error("Friends list could not load:",error));
 }
+async function markChatMessagesRead(uid){
+  const ref=db.collection("chats").doc(chatId(me.uid,uid)).collection("messages");
+  const snap=await ref.get();
+  const unread=snap.docs.filter(d=>{const m=d.data();return m.uid!==me.uid&&m.readBy!==me.uid&&m.deletedForEveryone!==true&&!(Array.isArray(m.deletedFor)&&m.deletedFor.includes(me.uid));});
+  for(let i=0;i<unread.length;i+=450){
+    const batch=db.batch();
+    unread.slice(i,i+450).forEach(d=>batch.update(d.ref,{readBy:me.uid,readAt:serverTime()}));
+    await batch.commit();
+  }
+}
 async function openFriendChat(uid){
   closeMessageActions();
   try{
@@ -1145,6 +1155,7 @@ async function openFriendChat(uid){
     show($("#chatFriendsView"),false);
     show($("#chatConversationView"),true);
     await db.collection("chats").doc(chatId(me.uid,uid)).set({members:[me.uid,uid]},{merge:true});
+    await markChatMessagesRead(uid);
     watchMessages();
     watchTyping();
   }catch(err){alert("Could not open chat: "+err.message);}
