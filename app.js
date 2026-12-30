@@ -155,7 +155,7 @@ document.addEventListener("click",e=>{
 },true);
 let channelsReturnPage="feed";
 const pageIdByKey={
-  feed:"feedPage",home:"feedPage",
+  feed:"feedPage",home:"feedPage",create:"feedPage",
   search:"searchPage",find:"searchPage",
   friends:"friendsPage",
   chats:"chatsPage",message:"chatsPage",
@@ -219,10 +219,14 @@ function setPage(page){
   document.querySelectorAll(".page").forEach(section=>section.classList.add("hidden"));
   const target=document.getElementById(targetId);
   if(target)target.classList.remove("hidden");
-  const activeKey=pageKey==="find"?"search":pageKey==="message"?"chats":pageKey;
+  const activeKey=pageKey==="find"?"search":pageKey==="message"?"chats":pageKey==="create"?"create":pageKey;
   document.querySelectorAll(".nav[data-page],.mobile-bottom-nav [data-page]").forEach(button=>{
     button.classList.toggle("active",button.dataset.page===activeKey);
   });
+  if(pageKey==="create"){
+    const composer=document.querySelector("#feedPage .composer");
+    if(composer)requestAnimationFrame(()=>{composer.scrollIntoView({behavior:"smooth",block:"center"});const input=document.getElementById("postText");if(input)input.focus({preventScroll:true});});
+  }
   document.body.classList.toggle("channels-coming-soon-open",lockedPage);
   closeMobileMoreMenu();
   if(pageKey==="search"||pageKey==="find")loadFindFriends();
