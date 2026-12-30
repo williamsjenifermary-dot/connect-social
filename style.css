@@ -4940,7 +4940,7 @@ body:has(#authView:not(.hidden)) main{
 }
 
 /* Connect Social profile editor — screenshot-inspired mobile layout */
-#profileSettingsArea{position:fixed!important;inset:0!important;z-index:120!important;overflow-y:auto!important;overscroll-behavior:contain;background:#071426!important;color:#f3f7ff!important;padding:0 0 calc(92px + env(safe-area-inset-bottom))!important;box-sizing:border-box!important}
+#profileSettingsArea{position:fixed!important;inset:0!important;z-index:120!important;overflow-y:auto!important;overscroll-behavior:contain;background:#071426!important;color:#f3f7ff!important;padding:0 0 calc(100px + env(safe-area-inset-bottom))!important;box-sizing:border-box!important}
 #profileSettingsArea .profile-settings-fullscreen-header{position:sticky;top:0;z-index:8;display:flex;align-items:center;gap:14px;padding:14px 18px;background:rgba(7,20,38,.96);border-bottom:1px solid rgba(96,165,250,.12);backdrop-filter:blur(14px)}
 #profileSettingsArea .profile-settings-fullscreen-header h2{margin:0;font-size:19px;color:#f8fbff}
 #profileSettingsArea .profile-settings-fullscreen-header p{margin:2px 0 0;color:#91a8c8;font-size:12px}
@@ -4953,18 +4953,18 @@ body:has(#authView:not(.hidden)) main{
 #profileSettingsArea .profile-panel h3{font-size:25px;letter-spacing:-.5px;color:#f5f8ff;margin:4px 0 5px}
 #profileSettingsArea .profile-panel-intro{color:#91a8c8;margin:0 0 22px}
 #profileSettingsArea .profile-cover-composer{position:relative;margin:0 -1px 24px;padding-bottom:2px}
-#profileSettingsArea .cover-photo-preview{height:clamp(145px,39vw,225px);margin:0;border:0;border-radius:14px;background:linear-gradient(135deg,#17365e,#102748 55%,#0a1b35);color:#9db2d2}
+#profileSettingsArea .cover-photo-preview{height:160px;min-height:160px;max-height:160px;margin:0;border:0;border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#17365e,#102748 55%,#0a1b35);color:#9db2d2}
 #profileSettingsArea .cover-photo-upload{position:absolute;right:12px;bottom:78px;z-index:2;padding:9px 12px;border:1px solid rgba(255,255,255,.2);border-radius:12px;background:rgba(8,24,49,.86);color:#f8fbff;font-size:13px;font-weight:700}
 #profileSettingsArea .cover-photo-upload input,#profileSettingsArea .profile-photo-camera input{display:none}
-#profileSettingsArea .profile-photo-overlap{position:relative;width:clamp(112px,26vw,150px);height:clamp(112px,26vw,150px);margin-top:-57px;margin-left:0;border:5px solid #071426;border-radius:50%;background:#102747;box-shadow:0 0 0 4px #2563eb;overflow:hidden;z-index:3}
-#profileSettingsArea .profile-photo-overlap .avatar.large{width:100%;height:100%;min-width:0;margin:0;border:0;border-radius:50%;font-size:42px}
-#profileSettingsArea .profile-photo-overlap .avatar.large img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+#profileSettingsArea .profile-photo-overlap{position:relative;width:96px;height:96px;min-width:96px;min-height:96px;margin-top:-48px;margin-left:16px;border:0;border-radius:50%;background:#102747;box-shadow:0 0 0 4px #2563eb;overflow:hidden;z-index:3}
+#profileSettingsArea .profile-photo-overlap .avatar.large{width:96px;height:96px;min-width:96px;min-height:96px;margin:0;border:0;border-radius:50%;font-size:0;overflow:hidden}
+#profileSettingsArea .profile-photo-overlap .avatar.large img{display:block;width:96px;height:96px;min-width:96px;min-height:96px;max-width:96px;max-height:96px;object-fit:cover;border-radius:50%;border:0}
 #profileSettingsArea .profile-photo-camera{position:absolute;left:clamp(122px,29vw,160px);bottom:13px;z-index:4;width:40px;height:40px;display:grid;place-items:center;border:2px solid #dceaff;border-radius:50%;background:#1765db;color:#fff;font-size:20px}
 #profileSettingsArea .profile-photo-text{display:block;text-align:right;margin-top:-34px;margin-bottom:18px;color:#60a5fa;font-weight:700}
 #profileSettingsArea .profile-panel>label:not(.setting-switch){display:block;margin:15px 0 6px;color:#91a8c8;font-size:13px;font-weight:600}
 #profileSettingsArea .profile-panel input:not([type=checkbox]):not([type=file]),#profileSettingsArea .profile-panel textarea,#profileSettingsArea .profile-panel select{width:100%;min-height:48px;margin-top:6px;padding:12px 14px;border:1px solid #263f65;border-radius:12px;background:#0b1b34;color:#f3f7ff;box-sizing:border-box;font-size:15px}
 #profileSettingsArea .profile-panel textarea{min-height:96px;resize:vertical}
-#profileSettingsArea #saveProfile{position:fixed;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:125;width:auto;max-width:728px;margin:0 auto;padding:15px 18px;border:1px solid rgba(147,197,253,.22);border-radius:14px;background:linear-gradient(115deg,#1765e8,#0750c8 65%,#2563eb);color:#fff;font-size:17px;font-weight:800;box-shadow:0 8px 25px rgba(0,76,210,.4)}
+#profileSettingsArea #saveProfile{position:sticky;bottom:80px;z-index:10;display:block;width:100%;max-width:none;margin:20px 0 0;padding:15px 18px;border:0;border-radius:14px;background:#2D7DFF;color:#fff;font-size:17px;font-weight:800;box-shadow:0 8px 25px rgba(0,76,210,.35)}
 #profileSettingsArea #saveProfile:disabled{opacity:.65}
-@media(min-width:761px){#profileSettingsArea .profile-settings-layout{max-width:900px}#profileSettingsArea #saveProfile{left:50%;transform:translateX(-50%)}}
+@media(min-width:761px){#profileSettingsArea .profile-settings-layout{max-width:900px}}
 @media(max-width:390px){#profileSettingsArea .profile-panel{padding:17px 13px 22px}#profileSettingsArea .profile-tab{font-size:10px;padding:10px 2px}#profileSettingsArea .cover-photo-upload{font-size:11px;padding:8px}}
