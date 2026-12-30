@@ -7,7 +7,7 @@
 </head>
 <body>
 <div class="app">
-<header class="topbar"><div class="brand" id="topbarBrand">Connect Social<span>•</span></div><div class="top-actions"><div id="headerAccountActions" class="header-account-actions hidden"><button type="button" id="headerNotifications" class="header-icon-btn" aria-label="Notifications" title="Notifications">🔔<i id="headerNotificationDot"></i></button><button type="button" id="headerProfile" class="header-profile-btn" aria-label="My profile" title="My profile"><span id="headerProfileAvatar" class="header-avatar">👤</span></button></div><span id="currentUser" class="user-pill">Guest</span><button id="themeBtn" class="secondary">🌙 Dark</button></div></header>
+<header class="topbar"><div class="brand" id="topbarBrand">Connect Social<span>•</span></div><div class="top-actions"><button type="button" id="mobileMoreBtn" class="top-more-btn" aria-label="More options" aria-expanded="false">•••</button><div id="headerAccountActions" class="header-account-actions hidden"><button type="button" id="headerNotifications" class="header-icon-btn" aria-label="Notifications" title="Notifications">🔔<i id="headerNotificationDot"></i></button><button type="button" id="headerProfile" class="header-profile-btn" aria-label="My profile" title="My profile"><span id="headerProfileAvatar" class="header-avatar">👤</span></button></div><span id="currentUser" class="user-pill">Guest</span><button id="themeBtn" class="secondary">🌙 Dark</button></div></header>
 <main>
 <section id="authView" class="view auth-view"><div class="card auth-card">
 <div class="auth-brand" id="authBrand">Connect<span>•</span></div>
@@ -438,7 +438,7 @@
     </div>
   </div>
   </div>
-</section></div><nav class="mobile-bottom-nav hidden" aria-label="Main navigation"><button class="active" data-page="feed"><span>🏡</span><small>Home</small></button><button data-page="search"><span>🔍</span><small>Find</small></button><button data-page="friends"><span>👥</span><small>Friends</small></button><button data-page="chats"><span class="mobile-nav-icon">💬<i id="mobileMessageBadge" class="mobile-nav-count"></i></span><small>Message</small></button><button type="button" id="mobileMoreBtn" aria-expanded="false"><span class="mobile-nav-icon">•••<i id="mobileNotificationDot" class="mobile-nav-dot"></i></span><small>More</small></button></nav><div id="mobileMoreMenu" class="mobile-more-menu hidden"><button data-page="channels">📣 Channels</button><button data-page="notifications">🔔 Notifications <i id="mobileNotificationMenuDot" class="mobile-nav-dot"></i></button><button data-page="reports">⚑ Report Center</button><button data-page="support">? Live Support</button><button id="mobileAdminNav" class="hidden" data-page="admin">🛡️ Admin</button><button data-page="profile">👤 My Profile</button><button data-page="premium">💎 Premium Verification</button><button id="mobileLogoutBtn" type="button">↪ Log out</button></div></section>
+</section></div><div id="bottomNavigationMount"></div><div id="mobileMoreMenu" class="mobile-more-menu hidden"><button data-page="channels">📣 Channels</button><button data-page="notifications">🔔 Notifications <i id="mobileNotificationMenuDot" class="mobile-nav-dot"></i></button><button data-page="reports">⚑ Report Center</button><button data-page="support">? Live Support</button><button id="mobileAdminNav" class="hidden" data-page="admin">🛡️ Admin</button><button data-page="profile">👤 My Profile</button><button data-page="premium">💎 Premium Verification</button><button id="mobileLogoutBtn" type="button">↪ Log out</button></div></section>
 </main></div>
 <div id="chatMenu" aria-label="Chat options"></div>
 <div id="chatPhotoViewer" class="chat-photo-viewer hidden" role="dialog" aria-modal="true" aria-label="Photo viewer">
@@ -454,7 +454,7 @@
 <script>
 const firebaseConfig={apiKey:"AIzaSyBKTeql4DWdavKlf8RUtK_zsQGuVR0Xx9k",authDomain:"connect-social-63050.firebaseapp.com",projectId:"connect-social-63050",storageBucket:"connect-social-63050.firebasestorage.app",messagingSenderId:"395434232620",appId:"1:395434232620:web:592cefecd342974918ba89",measurementId:"G-FXS0D0Y991"};
 firebase.initializeApp(firebaseConfig);
-</script><script src="app.js?v=unread-badges-20261230"></script><script src="notification-center.js?v=unread-badges-20261230"></script>
+</script><script src="bottom-navigation.js?v=shared-bottom-nav-20261230"></script><script src="app.js?v=shared-bottom-nav-20261230"></script><script src="notification-center.js?v=shared-bottom-nav-20261230"></script>
 <script src="profile-settings.js?v=profile-editor-redesign-20261229"></script>
 <script src="premium.js?v=premium-email-verification-gate-20261130"></script><script src="premium-subscription.js?v=automatic-premium-expiry-20261201"></script><script src="admin.js?v=manual-verification-audit-20261201"></script><script src="premium-admin.js?v=test-transaction-dashboard-20261201"></script><script src="premium-subscription-admin.js?v=premium-admin-panel-20261201"></script><script src="support-center.js?v=security-admin-uid-fix-20261226"></script><script src="refresh.js?v=verified-search-live-audit-20261223"></script>
 <script src="back-navigation.js?v=universal-back-navigation-20261204"></script>
