@@ -61,7 +61,7 @@ function personCard(p,action,label,mutualMarkup=""){
       '<button type="button" class="profile-open person-avatar-link" data-profile-uid="'+esc(p.uid)+'">'+photoWithPresence+'</button>'+
       '<div class="person-info">'+
         '<button type="button" class="profile-open person-name-link" data-profile-uid="'+esc(p.uid)+'">'+
-          '<b>'+verifiedName(p.uid,p.displayName||p.username,p.verified)+'</b>'+
+          '<b class="chat-contact-name '+((chatPreviewData[p.uid]&&chatPreviewData[p.uid].unread)?"has-unread":"")+'">'+verifiedName(p.uid,p.displayName||p.username,p.verified)+'</b>'+
         '</button>'+
         '<small>@'+esc(p.username||"")+'</small>'+mutualMarkup+
       '</div>'+
@@ -1002,6 +1002,11 @@ function formatChatListTime(value){
   const sameDay=date.toDateString()===now.toDateString();
   return sameDay?date.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}):date.toLocaleDateString([], {day:"numeric",month:"short"});
 }
+function updateTotalUnreadMessages(){
+ const total=Object.values(chatPreviewData).reduce((sum,item)=>sum+(Number(item&&item.unread)||0),0);
+ const label=total>99?"99+":String(total);
+ ["messageBadge","mobileMessageBadge"].forEach(id=>{const el=document.getElementById(id);if(el){el.textContent=total?label:"";el.classList.toggle("is-visible",total>0);}});
+}
 function chatListPreview(message,friendUid){
   if(!message)return {text:"",time:"",receipt:"",unread:0};
   const mine=message.uid===me.uid;
@@ -1028,6 +1033,7 @@ function watchChatPreviews(friendIds){
       const preview=latest?chatListPreview(latest.data(),uid):{text:"",time:"",receipt:"",unread:0};
       preview.unread=unread;
       chatPreviewData[uid]=preview;
+      updateTotalUnreadMessages();
       const profiles=Object.values(watchChatPreviews.liveProfiles||{});
       if(profiles.length)renderChatContacts(profiles);
     },err=>{console.warn("Chat preview listener failed for "+uid+":",err);showPageDiagnostic("chatsPage",err,"Chat preview permission/listener error");});
@@ -1065,7 +1071,7 @@ function renderChatContacts(list){
       (p.showOnlineStatus===false?avatar(p.photoURL||p.profilePicture||p.avatar,p.displayName||p.username,p.gender):'<span class="chat-avatar-wrap">'+avatar(p.photoURL||p.profilePicture||p.avatar,p.displayName||p.username,p.gender)+(onlineNow?'<i class="chat-active-dot is-online" aria-label="Active now"></i>':"")+'</span>')+
       '<span class="contact-copy"><b>'+verifiedName(p.uid,p.displayName||p.username,p.verified)+'</b>'+
       '<small class="chat-presence-text '+(friendPresenceText(p).online?'is-online':'is-offline')+'">'+esc(friendPresenceText(p).text)+'</small>'+
-      (chatPreviewData[p.uid]&&chatPreviewData[p.uid].text?'<small class="chat-last-preview">'+esc(chatPreviewData[p.uid].text)+'</small>':'')+
+      (chatPreviewData[p.uid]&&chatPreviewData[p.uid].text?'<small class="chat-last-preview '+(chatPreviewData[p.uid].unread?"has-unread":"")+'">'+esc(chatPreviewData[p.uid].text)+'</small>':'')+
       (chatPreviewData[p.uid]&&chatPreviewData[p.uid].receipt?'<small class="chat-list-receipt">'+esc(chatPreviewData[p.uid].receipt)+'</small>':'')+
       '</span>'+
       (chatPreviewData[p.uid]&&chatPreviewData[p.uid].time?'<small class="chat-list-time">'+esc(chatPreviewData[p.uid].time)+'</small>':'')+
@@ -1120,6 +1126,7 @@ async function openFriendChat(uid){
   try{
     if(chatPreviewData[uid]){
       chatPreviewData[uid].unread=0;
+      updateTotalUnreadMessages();
       const friends=Object.values(watchChatPreviews.liveProfiles||{});
       if(friends.length)renderChatContacts(friends);
     }
@@ -1959,7 +1966,7 @@ function watchNotifications(){
     .onSnapshot(s=>{
       const visibleDocs=s.docs.filter(d=>{const n=d.data(),p=chatPreferences[n.from]||{};return n.type!=="message"||(p.notificationsEnabled!==false&&p.restricted!==true&&p.blocked!==true);});
       const unread=visibleDocs.filter(d=>!d.data().read).length;
-      $("#notificationBadge").textContent=unread?String(unread):"";const headerDot=$("#headerNotificationDot");if(headerDot)headerDot.classList.toggle("has-unread",unread>0);
+      const notificationBadge=$("#notificationBadge");if(notificationBadge){notificationBadge.textContent="";notificationBadge.classList.toggle("is-visible",unread>0);}const mobileNotificationDot=$("#mobileNotificationDot");if(mobileNotificationDot)mobileNotificationDot.classList.toggle("is-visible",unread>0);const mobileMenuDot=$("#mobileNotificationMenuDot");if(mobileMenuDot)mobileMenuDot.classList.toggle("is-visible",unread>0);const headerDot=$("#headerNotificationDot");if(headerDot)headerDot.classList.toggle("has-unread",unread>0);
 
       $("#notifications").innerHTML=visibleDocs.map(d=>{
         const n=d.data();
