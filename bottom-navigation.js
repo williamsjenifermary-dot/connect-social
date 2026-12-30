@@ -13,6 +13,6 @@ function mount(){
   <button type="button" data-page="profile" aria-label="Profile"><span id="mobileProfileIcon" class="bottom-nav-profile">👤</span><small>Profile</small></button>
  </nav>`;
 }
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
+mount();
 window.ConnectSocialBottomNavigation={mount};
 })();
