@@ -36,11 +36,9 @@
       return true;
     });
     const unread=docs.filter(d=>d.data().read!==true).length;
-    const badge=$id("notificationBadge"),dot=$id("headerNotificationDot"),mobileDot=$id("mobileNotificationDot"),menuDot=$id("mobileNotificationMenuDot");
+    const badge=$id("notificationBadge"),mobileDot=$id("mobileNotificationBadge");
     if(badge){badge.textContent="";badge.classList.toggle("is-visible",unread>0);}
-    if(dot)dot.classList.toggle("has-unread",unread>0);
-    if(mobileDot)mobileDot.classList.toggle("is-visible",unread>0);
-    if(menuDot)menuDot.classList.toggle("is-visible",unread>0);
+    if(mobileDot){mobileDot.textContent=unread>99?"99+":String(unread);mobileDot.classList.toggle("is-visible",unread>0);}
     document.querySelectorAll("[data-notification-filter]").forEach(b=>b.classList.toggle("active",b.dataset.notificationFilter===filter));
     const mark=$id("markAllRead");if(mark)mark.disabled=unread===0;
     if(!visible.length){
