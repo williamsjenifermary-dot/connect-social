@@ -23,6 +23,7 @@
     setupProfileCountryPicker();
     setProfileCountryValue(profile.country || "");
     byId("profileShowAge").checked = profile.showAgePublicly === true;
+    byId("profileShowLocation").checked = profile.showLocationPublicly !== false;
     db.collection("users").doc(me.uid).collection("private").doc("details").get().then(s => {
       if (s.exists) byId("profileAge").value = s.data().age || "";
     }).catch(err => console.warn("Could not load private age setting:", err));
@@ -239,6 +240,7 @@ function compressCover(file) {
       const country = byId("signupCountry")?.value || (countryLabel === "Select your country" ? "" : countryLabel);
       const age = Number(byId("profileAge").value);
       const showAgePublicly = byId("profileShowAge").checked;
+      const showLocationPublicly = byId("profileShowLocation").checked;
       if (!["male", "female", "unspecified"].includes(gender)) throw new Error("Choose a gender option.");
       if (!Number.isInteger(age) || age < 13 || age > 120) throw new Error("Enter a valid age (13–120).");
 
@@ -312,6 +314,7 @@ if (coverFile) {
         displayName,
         bio,
         location,
+        showLocationPublicly,
         website,
         gender,
         country,
@@ -324,7 +327,7 @@ if (coverFile) {
       await db.collection("users").doc(me.uid).collection("private").doc("details").set({age}, {merge:true});
       message("profileSaveMessage", "Updating your account…");
       await me.updateProfile({ displayName });
-      profile = { ...profile, username, displayName, bio, location, website, photoURL, coverPhotoURL, gender, country, showAgePublicly, age: showAgePublicly ? age : undefined };
+      profile = { ...profile, username, displayName, bio, location, showLocationPublicly, website, photoURL, coverPhotoURL, gender, country, showAgePublicly, age: showAgePublicly ? age : undefined };
       byId("avatarInput").value = "";
       renderProfile();
       message("profileSaveMessage", "Your profile has been saved.");
