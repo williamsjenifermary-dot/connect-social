@@ -5037,3 +5037,6 @@ body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .mobile-bot
  #profileSettingsArea .profile-settings-nav .profile-tab{font-size:12px!important;padding:11px 12px!important}
  #profileSettingsArea .cover-photo-upload{font-size:11px!important;padding:8px 10px!important}
 }
+
+/* Keep the shared app navigation above the profile editor's scroll layer. */
+#profileSettingsArea{z-index:850!important;padding-bottom:100px!important}
