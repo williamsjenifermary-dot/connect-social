@@ -290,21 +290,24 @@
           <div id="coverPhotoPreview" class="cover-photo-preview">Add a cover photo</div>
           <label class="cover-photo-upload">▧ Change cover photo<input id="coverPhotoInput" type="file" accept="image/*"></label>
           <div class="profile-photo-overlap"><div class="avatar large" id="profileAvatar">?</div></div>
-          <label class="profile-photo-camera" aria-label="Change profile photo">◉<input id="avatarInput" type="file" accept="image/*"></label>
           <label class="profile-photo-text" for="avatarInput">Change profile photo</label>
+          <input id="avatarInput" class="profile-photo-input" type="file" accept="image/*">
         </div>
-        <div class="country-field profile-country-field"><label for="profileCountryTrigger">Country</label><div class="country-picker"><button type="button" class="country-picker-trigger" id="profileCountryTrigger" aria-haspopup="listbox" aria-expanded="false"><span id="profileCountryValue">Select your country</span><span class="country-picker-chevron" aria-hidden="true">⌄</span></button><div class="country-picker-panel hidden" id="profileCountryPanel"><div class="country-picker-search-wrap"><input type="search" id="profileCountrySearch" class="country-picker-search" placeholder="Search country..." autocomplete="off" aria-label="Search countries"></div><div class="country-picker-list" id="profileCountryList" role="listbox" aria-label="Select your country"></div><div class="country-picker-empty hidden" id="profileCountryEmpty">No country found</div></div></div></div>
-        <label>Gender<select id="profileGender"><option value="male">Male</option><option value="female">Female</option><option value="unspecified">Prefer not to say</option></select></label>
-<label>Age<input id="profileAge" type="number" min="13" max="120" inputmode="numeric" placeholder="Your age"></label>
-<label class="setting-switch"><span><strong>Show my age publicly</strong><small>When off, only you can see your age.</small></span><input id="profileShowAge" type="checkbox"></label>
-<label>Display name<input id="displayName" maxlength="40" placeholder="Your display name"></label>
-        <label>Username<input id="profileUsername" maxlength="24" minlength="2" placeholder="Your username"></label>
-        <p class="field-help">2–24 characters. Letters, numbers, dots, underscores and hyphens.</p>
-        <label>Bio<textarea id="bioInput" maxlength="160" placeholder="Tell people about yourself"></textarea></label>
-        <label>Location<input id="profileLocation" maxlength="100" placeholder="Your city or location"></label>
-        <label>Website<input id="profileWebsite" maxlength="200" type="url" placeholder="https://yourwebsite.com"></label>
-        <div class="profile-count"><span id="bioCount">0 / 160</span></div>
-        <button class="primary" id="saveProfile" type="button">Save changes</button><p id="profileSaveMessage" class="settings-message" role="status"></p>
+        <div class="profile-edit-fields">
+          <label>Display Name<input id="displayName" maxlength="40" placeholder="Your display name"></label>
+          <label>Username<input id="profileUsername" maxlength="24" minlength="2" placeholder="Your username"></label>
+          <p class="field-help">2–24 characters. Letters, numbers, dots, underscores and hyphens.</p>
+          <label>Bio<textarea id="bioInput" maxlength="160" placeholder="Tell people about yourself"></textarea></label>
+          <label>Location<input id="profileLocation" maxlength="100" placeholder="Your city or location"></label>
+          <label>Website<input id="profileWebsite" maxlength="200" type="url" placeholder="https://yourwebsite.com"></label>
+          <div class="country-field profile-country-field"><label for="profileCountryTrigger">Country</label><div class="country-picker"><button type="button" class="country-picker-trigger" id="profileCountryTrigger" aria-haspopup="listbox" aria-expanded="false"><span id="profileCountryValue">Select your country</span><span class="country-picker-chevron" aria-hidden="true">⌄</span></button><div class="country-picker-panel hidden" id="profileCountryPanel"><div class="country-picker-search-wrap"><input type="search" id="profileCountrySearch" class="country-picker-search" placeholder="Search country..." autocomplete="off" aria-label="Search countries"></div><div class="country-picker-list" id="profileCountryList" role="listbox" aria-label="Select your country"></div><div class="country-picker-empty hidden" id="profileCountryEmpty">No country found</div></div></div></div>
+          <label>Gender<select id="profileGender"><option value="male">Male</option><option value="female">Female</option><option value="unspecified">Prefer not to say</option></select></label>
+          <label>Age<input id="profileAge" type="number" min="13" max="120" inputmode="numeric" placeholder="Your age"></label>
+          <label class="setting-switch"><span><strong>Show my age publicly</strong><small>When off, only you can see your age.</small></span><input id="profileShowAge" type="checkbox"></label>
+          <div class="profile-count"><span id="bioCount">0 / 160</span></div>
+          <button class="primary" id="saveProfile" type="button">Save changes</button>
+          <p id="profileSaveMessage" class="settings-message" role="status"></p>
+        </div>
       </section>
       <section class="card profile-panel hidden" data-profile-panel="account">
         <h3>Account settings</h3><p class="muted">Manage your sign-in information.</p>
