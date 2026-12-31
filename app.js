@@ -12,7 +12,33 @@ function verifiedName(uid,name,isVerified=false){const verified=isVerified===tru
 const show=(el,on)=>{if(el)el.classList.toggle("hidden",!on);};
 const setRequired=(selector,value)=>{const el=$(selector);if(el)el.required=!!value;};
 function note(id,msg){$(id).textContent=msg;}
-function captionMarkup(value){const text=String(value||"");const long=text.length>180;return '<div class="post-caption-wrap"><div class="post-caption'+(long?" is-collapsed":"") +'">'+esc(text)+'</div>'+(long?'<button type="button" class="caption-toggle" data-caption-toggle aria-expanded="false">See more</button>':"")+'</div>';}
+function captionMarkup(value){const text=String(value||"");return '<div class="post-caption-wrap"><div class="post-caption is-collapsed">'+esc(text)+'</div>'+(text?'<button type="button" class="caption-toggle" data-caption-toggle aria-expanded="false" hidden>... See more ∨</button>':"")+'</div>';}
+function refreshCaptionToggles(root=document){
+  const wraps=[];
+  if(root&&root.matches&&root.matches(".post-caption-wrap"))wraps.push(root);
+  if(root&&root.querySelectorAll)wraps.push(...root.querySelectorAll(".post-caption-wrap"));
+  wraps.forEach(wrap=>{
+    const caption=wrap.querySelector(".post-caption"),toggle=wrap.querySelector("[data-caption-toggle]");
+    if(!caption||!toggle)return;
+    const expanded=caption.classList.contains("is-expanded");
+    caption.classList.remove("is-collapsed");
+    const range=document.createRange();
+    range.selectNodeContents(caption);
+    const lineTops=[...range.getClientRects()].map(rect=>Math.round(rect.top*2)/2);
+    const long=new Set(lineTops).size>3;
+    caption.classList.toggle("is-expanded",long&&expanded);
+    caption.classList.toggle("is-collapsed",!long||!expanded);
+    toggle.hidden=!long;
+    toggle.textContent=long&&expanded?"See less ∧":"... See more ∨";
+    toggle.setAttribute("aria-expanded",String(long&&expanded));
+  });
+}
+refreshCaptionToggles();
+new MutationObserver(records=>{
+  records.forEach(record=>record.addedNodes.forEach(node=>{
+    if(node.nodeType===1)refreshCaptionToggles(node);
+  }));
+}).observe(document.documentElement,{childList:true,subtree:true});
 function notify(to,type,text,fromName,postPreview=null,metadata={}){const data={to,type,text,from:me.uid,fromName,read:false,createdAt:serverTime()};if(postPreview){data.postPreview=String(postPreview.text||"").slice(0,160);data.hasPhoto=!!postPreview.hasPhoto;}if(metadata.postId)data.postId=metadata.postId;if(metadata.storyId)data.storyId=metadata.storyId;if(metadata.requestId)data.requestId=metadata.requestId;if(metadata.profileUid)data.profileUid=metadata.profileUid;return db.collection("notifications").add(data);}
 async function notifyConnections(type,text,metadata={}){if(!me)return;try{const [friends,followers]=await Promise.all([db.collection("users").doc(me.uid).collection("friends").get(),db.collection("users").doc(me.uid).collection("followers").get()]);const targets=[...new Set([...friends.docs,...followers.docs].map(d=>d.id).filter(uid=>uid&&uid!==me.uid))];for(let i=0;i<targets.length;i+=20){await Promise.allSettled(targets.slice(i,i+20).map(uid=>notify(uid,type,text,profile.displayName,null,metadata)));}}catch(err){console.warn("Connection notifications could not all be delivered:",err);}}
 function chatId(a,b){return [a,b].sort().join("_");}
@@ -778,7 +804,7 @@ async function runSocialPostAction(action){
     const menu=document.getElementById("socialPostActionMenu");if(menu)menu.remove();
   }catch(err){alert("Could not complete this action: "+err.message);}
 }
-document.addEventListener("click",e=>{const toggle=e.target.closest("[data-caption-toggle]");if(toggle){const caption=toggle.parentElement.querySelector(".post-caption"),expanded=caption.classList.toggle("is-expanded");caption.classList.toggle("is-collapsed",!expanded);toggle.textContent=expanded?"See less":"See more";toggle.setAttribute("aria-expanded",expanded?"true":"false");return;}
+document.addEventListener("click",e=>{const toggle=e.target.closest("[data-caption-toggle]");if(toggle){const caption=toggle.parentElement.querySelector(".post-caption");if(!caption||toggle.hidden)return;const expanded=caption.classList.toggle("is-expanded");caption.classList.toggle("is-collapsed",!expanded);toggle.textContent=expanded?"See less ∧":"... See more ∨";toggle.setAttribute("aria-expanded",expanded?"true":"false");return;}
   const comment=e.target.closest('#posts [data-action="comment"], #myProfilePosts [data-action="comment"]');
   if(comment){e.preventDefault();openSocialPost(comment.dataset.id);return;}
   const counts=e.target.closest("#posts .reaction-counts button, #myProfilePosts .reaction-counts button");
