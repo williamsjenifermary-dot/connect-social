@@ -5117,3 +5117,9 @@ body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .mobile-bot
   #profileSettingsArea .profile-settings-nav{padding:12px 12px!important;gap:8px!important}
   #profileSettingsArea .profile-settings-nav .profile-tab{padding:8px 14px!important;font-size:14px!important}
 }
+
+
+/* Post expansion control only: keep all other post text unchanged. */
+.caption-toggle,.social-full-post .caption-toggle{color:#1877F2!important;font:inherit!important;font-weight:700!important;text-decoration:none!important;}
+.caption-toggle[hidden]{display:none!important;}
+.caption-toggle:active,.caption-toggle:focus-visible,.social-full-post .caption-toggle:active,.social-full-post .caption-toggle:focus-visible{color:#60a5fa!important;text-decoration:underline!important;}
