@@ -5148,3 +5148,14 @@ main{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important;}
 /* Align the More drawer with the right edge of the centered shared navigation on wide screens. */
 .mobile-more-menu{right:max(10px,calc((100vw - 760px)/2 + 10px))!important;}
 @media(max-width:760px){.mobile-more-menu{right:10px!important;}}
+
+
+/* Logged-out state: no navigation or More drawer can appear before authentication. */
+body:not(.authenticated) .mobile-bottom-nav,
+body:not(.authenticated) #mobileMoreMenu{display:none!important;visibility:hidden!important;pointer-events:none!important;}
+body:not(.authenticated) #mobileMoreMenu:not(.hidden){display:none!important;}
+/* Login / sign-up account switch: anchored after the form with clear separation. */
+.app:has(#authView:not(.hidden)) .auth-card>.auth-switch-prompt{margin-top:20px!important;margin-bottom:0!important;text-align:center!important;color:#cbd5e1!important;font-size:15px!important;line-height:1.45!important;font-weight:400!important;}
+.app:has(#authView:not(.hidden)) .auth-card>.auth-switch-prompt button{display:inline!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;color:#2D7DFF!important;font-size:15px!important;font-weight:800!important;text-decoration:underline!important;text-underline-offset:2px!important;cursor:pointer!important;}
+.app:has(#authView:not(.hidden)) .auth-card>.auth-switch-prompt button.hidden{display:none!important;}
+.app:has(#authView:not(.hidden)) .auth-card>.auth-switch-prompt span.hidden{display:none!important;}
