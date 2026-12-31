@@ -105,7 +105,7 @@
         const requestRef=db.collection("verificationRequests").doc(approve.dataset.request);
         const requestSnap=await requestRef.get();
         if(!requestSnap.exists||requestSnap.data().paymentStatus!=="paid"){
-          alert("Approval is locked until secure payment confirmation is received.");
+          window.connectToast("Approval is locked until secure payment confirmation is received.");
           return;
         }
         if(!confirm("Approve this application and add the blue badge?"))return;
@@ -115,7 +115,7 @@
         batch.update(requestRef,{status:"approved",reviewedAt:firebase.firestore.FieldValue.serverTimestamp(),reviewedBy:auth.currentUser.uid});
         await batch.commit();
         await load();
-        alert("Verification approved.");
+        window.connectToast("Verification approved.");
         return;
       }
       if(reject){
@@ -135,7 +135,7 @@
         batch.update(db.collection("verificationRequests").doc(revoke.dataset.request),{status:"revoked",reviewedAt:firebase.firestore.FieldValue.serverTimestamp(),reviewedBy:auth.currentUser.uid});
         await batch.commit();
         await load();
-        alert("Verification badge revoked.");
+        window.connectToast("Verification badge revoked.");
       }
     }catch(err){
       const notice=document.createElement("p");notice.className="muted";notice.textContent="Action failed: "+(err.message||"Unknown error")+". Check administrator access and Firestore rules.";
