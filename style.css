@@ -5000,3 +5000,40 @@ main{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))!important;margi
 
 /* Keep the shared navigation visible while a conversation is open. */
 body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .mobile-bottom-nav{display:grid!important}
+
+/* Profile editor layout correction — normal document flow, no overlapping controls */
+#profileSettingsArea{overflow-y:auto!important;overflow-x:hidden!important;padding-bottom:100px!important}
+#profileSettingsArea .profile-settings-layout{width:100%!important;max-width:760px!important;padding:0 10px 100px!important;box-sizing:border-box!important}
+#profileSettingsArea .profile-settings-nav{display:flex!important;flex-wrap:nowrap!important;justify-content:flex-start!important;gap:6px!important;width:100%!important;max-width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:thin!important;white-space:nowrap!important;box-sizing:border-box!important}
+#profileSettingsArea .profile-settings-nav .profile-tab{flex:0 0 auto!important;min-width:max-content!important;width:auto!important;padding:12px 14px!important;white-space:nowrap!important;text-align:center!important;border:0!important;border-bottom:3px solid transparent!important;border-radius:9px 9px 0 0!important;background:transparent!important;color:#a9bbd4!important;font-size:13px!important}
+#profileSettingsArea .profile-settings-nav .profile-tab.active{background:transparent!important;color:#2D7DFF!important;border-bottom-color:#2D7DFF!important;box-shadow:none!important}
+#profileSettingsArea .profile-panel{min-width:0!important;box-sizing:border-box!important}
+#profileSettingsArea .profile-cover-composer{position:relative!important;display:flex!important;flex-direction:column!important;align-items:center!important;margin:0 0 0!important;padding:0!important;overflow:visible!important}
+#profileSettingsArea .cover-photo-preview{width:100%!important;height:180px!important;min-height:180px!important;max-height:180px!important;border-radius:16px!important;overflow:hidden!important;box-sizing:border-box!important}
+#profileSettingsArea .cover-photo-upload{position:absolute!important;top:12px!important;right:12px!important;bottom:auto!important;z-index:3!important;max-width:calc(100% - 24px)!important;white-space:nowrap!important}
+#profileSettingsArea .profile-photo-overlap{position:relative!important;left:auto!important;top:auto!important;width:110px!important;height:110px!important;min-width:110px!important;min-height:110px!important;max-width:110px!important;max-height:110px!important;margin:-40px auto 0!important;border:3px solid #2D7DFF!important;border-radius:50%!important;background:#102747!important;box-shadow:0 0 0 4px #071426!important;overflow:hidden!important;z-index:4!important;box-sizing:border-box!important}
+#profileSettingsArea .profile-photo-overlap .avatar.large{width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;border:0!important;border-radius:50%!important;overflow:hidden!important;font-size:0!important}
+#profileSettingsArea .profile-photo-overlap .avatar.large img{display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;object-fit:cover!important;border-radius:50%!important}
+#profileSettingsArea .profile-photo-camera{display:none!important}
+#profileSettingsArea .profile-photo-input{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;overflow:hidden!important;pointer-events:none!important}
+#profileSettingsArea .profile-photo-text{position:static!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;margin:10px auto 0!important;padding:9px 14px!important;text-align:center!important;color:#60a5fa!important;font-weight:750!important;border:1px solid rgba(96,165,250,.28)!important;border-radius:10px!important;background:#0b1b34!important;cursor:pointer!important}
+#profileSettingsArea .profile-edit-fields{display:flex!important;flex-direction:column!important;gap:16px!important;margin-top:50px!important;min-width:0!important}
+#profileSettingsArea .profile-edit-fields>label:not(.setting-switch),#profileSettingsArea .profile-edit-fields .country-field>label{display:flex!important;flex-direction:column!important;gap:7px!important;width:100%!important;margin:0!important;color:#a9bbd4!important;font-size:14px!important;font-weight:650!important;box-sizing:border-box!important}
+#profileSettingsArea .profile-edit-fields input:not([type=checkbox]):not([type=file]),#profileSettingsArea .profile-edit-fields textarea,#profileSettingsArea .profile-edit-fields select,#profileSettingsArea .profile-edit-fields .country-picker-trigger{width:100%!important;min-width:0!important;min-height:48px!important;margin:0!important;padding:12px 14px!important;border:1px solid #263f65!important;border-radius:12px!important;background:#0b1b34!important;color:#f3f7ff!important;box-sizing:border-box!important;font-size:15px!important}
+#profileSettingsArea .profile-edit-fields textarea{min-height:96px!important;resize:vertical!important}
+#profileSettingsArea .profile-edit-fields .profile-country-field{width:100%!important;margin:0!important}
+#profileSettingsArea .profile-edit-fields .country-picker{width:100%!important;min-width:0!important}
+#profileSettingsArea .profile-edit-fields .setting-switch{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;width:100%!important;margin:0!important;padding:12px 14px!important;border:1px solid #263f65!important;border-radius:12px!important;background:#0b1b34!important;box-sizing:border-box!important}
+#profileSettingsArea .profile-edit-fields .setting-switch>span{display:flex!important;flex-direction:column!important;gap:4px!important;min-width:0!important}
+#profileSettingsArea .profile-edit-fields .setting-switch input[type=checkbox]{flex:0 0 auto!important;width:22px!important;height:22px!important}
+#profileSettingsArea .profile-edit-fields .field-help{margin:-8px 0 0!important}
+#profileSettingsArea .profile-edit-fields .profile-count{margin:-8px 0 0!important;text-align:right!important}
+#profileSettingsArea #saveProfile{position:static!important;inset:auto!important;z-index:auto!important;display:block!important;width:100%!important;max-width:none!important;margin:24px 0 24px!important;padding:15px 18px!important;background:#2D7DFF!important;box-shadow:none!important}
+#profileSettingsArea .settings-message{margin:0 0 8px!important}
+@media(max-width:390px){
+ #profileSettingsArea .profile-settings-layout{padding-left:8px!important;padding-right:8px!important}
+ #profileSettingsArea .profile-panel{padding:16px 12px 20px!important}
+ #profileSettingsArea .profile-settings-nav{padding:6px!important}
+ #profileSettingsArea .profile-settings-nav .profile-tab{font-size:12px!important;padding:11px 12px!important}
+ #profileSettingsArea .cover-photo-upload{font-size:11px!important;padding:8px 10px!important}
+}
