@@ -3915,7 +3915,6 @@ body.dark .country-picker-option{color:#fff!important}
 .post-caption-wrap{margin:0 0 12px;min-width:0}
 .post-caption{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
 .post-caption.is-collapsed{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
-.caption-toggle{display:inline-block;padding:3px 0;margin-top:3px;background:transparent!important;color:var(--brand)!important;font-weight:700;font-size:13px}
 .social-overlay{background:var(--bg)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .social-overlay-panel{background:var(--bg)!important;border:0!important;border-radius:0!important;box-shadow:none!important}
 .social-overlay-body{background:var(--bg)!important}
@@ -3936,7 +3935,6 @@ body.dark .country-picker-option{color:#fff!important}
 .social-full-post .post-head .avatar{width:44px;height:44px;flex:0 0 44px;border-radius:50%;object-fit:cover}
 .social-full-post .post-head small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
 .social-full-post .post-caption-wrap{margin:12px 0;line-height:1.55}
-.social-full-post .caption-toggle{color:#60a5fa;font-weight:700;background:transparent;padding:3px 0}
 .social-full-post-image{display:block;width:100%;max-height:560px;object-fit:contain;border-radius:13px;margin:12px 0;background:var(--surface-2)}
 .social-post-counts{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 2px;color:var(--muted);font-size:13px;border-bottom:1px solid var(--line)}
 .social-post-counts button{padding:0;background:transparent;color:var(--muted);text-align:left}
@@ -5120,9 +5118,6 @@ body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .mobile-bot
 
 
 /* Post expansion control only: keep all other post text unchanged. */
-.caption-toggle,.social-full-post .caption-toggle{color:#1877F2!important;font:inherit!important;font-weight:700!important;text-decoration:none!important;}
-.caption-toggle[hidden]{display:none!important;}
-.caption-toggle:active,.caption-toggle:focus-visible,.social-full-post .caption-toggle:active,.social-full-post .caption-toggle:focus-visible{color:#60a5fa!important;text-decoration:underline!important;}
 
 
 /* Unified navigation: remove legacy side/bottom duplicates and use the shared six-item bar. */
@@ -5159,3 +5154,8 @@ body:not(.authenticated) #mobileMoreMenu:not(.hidden){display:none!important;}
 .app:has(#authView:not(.hidden)) .auth-card>.auth-switch-prompt button{display:inline!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;color:#2D7DFF!important;font-size:15px!important;font-weight:800!important;text-decoration:underline!important;text-underline-offset:2px!important;cursor:pointer!important;}
 .app:has(#authView:not(.hidden)) .auth-card>.auth-switch-prompt button.hidden{display:none!important;}
 .app:has(#authView:not(.hidden)) .auth-card>.auth-switch-prompt span.hidden{display:none!important;}
+
+/* Dedicated caption control: independent of post body text color. */
+.see-more-btn{display:inline-block!important;color:var(--brand,#1877F2)!important;background:transparent!important;font-weight:700!important;font-size:15px!important;border:0!important;padding:2px 0!important;margin-top:3px!important;cursor:pointer!important;text-decoration:none!important;}
+.see-more-btn:hover,.see-more-btn:active,.see-more-btn:focus-visible{text-decoration:underline!important;color:var(--brand,#1877F2)!important;}
+.see-more-btn[hidden]{display:none!important;}
