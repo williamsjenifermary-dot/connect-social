@@ -5043,3 +5043,77 @@ body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .mobile-bot
 
 /* Hide scrollbars without disabling scrolling anywhere. */
 *{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}html,body{scrollbar-width:none!important;overflow-x:hidden!important}#profileSettingsArea .profile-settings-nav{scrollbar-width:none!important;-ms-overflow-style:none!important}#profileSettingsArea .profile-settings-nav::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}.private-location-badge{display:inline-flex;align-items:center;margin-left:6px;padding:2px 7px;border:1px solid rgba(45,125,255,.35);border-radius:999px;background:rgba(45,125,255,.12);color:#60a5fa;font-size:11px;font-weight:700;vertical-align:middle}
+
+
+/* Edit Profile — compact horizontal pill tabs only */
+#profileSettingsArea .profile-settings-layout{display:block!important}
+#profileSettingsArea .profile-settings-nav{
+  position:sticky!important;
+  top:60px!important;
+  z-index:9!important;
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:8px!important;
+  width:100%!important;
+  max-width:100%!important;
+  margin:0!important;
+  padding:12px 16px!important;
+  border:0!important;
+  border-radius:0!important;
+  background:#071426!important;
+  box-shadow:none!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  white-space:nowrap!important;
+  box-sizing:border-box!important;
+  scrollbar-width:none!important;
+  -ms-overflow-style:none!important;
+}
+#profileSettingsArea .profile-settings-nav::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+#profileSettingsArea .profile-settings-nav .profile-tab{
+  flex:0 0 auto!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:7px!important;
+  width:auto!important;
+  min-width:max-content!important;
+  padding:8px 16px!important;
+  border:0!important;
+  border-radius:999px!important;
+  background:#1A2A44!important;
+  color:#94A3B8!important;
+  font-size:14px!important;
+  font-weight:700!important;
+  line-height:1.25!important;
+  text-align:center!important;
+  white-space:nowrap!important;
+  box-shadow:none!important;
+}
+#profileSettingsArea .profile-settings-nav .profile-tab svg{
+  display:block!important;
+  flex:0 0 16px!important;
+  width:16px!important;
+  height:16px!important;
+  fill:none!important;
+  stroke:currentColor!important;
+  stroke-width:1.8!important;
+  stroke-linecap:round!important;
+  stroke-linejoin:round!important;
+}
+#profileSettingsArea .profile-settings-nav .profile-tab.active{
+  background:#2563EB!important;
+  color:#fff!important;
+  border:0!important;
+  border-radius:999px!important;
+  box-shadow:none!important;
+}
+#profileSettingsArea .profile-settings-content{margin-top:0!important}
+#profileSettingsArea .profile-panel-intro{display:none!important}
+@media(max-width:390px){
+  #profileSettingsArea .profile-settings-nav{padding:12px 12px!important;gap:8px!important}
+  #profileSettingsArea .profile-settings-nav .profile-tab{padding:8px 14px!important;font-size:14px!important}
+}
