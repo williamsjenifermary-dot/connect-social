@@ -12,6 +12,15 @@ function verifiedName(uid,name,isVerified=false){const verified=isVerified===tru
 const show=(el,on)=>{if(el)el.classList.toggle("hidden",!on);};
 const setRequired=(selector,value)=>{const el=$(selector);if(el)el.required=!!value;};
 function note(id,msg){$(id).textContent=msg;}
+function isOfflineError(err){const c=String(err&&err.code||"").toLowerCase(),m=String(err&&err.message||"").toLowerCase();return !navigator.onLine||c.includes("unavailable")||m.includes("client is offline")||m.includes("network")||m.includes("offline");}
+function connectToast(message,options){options=options||{};let host=document.getElementById("connectToastHost");if(!host){host=document.createElement("div");host.id="connectToastHost";host.setAttribute("role","status");host.setAttribute("aria-live","polite");document.body.appendChild(host);}host.replaceChildren();const card=document.createElement("div");card.className="connect-toast";const copy=document.createElement("span");const safe=String(message||"Something went wrong.");copy.textContent=(/firebase|firestore|failed to get document|check firebase setup|https?:|permission-denied|permission|auth\/|unavailable|deadline-exceeded|internal error/i.test(safe)||isOfflineError(options.error))?"You are offline. Please check your connection and try again.":safe;card.appendChild(copy);if(options.retry){const b=document.createElement("button");b.type="button";b.className="connect-toast-retry";b.textContent="Retry";b.addEventListener("click",()=>{host.replaceChildren();options.retry();});card.appendChild(b);}host.appendChild(card);clearTimeout(window.connectToastTimer);window.connectToastTimer=setTimeout(()=>host.replaceChildren(),options.retry?9000:3500);}
+window.connectToast=connectToast;
+function ensureNetworkBanner(){let b=document.getElementById("connectOfflineBanner");if(!b){b=document.createElement("div");b.id="connectOfflineBanner";b.innerHTML='<span class="offline-wifi-icon" aria-hidden="true">⌁</span><span>No connection — You are offline, check your internet.</span>';document.body.prepend(b);}const off=!navigator.onLine;b.classList.toggle("visible",off);const login=$("#authSubmit");if(login){login.classList.toggle("offline-login-disabled",off);login.setAttribute("aria-disabled",String(off));login.title=off?"You are offline — turn on internet to login":"";}return off;}
+window.addEventListener("online",()=>{ensureNetworkBanner();connectToast("Connection restored.");});
+window.addEventListener("offline",ensureNetworkBanner);
+document.addEventListener("click",e=>{const b=e.target.closest("#authSubmit");if(b&&!navigator.onLine){e.preventDefault();e.stopImmediatePropagation();connectToast("You are offline — turn on internet to login");}},true);
+ensureNetworkBanner();
+
 function captionMarkup(value){const text=String(value||"");return '<div class="post-caption-wrap"><div class="post-caption is-collapsed">'+esc(text)+'</div>'+(text?'<button type="button" class="see-more-btn" data-caption-toggle aria-expanded="false" hidden>... See more ∨</button>':"")+'</div>';}
 function refreshCaptionToggles(root=document){
   const wraps=[];
@@ -125,7 +134,7 @@ async function openPublicProfile(uid){
     const snap=await db.collection("users").doc(uid).get();
 
     if(!snap.exists){
-      alert("This profile is no longer available.");
+      connectToast("This profile is no longer available.");
       return;
     }
 
@@ -162,7 +171,7 @@ document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
 show($("#viewProfilePage"),true);
 
   }catch(err){
-    alert("Could not load profile: "+err.message);
+    connectToast("Could not load profile: "+err.message);
   }
 }
 
@@ -378,7 +387,7 @@ await ref.set({uid:user.uid,username:name,usernameLower:name,displayName:display
 await ref.collection("private").doc("details").set({age,birthDate,birthDay:day,birthMonth:month,birthYear:year},{merge:true});
 await user.updateProfile({displayName:displayName||name});
 }
-$("#authForm").onsubmit=async e=>{e.preventDefault();note("#authMessage","Please wait…");try{
+$("#authForm").onsubmit=async e=>{e.preventDefault();if(!navigator.onLine){connectToast("You are offline — turn on internet to login");return;}note("#authMessage","Please wait…");try{
   const enteredValue=$("#email").value.trim();
   const phone=isPhoneValue(enteredValue);
   if(!enteredValue){note("#authMessage","Enter your email address or phone number.");return;}
@@ -416,7 +425,7 @@ $("#authForm").onsubmit=async e=>{e.preventDefault();note("#authMessage","Please
   if(!phoneConfirmation){if(mode==="signup"){pendingSignupUsername=cleanName($("#firstName").value+"."+$("#lastName").value);}const verifier=makeRecaptcha();phoneConfirmation=await auth.signInWithPhoneNumber(phone,verifier);show($("#smsCodeField"),true);$("#authSubmit").textContent="Verify code";note("#authMessage","We sent an SMS code. Enter it below.");}
   else{const result=await phoneConfirmation.confirm($("#smsCode").value.trim());if(mode==="signup"){const day=Number($("#signupBirthDay").value),month=Number($("#signupBirthMonth").value),year=Number($("#signupBirthYear").value);pendingBirth={day,month,year};await saveNewUserProfile(result.user,pendingSignupUsername);pendingSignupUsername="";note("#authMessage","Phone number verified. Your account is ready.");}else{note("#authMessage","Phone number verified. You are signed in.");}}
  }
-}catch(err){note("#authMessage",({"auth/email-already-in-use":"That email is already registered.","auth/invalid-email":"Enter a valid email address.","auth/invalid-credential":"Email/username or password is incorrect.","auth/user-not-found":"Account not found.","auth/weak-password":"Use a password with at least 6 characters.","auth/operation-not-allowed":"Enable this sign-in method in Firebase Authentication.","auth/invalid-phone-number":"Check the phone number and include its country code.","auth/too-many-requests":"Too many attempts. Please wait and try again.","auth/captcha-check-failed":"Security check failed. Refresh the page and try again."})[err.code]||err.message);if(isPhoneValue($("#email").value)&&recaptchaVerifier){try{recaptchaVerifier.clear();}catch(e){}recaptchaVerifier=null;}}
+}catch(err){if(isOfflineError(err)){note("#authMessage","Connection unavailable. Please try again when you are online.");connectToast("You are offline. Please check your connection and try again.",{retry:()=>$("#authForm").requestSubmit(),error:err});return;}note("#authMessage",({"auth/email-already-in-use":"That email is already registered.","auth/invalid-email":"Enter a valid email address.","auth/invalid-credential":"Email/username or password is incorrect.","auth/user-not-found":"Account not found.","auth/weak-password":"Use a password with at least 6 characters.","auth/operation-not-allowed":"Enable this sign-in method in Firebase Authentication.","auth/invalid-phone-number":"Check the phone number and include its country code.","auth/too-many-requests":"Too many attempts. Please wait and try again.","auth/captcha-check-failed":"Security check failed. Refresh the page and try again."})[err.code]||err.message);if(isPhoneValue($("#email").value)&&recaptchaVerifier){try{recaptchaVerifier.clear();}catch(e){}recaptchaVerifier=null;}}
 };
 // Populate the date-of-birth selectors used during signup.
 const birthDay=$("#signupBirthDay"),birthMonth=$("#signupBirthMonth"),birthYear=$("#signupBirthYear");
@@ -430,17 +439,17 @@ document.querySelectorAll(".nav[data-page]").forEach(b=>b.onclick=()=>setPage(b.
 function applyTheme(isDark){document.body.classList.toggle("dark",isDark);localStorage.setItem("connectDark",isDark?"1":"0");const button=$("#themeBtn");if(button){button.textContent=isDark?"☀️ Light":"🌙 Dark";button.setAttribute("aria-label",isDark?"Switch to light theme":"Switch to dark theme");}if(window.AndroidConnect){if(typeof window.AndroidConnect.setSplashTheme==="function")window.AndroidConnect.setSplashTheme(isDark);if(typeof window.AndroidConnect.setNavigationBarTheme==="function")window.AndroidConnect.setNavigationBarTheme(getComputedStyle(document.body).getPropertyValue("--bg").trim()||(isDark?"#0b1220":"#f0f2f5"),!isDark);}}
 $("#themeBtn").onclick=()=>applyTheme(!document.body.classList.contains("dark"));
 const savedAndroidTheme=window.AndroidConnect&&typeof window.AndroidConnect.getSavedTheme==="function"?window.AndroidConnect.getSavedTheme():null;const savedWebTheme=localStorage.getItem("connectDark");applyTheme(savedWebTheme==="1"?true:savedWebTheme==="0"?false:savedAndroidTheme==="dark");
-async function loadProfile(){const ref=db.collection("users").doc(me.uid);const snap=await ref.get();const fallback=cleanName(pendingSignupUsername)||cleanName((me.email||"").split("@")[0])||cleanName((me.phoneNumber||"").replace(/\D/g,"").slice(-8))||"member"+String(me.uid).slice(0,6);profile=snap.exists?snap.data():{uid:me.uid,username:fallback,displayName:me.displayName||fallback,bio:"",photoURL:""};try{await ref.set({uid:me.uid,username:profile.username||fallback,usernameLower:(profile.username||fallback).toLowerCase(),displayName:profile.displayName||me.displayName||fallback,online:true,lastSeen:serverTime()},{merge:true});}catch(syncError){console.warn("Profile loaded; startup profile sync was blocked:",syncError);}renderProfile();}
+async function loadProfile(){const ref=db.collection("users").doc(me.uid);const snap=await ref.get();const fallback=cleanName(pendingSignupUsername)||cleanName((me.email||"").split("@")[0])||cleanName((me.phoneNumber||"").replace(/\D/g,"").slice(-8))||"member"+String(me.uid).slice(0,6);profile=snap.exists?snap.data():{uid:me.uid,username:fallback,displayName:me.displayName||fallback,bio:"",photoURL:""};try{await ref.set({uid:me.uid,username:profile.username||fallback,usernameLower:(profile.username||fallback).toLowerCase(),displayName:profile.displayName||me.displayName||fallback,online:true,lastSeen:serverTime()},{merge:true});}catch(syncError){console.warn("Profile loaded; startup profile sync was blocked:",syncError);}try{localStorage.setItem("connectProfileCache:"+me.uid,JSON.stringify(profile));}catch(e){}renderProfile();}
 function composerAvatarMarkup(){const name=profile?.displayName||profile?.username||"User",photo=profile?.photoURL||profile?.profilePicture||profile?.avatar||"";return photo?'<img class="composer-avatar-photo" src="'+esc(photo)+'" alt="">':'<span class="composer-avatar-fallback">'+esc(initials(name))+'</span>';}
 function updateComposerAvatars(){document.querySelectorAll("[data-open-own-profile]").forEach(button=>{button.innerHTML=composerAvatarMarkup();const photo=button.querySelector("img");if(photo)photo.onerror=()=>{button.innerHTML='<span class="composer-avatar-fallback">'+esc(initials(profile?.displayName||profile?.username||"User"))+'</span>';};});}
 function renderProfile(){const name=profile.displayName||profile.username;const currentUser=$("#currentUser");if(currentUser)currentUser.innerHTML=verifiedName(me.uid,name,profile.verified);const headerAvatar=$("#headerProfileAvatar");if(headerAvatar){const fallbackAvatar=profile.gender==="male"?"👨":profile.gender==="female"?"👩":"👤";headerAvatar.innerHTML=profile.photoURL?'<img src="'+esc(profile.photoURL)+'" alt="My profile">':fallbackAvatar;const headerPhoto=headerAvatar.querySelector("img");if(headerPhoto)headerPhoto.onerror=()=>{headerAvatar.textContent=fallbackAvatar;};}const profileName=$("#profileName");if(profileName)profileName.innerHTML=verifiedName(me.uid,name,profile.verified);const profileBio=$("#profileBio");if(profileBio)profileBio.textContent=profile.bio||"No bio yet.";$("#profileAvatar").innerHTML=profile.photoURL?'<img src="'+esc(profile.photoURL)+'" alt="Profile picture">':avatar("",name,profile.gender);const ownName=$("#myProfileName"),ownUsername=$("#myProfileUsername"),ownBio=$("#myProfileBio"),ownAvatar=$("#myProfileAvatar"),ownCover=$("#myProfileCover");if(ownName)ownName.innerHTML=verifiedName(me.uid,name,profile.verified);if(ownUsername)ownUsername.textContent="@"+(profile.username||"");const ownCountry=$("#myProfileCountry");if(ownCountry)ownCountry.textContent=profile.country?"📍 "+profile.country:"";let ownLocation=$("#myProfileLocation");if(!ownLocation&&ownCountry){ownLocation=document.createElement("p");ownLocation.id="myProfileLocation";ownCountry.insertAdjacentElement("afterend",ownLocation);}if(ownLocation){const city=profile.location||profile.city||"";ownLocation.innerHTML=city?("📍 "+esc(city)+(profile.showLocationPublicly===false?' <span class="private-location-badge">Only you</span>':"")):"";ownLocation.classList.toggle("hidden",!city);}if(ownBio)ownBio.textContent=profile.bio||"No bio yet.";if(ownAvatar)ownAvatar.innerHTML=profile.photoURL?'<img src="'+esc(profile.photoURL)+'" alt="Profile picture">':(profile.gender==="male"?"👨":profile.gender==="female"?"👩":"👤");if(ownCover)ownCover.innerHTML=profile.coverPhotoURL?'<img src="'+esc(profile.coverPhotoURL)+'" alt="Cover photo">':"";$("#displayName").value=profile.displayName||"";$("#bioInput").value=profile.bio||"";updateComposerAvatars();}
 $("#myProfileEdit").onclick=()=>{const settings=document.querySelector("#profileSettingsArea");if(settings){settings.classList.remove("hidden");document.body.classList.add("profile-settings-open");}const tab=document.querySelector('[data-profile-tab="edit"]');if(tab)tab.click();window.scrollTo(0,0);};
-$("#closeProfileSettings").onclick=()=>{const settings=document.querySelector("#profileSettingsArea");if(settings)settings.classList.add("hidden");document.body.classList.remove("profile-settings-open");window.scrollTo(0,0);};$("#myProfileShare").onclick=async()=>{const shareData={title:(profile.displayName||profile.username)+" on Connect Social",text:"Connect with "+(profile.displayName||profile.username)+" on Connect Social.",url:window.location.href};try{if(navigator.share)await navigator.share(shareData);else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(shareData.url);alert("Connect Social link copied.");}else alert("Sharing is not supported in this browser.");}catch(err){if(err.name!=="AbortError")alert("Could not share this profile.");}};
+$("#closeProfileSettings").onclick=()=>{const settings=document.querySelector("#profileSettingsArea");if(settings)settings.classList.add("hidden");document.body.classList.remove("profile-settings-open");window.scrollTo(0,0);};$("#myProfileShare").onclick=async()=>{const shareData={title:(profile.displayName||profile.username)+" on Connect Social",text:"Connect with "+(profile.displayName||profile.username)+" on Connect Social.",url:window.location.href};try{if(navigator.share)await navigator.share(shareData);else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(shareData.url);connectToast("Connect Social link copied.");}else connectToast("Sharing is not supported in this browser.");}catch(err){if(err.name!=="AbortError")connectToast("Could not share this profile.");}};
 // Profile settings save is handled by profile-settings.js.
-function compressPostImage(file){return new Promise((resolve,reject)=>{if(!file.type.startsWith("image/"))return reject(new Error("Choose an image file."));if(file.size>10*1024*1024)return reject(new Error("Choose a photo smaller than 10 MB."));const reader=new FileReader();reader.onerror=()=>reject(new Error("Could not read that photo."));reader.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error("That photo could not be opened."));img.onload=()=>{const scale=Math.min(1,1000/Math.max(img.width,img.height));const canvas=document.createElement("canvas");canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);let quality=.72,data=canvas.toDataURL("image/jpeg",quality).split(",")[1];while(data.length>500000&&quality>.4){quality-=.08;data=canvas.toDataURL("image/jpeg",quality).split(",")[1];}if(data.length>500000)return reject(new Error("This photo is too large after compression. Try another photo."));resolve(data);};img.src=reader.result;};reader.readAsDataURL(file);});}$("#storyImage").onchange=async()=>{const file=$("#storyImage").files[0];if(!file)return;try{const imageData=await compressPostImage(file),imageUrl="data:image/jpeg;base64,"+imageData;const storyRef=await db.collection("stories").add({uid:me.uid,userId:me.uid,username:profile.username||"",displayName:profile.displayName||profile.username||"Member",photoURL:profile.photoURL||profile.profilePicture||profile.avatar||"",imageUrl,imageData,viewedBy:[],viewCount:0,createdAt:serverTime(),expiresAt:firebase.firestore.Timestamp.fromMillis(Date.now()+86400000)});await notifyConnections("new_story",(profile.displayName||profile.username||"A friend")+" shared a new story.",{storyId:storyRef.id});$("#storyImage").value="";}catch(err){alert("Story upload failed: "+err.message);$("#storyImage").value="";}};
-async function selectPostPhoto(input){const file=input.files&&input.files[0];if(!file)return;try{selectedPostImage=await compressPostImage(file);$("#postPreviewImg").src="data:image/jpeg;base64,"+selectedPostImage;show($("#postImagePreview"),true);}catch(err){selectedPostImage="";$("#postImage").value="";$("#postCamera").value="";alert(err.message);}}$("#postImage").onchange=()=>selectPostPhoto($("#postImage"));$("#postCamera").onchange=()=>selectPostPhoto($("#postCamera"));
+function compressPostImage(file){return new Promise((resolve,reject)=>{if(!file.type.startsWith("image/"))return reject(new Error("Choose an image file."));if(file.size>10*1024*1024)return reject(new Error("Choose a photo smaller than 10 MB."));const reader=new FileReader();reader.onerror=()=>reject(new Error("Could not read that photo."));reader.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error("That photo could not be opened."));img.onload=()=>{const scale=Math.min(1,1000/Math.max(img.width,img.height));const canvas=document.createElement("canvas");canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);let quality=.72,data=canvas.toDataURL("image/jpeg",quality).split(",")[1];while(data.length>500000&&quality>.4){quality-=.08;data=canvas.toDataURL("image/jpeg",quality).split(",")[1];}if(data.length>500000)return reject(new Error("This photo is too large after compression. Try another photo."));resolve(data);};img.src=reader.result;};reader.readAsDataURL(file);});}$("#storyImage").onchange=async()=>{const file=$("#storyImage").files[0];if(!file)return;try{const imageData=await compressPostImage(file),imageUrl="data:image/jpeg;base64,"+imageData;const storyRef=await db.collection("stories").add({uid:me.uid,userId:me.uid,username:profile.username||"",displayName:profile.displayName||profile.username||"Member",photoURL:profile.photoURL||profile.profilePicture||profile.avatar||"",imageUrl,imageData,viewedBy:[],viewCount:0,createdAt:serverTime(),expiresAt:firebase.firestore.Timestamp.fromMillis(Date.now()+86400000)});await notifyConnections("new_story",(profile.displayName||profile.username||"A friend")+" shared a new story.",{storyId:storyRef.id});$("#storyImage").value="";}catch(err){connectToast("Story upload failed: "+err.message);$("#storyImage").value="";}};
+async function selectPostPhoto(input){const file=input.files&&input.files[0];if(!file)return;try{selectedPostImage=await compressPostImage(file);$("#postPreviewImg").src="data:image/jpeg;base64,"+selectedPostImage;show($("#postImagePreview"),true);}catch(err){selectedPostImage="";$("#postImage").value="";$("#postCamera").value="";connectToast(err.message);}}$("#postImage").onchange=()=>selectPostPhoto($("#postImage"));$("#postCamera").onchange=()=>selectPostPhoto($("#postCamera"));
 $("#removePostImage").onclick=()=>{selectedPostImage="";$("#postImage").value="";$("#postCamera").value="";$("#postPreviewImg").removeAttribute("src");show($("#postImagePreview"),false);};
-$("#postForm").onsubmit=async e=>{e.preventDefault();const text=$("#postText").value.trim();if(!text&&!selectedPostImage){alert("Write something or add a photo before posting.");return;}try{const postRef=await db.collection("posts").add({uid:me.uid,username:profile.username,displayName:profile.displayName,photoURL:profile.photoURL||"",gender:profile.gender||"unspecified",text,imageData:selectedPostImage,createdAt:serverTime(),likeCount:0});await notifyConnections("new_post",profile.displayName+" shared a new post.",{postId:postRef.id});$("#postForm").reset();selectedPostImage="";$("#postCamera").value="";$("#postPreviewImg").removeAttribute("src");show($("#postImagePreview"),false);}catch(err){alert("Post failed: "+err.message);}};
+$("#postForm").onsubmit=async e=>{e.preventDefault();const text=$("#postText").value.trim();if(!text&&!selectedPostImage){connectToast("Write something or add a photo before posting.");return;}try{const postRef=await db.collection("posts").add({uid:me.uid,username:profile.username,displayName:profile.displayName,photoURL:profile.photoURL||"",gender:profile.gender||"unspecified",text,imageData:selectedPostImage,createdAt:serverTime(),likeCount:0});await notifyConnections("new_post",profile.displayName+" shared a new post.",{postId:postRef.id});$("#postForm").reset();selectedPostImage="";$("#postCamera").value="";$("#postPreviewImg").removeAttribute("src");show($("#postImagePreview"),false);}catch(err){connectToast("Post failed: "+err.message);}};
 function watchPosts(){
   if(stopPosts)stopPosts();
   commentStops.forEach(f=>f());
@@ -692,7 +701,7 @@ function startStoryProgress(){const bars=[...$("#storyViewerProgress").querySele
 async function resolveStoryOwnerUid(s){const uid=storyOwnerUid(s);if(uid)return uid;const username=String(s.username||"").replace(/^@/,"");if(username){const q=await db.collection("users").where("username","==",username).limit(1).get();if(!q.empty)return q.docs[0].id;}return "";}
 async function markStoryViewed(ref,s){if(!me?.uid)return;const owner=storyOwnerUid(s),viewRef=ref.collection("views").doc(me.uid);try{await db.runTransaction(async tx=>{const fresh=await tx.get(ref);if(!fresh.exists)return;const cur=fresh.data()||{},updates={viewedBy:firebase.firestore.FieldValue.arrayUnion(me.uid)};if(owner!==me.uid){const v=await tx.get(viewRef);if(!v.exists){tx.set(viewRef,{uid:me.uid,username:profile.username||"",displayName:profile.displayName||profile.username||"Member",photoURL:profile.photoURL||"",gender:profile.gender||"",viewedAt:serverTime(),createdAt:serverTime()});updates.viewCount=(Number(cur.viewCount)||0)+1;}}tx.update(ref,updates);});}catch(e){console.warn("[v5 stories] viewedBy save failed:",e);}}
 async function openStoryItem(item){if(!item)return;stopStoryPlayback();activeStoryItem=item;const key=item.dataset.storyGroup||"",group=storyGroupsByOwner.get(key);activeStoryGroupEntries=group?group.stories.slice():[];if(!activeStoryGroupEntries.length&&item.dataset.storyId)activeStoryGroupEntries=[{id:item.dataset.storyId,data:{}}];if(!activeStoryGroupEntries.length)return;activeStoryGroupEntries.sort((x,y)=>(x.data.createdAt?.toMillis?.()||0)-(y.data.createdAt?.toMillis?.()||0));activeStoryGroupIndex=0;activeStoryGroupKey=key;$("#storyViewerProgress").innerHTML=activeStoryGroupEntries.map(()=>'<span class="story-progress-segment"><i></i></span>').join("");document.body.classList.add("story-open");show($("#storyViewer"),true);await renderActiveStory();}
-async function renderActiveStory(){stopStoryPlayback();const entry=activeStoryGroupEntries[activeStoryGroupIndex];if(!entry){closeStoryViewer();return;}try{const ref=db.collection("stories").doc(entry.id),snap=await ref.get();if(!snap.exists){advanceStory(1);return;}const s=snap.data()||{},created=s.createdAt?.toMillis?.()||0,expires=s.expiresAt?.toMillis?.()||created+86400000;if(!created||expires<=Date.now()){advanceStory(1);return;}entry.data=s;activeStoryRef=ref;activeStoryData=s;$("#viewStoryImage").src=storyImageSource(s);$("#viewStoryName").textContent=s.displayName||s.username||"Story";let photo=s.photoURL||s.profilePicture||s.avatar||"",owner=storyOwnerUid(s);if(!photo&&owner){try{const us=await db.collection("users").doc(owner).get();if(us.exists){const u=us.data()||{};photo=u.photoURL||u.profilePicture||u.avatar||"";}}catch(e){console.warn("Story avatar lookup failed:",e);}}const name=s.displayName||s.username||"Member",root=$("#storyViewer .story-viewer-avatar");root.innerHTML=photo?'<img class="story-header-photo" src="'+esc(photo)+'" alt="'+esc(name)+'">':'<span class="story-header-initial">'+esc(initials(name))+'</span>';const im=root.querySelector("img");if(im)im.onerror=()=>im.replaceWith(Object.assign(document.createElement("span"),{className:"story-header-initial",textContent:initials(name)}));$("#storyReplyInput").placeholder="Reply to "+(s.username||name)+"...";$("#storyReplyInput").value="";$("#storyReactionStatus").textContent="";await refreshStoryViewCount(ref,s);await markStoryViewed(ref,s);const fresh=await ref.get();if(fresh.exists){entry.data=fresh.data();activeStoryData=entry.data;$("#storyViewCountNumber").textContent=String(Number(activeStoryData.viewCount)||0);}startStoryProgress();}catch(e){console.error("[v5 stories] viewer error:",e);alert("Could not open story: "+e.message);}}
+async function renderActiveStory(){stopStoryPlayback();const entry=activeStoryGroupEntries[activeStoryGroupIndex];if(!entry){closeStoryViewer();return;}try{const ref=db.collection("stories").doc(entry.id),snap=await ref.get();if(!snap.exists){advanceStory(1);return;}const s=snap.data()||{},created=s.createdAt?.toMillis?.()||0,expires=s.expiresAt?.toMillis?.()||created+86400000;if(!created||expires<=Date.now()){advanceStory(1);return;}entry.data=s;activeStoryRef=ref;activeStoryData=s;$("#viewStoryImage").src=storyImageSource(s);$("#viewStoryName").textContent=s.displayName||s.username||"Story";let photo=s.photoURL||s.profilePicture||s.avatar||"",owner=storyOwnerUid(s);if(!photo&&owner){try{const us=await db.collection("users").doc(owner).get();if(us.exists){const u=us.data()||{};photo=u.photoURL||u.profilePicture||u.avatar||"";}}catch(e){console.warn("Story avatar lookup failed:",e);}}const name=s.displayName||s.username||"Member",root=$("#storyViewer .story-viewer-avatar");root.innerHTML=photo?'<img class="story-header-photo" src="'+esc(photo)+'" alt="'+esc(name)+'">':'<span class="story-header-initial">'+esc(initials(name))+'</span>';const im=root.querySelector("img");if(im)im.onerror=()=>im.replaceWith(Object.assign(document.createElement("span"),{className:"story-header-initial",textContent:initials(name)}));$("#storyReplyInput").placeholder="Reply to "+(s.username||name)+"...";$("#storyReplyInput").value="";$("#storyReactionStatus").textContent="";await refreshStoryViewCount(ref,s);await markStoryViewed(ref,s);const fresh=await ref.get();if(fresh.exists){entry.data=fresh.data();activeStoryData=entry.data;$("#storyViewCountNumber").textContent=String(Number(activeStoryData.viewCount)||0);}startStoryProgress();}catch(e){console.error("[v5 stories] viewer error:",e);connectToast("Could not open story: "+e.message);}}
 function advanceStory(direction){if(storyProgressTimer){clearTimeout(storyProgressTimer);storyProgressTimer=null;}const n=activeStoryGroupIndex+direction;if(n>=0&&n<activeStoryGroupEntries.length){activeStoryGroupIndex=n;const bars=[...$("#storyViewerProgress").querySelectorAll("i")];bars.forEach((b,i)=>{b.style.transition="none";b.style.width=i<n?"100%":"0%";});renderActiveStory();}else if(direction>0)closeStoryViewer();}
 function closeStoryViewer(){stopStoryPlayback();show($("#storyViewer"),false);document.body.classList.remove("story-open");$("#viewStoryImage").removeAttribute("src");$("#storyViews").classList.add("hidden");activeStoryItem=null;activeStoryRef=null;activeStoryData=null;activeStoryGroupEntries=[];activeStoryGroupIndex=0;activeStoryGroupKey="";}
 $("#storiesList").onclick=e=>{const add=e.target.closest("[data-story-add]");if(add){e.preventDefault();e.stopPropagation();$("#storyImage").click();return;}const item=e.target.closest(".story-group-item[data-story-id]");if(item)openStoryItem(item);};
@@ -726,7 +735,7 @@ function ensureSocialOverlay(){
     if(e.target.closest("[data-social-menu]")){showSocialPostMenu();return;}
     if(e.target.closest("[data-social-like]")){const ref=db.collection("posts").doc(activeSocialPostId),reaction=ref.collection("reactions").doc(me.uid);await db.runTransaction(async tx=>{const snap=await tx.get(reaction);if(snap.exists&&snap.data().emoji==="👍")tx.delete(reaction);else tx.set(reaction,{uid:me.uid,emoji:"👍",createdAt:serverTime()});});await openSocialPost(activeSocialPostId);return;}
     if(e.target.closest("[data-social-scroll-comments]")){$("#socialOverlayCommentForm input").focus();return;}
-    if(e.target.closest("[data-social-share]")){const url=location.href.split("#")[0]+"#post-"+activeSocialPostId;try{if(navigator.share)await navigator.share({title:"Connect Social post",url});else if(navigator.clipboard)await navigator.clipboard.writeText(url);else throw new Error("Sharing is not available on this device.");}catch(err){if(err.name!=="AbortError")alert("Could not share this post: "+err.message);}return;}
+    if(e.target.closest("[data-social-share]")){const url=location.href.split("#")[0]+"#post-"+activeSocialPostId;try{if(navigator.share)await navigator.share({title:"Connect Social post",url});else if(navigator.clipboard)await navigator.clipboard.writeText(url);else throw new Error("Sharing is not available on this device.");}catch(err){if(err.name!=="AbortError")connectToast("Could not share this post: "+err.message);}return;}
     const action=e.target.closest("[data-social-action]");
     if(action){await runSocialPostAction(action.dataset.socialAction);return;}
     if(e.target.closest("[data-social-menu-item]")){const item=e.target.closest("[data-social-menu-item]");await runSocialPostAction(item.dataset.socialMenuItem);return;}
@@ -741,7 +750,7 @@ function ensureSocialOverlay(){
       const post=await ref.get(),p=post.data();
       if(p&&p.uid!==me.uid)await notify(p.uid,"comment",profile.displayName+" commented on your post.",profile.displayName,{text:p.text||"",hasPhoto:!!p.imageData},{postId:activeSocialPostId});
       input.value="";await openSocialPost(activeSocialPostId);
-    }catch(err){alert("Could not send comment: "+err.message);}
+    }catch(err){connectToast("Could not send comment: "+err.message);}
   });
   return root;
 }
@@ -791,17 +800,17 @@ async function runSocialPostAction(action){
     if(action==="share"){
       const url=location.href.split("#")[0]+"#post-"+activeSocialPostId;
       if(navigator.share)await navigator.share({title:"Connect Social post",text:p.text||"Check out this post",url});
-      else if(navigator.clipboard){await navigator.clipboard.writeText(url);alert("Post link copied.");}
-      else alert("Sharing is not supported on this browser.");
+      else if(navigator.clipboard){await navigator.clipboard.writeText(url);connectToast("Post link copied.");}
+      else connectToast("Sharing is not supported on this browser.");
     }else if(action==="download"){
       const a=document.createElement("a");if(p.imageData){a.href="data:image/jpeg;base64,"+p.imageData;a.download="connect-social-post-"+activeSocialPostId+".jpg";}else{const blob=new Blob([String(p.text||"Connect Social post")],{type:"text/plain;charset=utf-8"});a.href=URL.createObjectURL(blob);a.download="connect-social-post-"+activeSocialPostId+".txt";}a.click();if(a.href.startsWith("blob:"))setTimeout(()=>URL.revokeObjectURL(a.href),1000);
     }else if(action==="report"){
       const details=prompt("Why are you reporting this post?");if(!details)return;
       await db.collection("reports").add({uid:me.uid,postId:activeSocialPostId,details:details.slice(0,1500),status:"open",createdAt:serverTime()});
-      alert("Report submitted for review.");
+      connectToast("Report submitted for review.");
     }
     const menu=document.getElementById("socialPostActionMenu");if(menu)menu.remove();
-  }catch(err){alert("Could not complete this action: "+err.message);}
+  }catch(err){connectToast("Could not complete this action: "+err.message);}
 }
 document.addEventListener("click",e=>{const toggle=e.target.closest("[data-caption-toggle]");if(toggle){const caption=toggle.parentElement.querySelector(".post-caption");if(!caption||toggle.hidden)return;const expanded=caption.classList.toggle("is-expanded");caption.classList.toggle("is-collapsed",!expanded);toggle.textContent=expanded?"See less ∧":"... See more ∨";toggle.setAttribute("aria-expanded",expanded?"true":"false");return;}
   const comment=e.target.closest('#posts [data-action="comment"], #myProfilePosts [data-action="comment"]');
@@ -820,7 +829,7 @@ const handlePostAction=async e=>{
     const ref=db.collection("posts").doc(id);
     const snap=await ref.get();
     if(!snap.exists||snap.data().uid!==me.uid){
-      alert("You can only delete your own posts.");
+      connectToast("You can only delete your own posts.");
       return;
     }
     await ref.delete();
@@ -988,7 +997,7 @@ document.addEventListener("click",async e=>{
     b.classList.toggle("primary",!exists.exists);
     const count=$("#publicFollowersCount");
     if(count){const n=await db.collection("users").doc(target).collection("followers").get();count.textContent=n.size;}
-  }catch(err){alert("Could not update follow: "+err.message);b.disabled=false;}
+  }catch(err){connectToast("Could not update follow: "+err.message);b.disabled=false;}
 });
 $("#userSearch").oninput=()=>{
   const q=cleanName($("#userSearch").value);
@@ -1013,12 +1022,12 @@ document.addEventListener("click",async e=>{
   const target=b.dataset.uid;
   try{
     const existing=await db.collection("friendRequests").where("from","==",me.uid).where("to","==",target).get();
-    if(!existing.empty){alert("Request already sent.");return;}
+    if(!existing.empty){connectToast("Request already sent.");return;}
     await db.collection("friendRequests").add({from:me.uid,to:target,fromName:profile.displayName,createdAt:serverTime(),status:"pending"});
     await notify(target,"friend_request",profile.displayName+" sent you a friend request.",profile.displayName);
     b.textContent="Request Sent";
     b.disabled=true;
-  }catch(err){alert(err.message);}
+  }catch(err){connectToast(err.message);}
 });
 function watchRequests(){if(stopRequests)stopRequests();stopRequests=db.collection("friendRequests").where("to","==",me.uid).where("status","==","pending").onSnapshot(async s=>{const rows=await Promise.all(s.docs.map(async d=>{const r=d.data(),u=await db.collection("users").doc(r.from).get();return '<div class="person-row">'+(u.exists?avatar(u.data().photoURL,u.data().displayName,u.data().gender):"")+'<b>'+esc(r.fromName||"User")+'</b><button class="primary" data-action="accept" data-id="'+d.id+'">Accept</button><button class="secondary" data-action="decline" data-id="'+d.id+'">Decline</button></div>';}));$("#friendRequests").innerHTML=rows.join("")||'<p class="muted">No pending requests.</p>';});}
 $("#friendRequests").onclick=async e=>{const b=e.target.closest("button[data-action]");if(!b)return;const ref=db.collection("friendRequests").doc(b.dataset.id),snap=await ref.get(),r=snap.data();if(b.dataset.action==="accept"){const batch=db.batch();batch.set(db.collection("users").doc(me.uid).collection("friends").doc(r.from),{uid:r.from,createdAt:serverTime()});batch.set(db.collection("users").doc(r.from).collection("friends").doc(me.uid),{uid:me.uid,createdAt:serverTime()});batch.update(ref,{status:"accepted"});await batch.commit();await notify(r.from,"friend_accepted",profile.displayName+" accepted your friend request.",profile.displayName);}else await ref.update({status:"declined"});};
@@ -1171,7 +1180,7 @@ async function openFriendChat(uid){
       if(friends.length)renderChatContacts(friends);
     }
     const s=await db.collection("users").doc(uid).get();
-    if(!s.exists){alert("Friend profile not found.");return;}
+    if(!s.exists){connectToast("Friend profile not found.");return;}
     await loadChatWallpaperPreference(uid);
     await saveChatPreference(uid,{deleted:false,archived:false});
     stopTypingWatch();
@@ -1188,7 +1197,7 @@ async function openFriendChat(uid){
     await markChatMessagesRead(uid);
     watchMessages();
     watchTyping();
-  }catch(err){alert("Could not open chat: "+err.message);}
+  }catch(err){connectToast("Could not open chat: "+err.message);}
 }
 $("#friendsList").onclick=e=>{
   const b=e.target.closest("button[data-uid]");
@@ -1240,12 +1249,12 @@ $("#chatContacts").addEventListener("click",async e=>{
         const details=prompt("Tell us why you are reporting this account (at least 5 characters):");
         if(!details||details.trim().length<5)return;
         await db.collection("reports").add({uid:me.uid,category:"Account",target:uid,details:details.trim().slice(0,1500),status:"open",createdAt:serverTime()});
-        alert("Report submitted privately to the admin team.");
+        connectToast("Report submitted privately to the admin team.");
       }
       const friends=await db.collection("users").doc(me.uid).collection("friends").get();
       const users=await Promise.all(friends.docs.map(d=>db.collection("users").doc(d.id).get()));
       renderChatContacts(users.filter(x=>x.exists).map(x=>({...x.data(),uid:x.id})));
-    }catch(err){alert("Could not update this conversation: "+err.message);}
+    }catch(err){connectToast("Could not update this conversation: "+err.message);}
     return;
   }
   const contact=e.target.closest("button.contact[data-uid]");
@@ -1256,7 +1265,7 @@ $("#chatSearch").addEventListener("input",async()=>{
   const users=await Promise.all(friends.docs.map(d=>db.collection("users").doc(d.id).get()));
   renderChatContacts(users.filter(x=>x.exists).map(x=>({...x.data(),uid:x.id})));
 });
-$("#archivedChatsBtn").onclick=async()=>{showArchivedChats=!showArchivedChats;$("#chatSearch").value="";$("#chatSearch").placeholder=showArchivedChats?"Search archived chats":"Search chats";try{const friends=await db.collection("users").doc(me.uid).collection("friends").get();const users=await Promise.all(friends.docs.map(d=>db.collection("users").doc(d.id).get()));renderChatContacts(users.filter(x=>x.exists).map(x=>({...x.data(),uid:x.id})));}catch(err){alert("Could not load archived chats: "+err.message);}};
+$("#archivedChatsBtn").onclick=async()=>{showArchivedChats=!showArchivedChats;$("#chatSearch").value="";$("#chatSearch").placeholder=showArchivedChats?"Search archived chats":"Search chats";try{const friends=await db.collection("users").doc(me.uid).collection("friends").get();const users=await Promise.all(friends.docs.map(d=>db.collection("users").doc(d.id).get()));renderChatContacts(users.filter(x=>x.exists).map(x=>({...x.data(),uid:x.id})));}catch(err){connectToast("Could not load archived chats: "+err.message);}};
 $("#chatCameraBtn").onclick=()=>$("#storyImage").click();
 $("#newChatBtn").onclick=()=>{setPage("search");$("#userSearch").focus();};
 
@@ -1301,7 +1310,7 @@ function clearVoicePreview(){
 }
 async function sendPendingVoiceNote(){
   if(!pendingVoiceBlob||voiceSending||!activeFriend)return;
-  if(isChatBlocked()){alert('You blocked this person. Unblock them to send messages.');return;}
+  if(isChatBlocked()){connectToast('You blocked this person. Unblock them to send messages.');return;}
   voiceSending=true;
   const btn=$("#voiceNoteBtn");
   const mic=$("#voiceNoteBtn");
@@ -1336,8 +1345,8 @@ async function sendPendingVoiceNote(){
   }
 }
 async function startVoiceRecording(){
-  if(!activeFriend){alert("Choose a friend first.");return;}
-  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){alert("Voice recording is not supported by this browser.");return;}
+  if(!activeFriend){connectToast("Choose a friend first.");return;}
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){connectToast("Voice recording is not supported by this browser.");return;}
   clearVoicePreview();
   try{
     voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});
@@ -1392,7 +1401,7 @@ async function startVoiceRecording(){
     if(voiceTimerInterval){clearInterval(voiceTimerInterval);voiceTimerInterval=null;}
     $("#messageForm").classList.remove("is-recording");
     voiceStream?.getTracks().forEach(track=>track.stop());voiceStream=null;
-    alert("Could not start recording. Check microphone permission and try again.");
+    connectToast("Could not start recording. Check microphone permission and try again.");
   }
 }
 function updateChatComposerButton(){
@@ -1505,7 +1514,7 @@ $("#chatPhotoInput").addEventListener("change",async e=>{
 $("#chatPhotoRemove").onclick=()=>{clearChatPhotoPreview();updateChatComposerButton();$("#chatPhotoStatus").textContent="";};
 async function sendChatPhoto(){
   if(!activeFriend||!pendingChatPhotoData)return;
-  if(isChatBlocked()){alert('You blocked this person. Unblock them to send messages.');return;}
+  if(isChatBlocked()){connectToast('You blocked this person. Unblock them to send messages.');return;}
   const send=$("#voiceNoteBtn");send.disabled=true;
   const caption=$("#msgInput").value.trim(),photo=pendingChatPhotoData,id=chatId(me.uid,activeFriend.uid);
   try{
@@ -1514,7 +1523,7 @@ async function sendChatPhoto(){
     notify(friendUid,"message",caption||"Sent you a photo.",profile.displayName).catch(err=>console.warn("Message notification failed:",err));
     db.collection("chats").doc(id).set({members:[me.uid,friendUid],updatedAt:serverTime()},{merge:true}).catch(err=>console.warn("Chat metadata update failed:",err));
     clearChatPhotoPreview();$("#msgInput").value="";resizeChatMessageInput();updateChatComposerButton();$("#chatPhotoStatus").textContent="Photo sent.";
-  }catch(err){alert("Photo failed to send: "+err.message);}
+  }catch(err){connectToast("Photo failed to send: "+err.message);}
   finally{send.disabled=false;}
 }
 $("#chatPhotoViewerClose").onclick=()=>$("#chatPhotoViewer").classList.add("hidden");
@@ -1747,20 +1756,20 @@ async function handleMessageAction(kind,id){
     try{
       if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(value);
       else{const field=document.createElement("textarea");field.value=value;field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();document.execCommand("copy");field.remove();}
-    }catch(err){alert("Could not copy this message. Please try again.");}
+    }catch(err){connectToast("Could not copy this message. Please try again.");}
     return;
   }
   if(kind==="select"){selectionMode=true;selectedMessageIds.add(id);renderMessageSelectionState();return;}
   if(kind==="me"){
     try{await messageRef.update({deletedFor:firebase.firestore.FieldValue.arrayUnion(me.uid)});}
-    catch(err){alert("Could not delete this message: "+err.message);}
+    catch(err){connectToast("Could not delete this message: "+err.message);}
     return;
   }
   if(kind==="everyone"){
-    if(message.uid!==me.uid){alert("You can only delete your own message for everyone.");return;}
+    if(message.uid!==me.uid){connectToast("You can only delete your own message for everyone.");return;}
     if(!confirm("Delete this message for everyone?"))return;
     try{await messageRef.update({deletedForEveryone:true,text:"",photoData:firebase.firestore.FieldValue.delete()});}
-    catch(err){alert("Could not delete this message for everyone: "+err.message);}
+    catch(err){connectToast("Could not delete this message for everyone: "+err.message);}
   }
 }
 // Delegated long-press handling on the persistent chat message container.
@@ -1829,7 +1838,7 @@ messageContainer.addEventListener("click",e=>{
   }
 },true);
 $("#messages").addEventListener("click",async e=>{
- const replyCard=e.target.closest("[data-story-reply-open]");if(replyCard){const sid=replyCard.dataset.storyReplyOpen;try{const snap=await db.collection("stories").doc(sid).get();if(!snap.exists){alert("This story is no longer available.");return;}const s=snap.data()||{},created=s.createdAt?.toMillis?.()||0,expires=s.expiresAt?.toMillis?.()||created+86400000;if(!created||expires<=Date.now()){alert("This story has expired.");return;}const owner=normalizeStoryOwner(s),circle=[...document.querySelectorAll(".story-group-item")].find(x=>x.dataset.storyGroup===owner);if(circle)openStoryItem(circle);else openStoryItem({dataset:{storyId:sid,storyGroup:""}});}catch(err){alert("Could not open story: "+err.message);}return;}
+ const replyCard=e.target.closest("[data-story-reply-open]");if(replyCard){const sid=replyCard.dataset.storyReplyOpen;try{const snap=await db.collection("stories").doc(sid).get();if(!snap.exists){connectToast("This story is no longer available.");return;}const s=snap.data()||{},created=s.createdAt?.toMillis?.()||0,expires=s.expiresAt?.toMillis?.()||created+86400000;if(!created||expires<=Date.now()){connectToast("This story has expired.");return;}const owner=normalizeStoryOwner(s),circle=[...document.querySelectorAll(".story-group-item")].find(x=>x.dataset.storyGroup===owner);if(circle)openStoryItem(circle);else openStoryItem({dataset:{storyId:sid,storyGroup:""}});}catch(err){connectToast("Could not open story: "+err.message);}return;}
 
   const requestAction=e.target.closest("[data-chat-request-action]");
   if(requestAction&&activeFriend){
@@ -1872,8 +1881,8 @@ async function deleteActiveChat(mode){
       await chatRef.collection("hidden").doc(me.uid).set({deletedAt:serverTime()});
       if(stopMessages){stopMessages();stopMessages=null;}
       $("#messages").innerHTML="";
-      alert("Chat deleted for you. New messages will appear here.");
-    }catch(err){alert("Could not delete chat: "+err.message);}
+      connectToast("Chat deleted for you. New messages will appear here.");
+    }catch(err){connectToast("Could not delete chat: "+err.message);}
     return;
   }
   if(!confirm("Delete this conversation and its messages for BOTH people? This cannot be undone."))return;
@@ -1890,8 +1899,8 @@ async function deleteActiveChat(mode){
     }
     await chatRef.collection("hidden").doc(me.uid).set({deletedAt:serverTime()});
     $("#messages").innerHTML="";
-    alert("Conversation messages deleted for everyone.");
-  }catch(err){alert("Could not delete all messages: "+err.message);}
+    connectToast("Conversation messages deleted for everyone.");
+  }catch(err){connectToast("Could not delete all messages: "+err.message);}
 }
 const CHAT_WALLPAPERS=[["navy","Dark navy"],["purple","Purple gradient"],["sunset","Sunset"],["ocean","Ocean"],["stars","Stars"],["blue-wave","Blue wave"],["abstract","Abstract patterns"],["midnight","Midnight"]];
 let chatRequestReviewOpen=false;
@@ -1967,36 +1976,36 @@ async function openChatMedia(){
  showChatSheet("Media, links and docs","Shared in this conversation","<p>Loading shared items…</p>");
  try{const s=await db.collection("chats").doc(chatId(me.uid,activeFriend.uid)).collection("messages").orderBy("createdAt","desc").limit(100).get(),items=[];s.docs.forEach(d=>{const m=d.data();if(m.photoData)items.push('<a class="chat-media-item" href="'+esc(m.photoData)+'" target="_blank" rel="noopener"><img src="'+esc(m.photoData)+'" alt="Photo"><span>Photo</span></a>');if(m.voiceNoteId)items.push('<div class="chat-media-item">🎙 Voice note</div>');(String(m.text||"").match(/https?:\/\/[^\s]+/g)||[]).forEach(u=>items.push('<a class="chat-media-item chat-media-link" href="'+esc(u)+'" target="_blank" rel="noopener">↗ '+esc(u)+'</a>'));if(m.fileUrl||m.documentUrl)items.push('<a class="chat-media-item" href="'+esc(m.fileUrl||m.documentUrl)+'" target="_blank" rel="noopener">▤ Document</a>');});$("#chatToolSheet [data-sheet-content]").innerHTML=items.length?'<div class="chat-media-grid">'+items.join("")+'</div>':'<p>No shared media, links or documents yet.</p>';}catch(e){$("#chatToolSheet [data-sheet-content]").textContent="Could not load shared items: "+e.message;}
 }
-async function clearChatForMe(){if(!confirm("Clear this chat for you only? The other person keeps their messages."))return;try{await db.collection("chats").doc(chatId(me.uid,activeFriend.uid)).collection("hidden").doc(me.uid).set({deletedAt:serverTime()});await watchMessages();}catch(e){alert("Could not clear chat: "+e.message);}}
-async function deleteChatForMe(){if(!confirm("Delete this conversation from your chat list? The other person keeps their messages."))return;const uid=activeFriend.uid;try{await db.collection("chats").doc(chatId(me.uid,uid)).collection("hidden").doc(me.uid).set({deletedAt:serverTime()});await saveChatPreference(uid,{deleted:true});if(stopMessages)stopMessages();stopMessages=null;activeFriend=null;$("#messages").innerHTML="";show($("#chatConversationView"),false);show($("#chatFriendsView"),true);renderChatContacts(Object.values(watchChatPreviews.liveProfiles||{}));}catch(e){alert("Could not delete chat: "+e.message);}}
-async function deleteOwnMessagesForEveryone(){if(!confirm("Delete all messages you sent in this chat for both people? The other person's messages will remain."))return;try{const q=await db.collection("chats").doc(chatId(me.uid,activeFriend.uid)).collection("messages").where("uid","==",me.uid).get();for(let i=0;i<q.docs.length;i+=400){const b=db.batch();q.docs.slice(i,i+400).forEach(d=>b.update(d.ref,{deletedForEveryone:true,text:"",photoData:firebase.firestore.FieldValue.delete(),voiceNoteId:firebase.firestore.FieldValue.delete(),deletedAt:serverTime()}));await b.commit();}alert("Your messages were deleted for everyone.");}catch(e){alert("Could not delete your messages: "+e.message);}}
+async function clearChatForMe(){if(!confirm("Clear this chat for you only? The other person keeps their messages."))return;try{await db.collection("chats").doc(chatId(me.uid,activeFriend.uid)).collection("hidden").doc(me.uid).set({deletedAt:serverTime()});await watchMessages();}catch(e){connectToast("Could not clear chat: "+e.message);}}
+async function deleteChatForMe(){if(!confirm("Delete this conversation from your chat list? The other person keeps their messages."))return;const uid=activeFriend.uid;try{await db.collection("chats").doc(chatId(me.uid,uid)).collection("hidden").doc(me.uid).set({deletedAt:serverTime()});await saveChatPreference(uid,{deleted:true});if(stopMessages)stopMessages();stopMessages=null;activeFriend=null;$("#messages").innerHTML="";show($("#chatConversationView"),false);show($("#chatFriendsView"),true);renderChatContacts(Object.values(watchChatPreviews.liveProfiles||{}));}catch(e){connectToast("Could not delete chat: "+e.message);}}
+async function deleteOwnMessagesForEveryone(){if(!confirm("Delete all messages you sent in this chat for both people? The other person's messages will remain."))return;try{const q=await db.collection("chats").doc(chatId(me.uid,activeFriend.uid)).collection("messages").where("uid","==",me.uid).get();for(let i=0;i<q.docs.length;i+=400){const b=db.batch();q.docs.slice(i,i+400).forEach(d=>b.update(d.ref,{deletedForEveryone:true,text:"",photoData:firebase.firestore.FieldValue.delete(),voiceNoteId:firebase.firestore.FieldValue.delete(),deletedAt:serverTime()}));await b.commit();}connectToast("Your messages were deleted for everyone.");}catch(e){connectToast("Could not delete your messages: "+e.message);}}
 async function handleChatMenuAction(action){
  if(!activeFriend)return;const uid=activeFriend.uid,p=chatPref();closeChatMenu();
  if(action==="profile"){openPublicProfile(uid);return;}
- if(action==="search"){const q=prompt("Search for a word or phrase in this chat:");if(q===null)return;const rows=[...$("#messages").querySelectorAll("[data-message-id]")];rows.forEach(x=>x.classList.toggle("chat-search-match",!!q.trim()&&x.textContent.toLowerCase().includes(q.trim().toLowerCase())));const found=rows.find(x=>x.classList.contains("chat-search-match"));if(found)found.scrollIntoView({behavior:"smooth",block:"center"});else if(q.trim())alert("No matching messages in the loaded chat.");return;}
+ if(action==="search"){const q=prompt("Search for a word or phrase in this chat:");if(q===null)return;const rows=[...$("#messages").querySelectorAll("[data-message-id]")];rows.forEach(x=>x.classList.toggle("chat-search-match",!!q.trim()&&x.textContent.toLowerCase().includes(q.trim().toLowerCase())));const found=rows.find(x=>x.classList.contains("chat-search-match"));if(found)found.scrollIntoView({behavior:"smooth",block:"center"});else if(q.trim())connectToast("No matching messages in the loaded chat.");return;}
  if(action==="media"){openChatMedia();return;}if(action==="wallpaper"){openWallpaperSheet();return;}if(action==="select"){selectionMode=true;selectedMessageIds.clear();renderMessageSelectionState();return;}
- if(action==="notifications"){try{await saveChatPreference(uid,{notificationsEnabled:p.notificationsEnabled===false});renderChatMenu();}catch(e){alert("Could not save preference: "+e.message);}return;}
+ if(action==="notifications"){try{await saveChatPreference(uid,{notificationsEnabled:p.notificationsEnabled===false});renderChatMenu();}catch(e){connectToast("Could not save preference: "+e.message);}return;}
  if(action==="clear"){clearChatForMe();return;}if(action==="delete-me"){deleteChatForMe();return;}if(action==="delete-everyone"){deleteOwnMessagesForEveryone();return;}
- if(action==="restrict"){try{await saveChatPreference(uid,{restricted:!p.restricted});chatRequestReviewOpen=false;await watchMessages();}catch(e){alert("Could not update restriction: "+e.message);}return;}
- if(action==="block"){const next=!p.blocked;if(next&&!confirm("Block this person? They will not be able to send you new messages or view your profile and active status."))return;try{await saveChatPreference(uid,{blocked:next});updateChatAccessState();await watchMessages();if(next)alert("Person blocked. Use this menu to unblock.");}catch(e){alert("Could not update block: "+e.message);}return;}
- if(action==="report"){const n=prompt("Report reason:\n1. Spam\n2. Harassment\n3. Fake account\n4. Other");if(n===null)return;const reasons=["Spam","Harassment","Fake account","Other"],reason=reasons[Number(n)-1];if(!reason){alert("Choose 1, 2, 3 or 4.");return;}const extra=reason==="Other"?(prompt("Optional details:")||""):"";try{await db.collection("reports").add({uid:me.uid,category:"Chat",target:uid,details:("Chat report: "+reason+" "+extra).slice(0,1500),status:"open",createdAt:serverTime()});alert("Report submitted privately to the admin team.");}catch(e){alert("Could not submit report: "+e.message);}return;}
+ if(action==="restrict"){try{await saveChatPreference(uid,{restricted:!p.restricted});chatRequestReviewOpen=false;await watchMessages();}catch(e){connectToast("Could not update restriction: "+e.message);}return;}
+ if(action==="block"){const next=!p.blocked;if(next&&!confirm("Block this person? They will not be able to send you new messages or view your profile and active status."))return;try{await saveChatPreference(uid,{blocked:next});updateChatAccessState();await watchMessages();if(next)connectToast("Person blocked. Use this menu to unblock.");}catch(e){connectToast("Could not update block: "+e.message);}return;}
+ if(action==="report"){const n=prompt("Report reason:\n1. Spam\n2. Harassment\n3. Fake account\n4. Other");if(n===null)return;const reasons=["Spam","Harassment","Fake account","Other"],reason=reasons[Number(n)-1];if(!reason){connectToast("Choose 1, 2, 3 or 4.");return;}const extra=reason==="Other"?(prompt("Optional details:")||""):"";try{await db.collection("reports").add({uid:me.uid,category:"Chat",target:uid,details:("Chat report: "+reason+" "+extra).slice(0,1500),status:"open",createdAt:serverTime()});connectToast("Report submitted privately to the admin team.");}catch(e){connectToast("Could not submit report: "+e.message);}return;}
 }
 $("#chatMenuBtn")?.addEventListener("click",toggleChatMenu);
 $("#chatMenu")?.addEventListener("click",e=>{e.stopPropagation();const b=e.target.closest("[data-chat-menu-action]");if(b)handleChatMenuAction(b.dataset.chatMenuAction);});
 document.addEventListener("click",e=>{if(e.target.closest("#chatMenu")||e.target.closest("#chatMenuBtn"))return;closeChatMenu();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(messageActionOverlay)closeMessageActions();closeChatMenu();$("#chatToolSheet")?.classList.add("hidden");}});
 window.addEventListener("resize",()=>{if($("#chatMenu")?.classList.contains("open"))openChatMenu();});
-document.addEventListener("click",async e=>{if(e.target.closest("[data-sheet-close]")){$("#chatToolSheet")?.classList.add("hidden");return;}const w=e.target.closest("[data-wallpaper]");if(w&&activeFriend){try{const selected=w.dataset.wallpaper;if(!CHAT_WALLPAPER_BACKGROUNDS[selected])return;chatPreferences[activeFriend.uid]={...(chatPreferences[activeFriend.uid]||{}),wallpaper:selected};persistChatWallpaperLocal(activeFriend.uid,selected);applyChatWallpaper();await saveChatPreference(activeFriend.uid,{wallpaper:selected});applyChatWallpaper();openWallpaperSheet();}catch(err){applyChatWallpaper();alert("Wallpaper applied on this device, but Firebase could not save it: "+err.message);}}});
+document.addEventListener("click",async e=>{if(e.target.closest("[data-sheet-close]")){$("#chatToolSheet")?.classList.add("hidden");return;}const w=e.target.closest("[data-wallpaper]");if(w&&activeFriend){try{const selected=w.dataset.wallpaper;if(!CHAT_WALLPAPER_BACKGROUNDS[selected])return;chatPreferences[activeFriend.uid]={...(chatPreferences[activeFriend.uid]||{}),wallpaper:selected};persistChatWallpaperLocal(activeFriend.uid,selected);applyChatWallpaper();await saveChatPreference(activeFriend.uid,{wallpaper:selected});applyChatWallpaper();openWallpaperSheet();}catch(err){applyChatWallpaper();connectToast("Wallpaper applied on this device, but Firebase could not save it: "+err.message);}}});
 $("#cancelMessageSelection").onclick=()=>{selectionMode=false;selectedMessageIds.clear();renderMessageSelectionState();};
 $("#deleteSelectedMessages").onclick=async()=>{
   if(!selectedMessageIds.size||!activeFriend)return;
   if(!confirm("Delete the selected messages for you? The other person will still see them."))return;
   const ids=[...selectedMessageIds],ref=db.collection("chats").doc(chatId(me.uid,activeFriend.uid)).collection("messages");
   try{await Promise.all(ids.map(id=>ref.doc(id).update({deletedFor:firebase.firestore.FieldValue.arrayUnion(me.uid)})));selectionMode=false;selectedMessageIds.clear();renderMessageSelectionState();}
-  catch(err){alert("Could not delete the selected messages: "+err.message);}
+  catch(err){connectToast("Could not delete the selected messages: "+err.message);}
 };
 
-$("#messageForm").onsubmit=async e=>{e.preventDefault();if(!activeFriend){alert("Choose a friend first.");return;}if(isChatBlocked()){alert("You blocked this person. Unblock them to send messages.");return;}if(pendingVoiceBlob){await sendPendingVoiceNote();return;}if(pendingChatPhotoData){await sendChatPhoto();return;}const text=$("#msgInput").value.trim();if(!text)return;const friendUid=activeFriend.uid,id=chatId(me.uid,friendUid),chatRef=db.collection("chats").doc(id);if(typingTimer)clearTimeout(typingTimer);setMyTyping(false).catch(()=>{});const send=$("#voiceNoteBtn");if(send)send.disabled=true;try{await chatRef.collection("messages").add({uid:me.uid,displayName:profile.displayName,text,createdAt:serverTime()});notify(friendUid,"message",text,profile.displayName).catch(err=>console.warn("Message notification failed:",err));$("#messageForm").reset();resizeChatMessageInput();updateChatComposerButton();chatRef.set({members:[me.uid,friendUid],updatedAt:serverTime()},{merge:true}).catch(err=>console.warn("Chat metadata update failed:",err));}catch(err){alert("Message failed: "+err.message);}finally{if(send)send.disabled=false;}};
+$("#messageForm").onsubmit=async e=>{e.preventDefault();if(!activeFriend){connectToast("Choose a friend first.");return;}if(isChatBlocked()){connectToast("You blocked this person. Unblock them to send messages.");return;}if(pendingVoiceBlob){await sendPendingVoiceNote();return;}if(pendingChatPhotoData){await sendChatPhoto();return;}const text=$("#msgInput").value.trim();if(!text)return;const friendUid=activeFriend.uid,id=chatId(me.uid,friendUid),chatRef=db.collection("chats").doc(id);if(typingTimer)clearTimeout(typingTimer);setMyTyping(false).catch(()=>{});const send=$("#voiceNoteBtn");if(send)send.disabled=true;try{await chatRef.collection("messages").add({uid:me.uid,displayName:profile.displayName,text,createdAt:serverTime()});notify(friendUid,"message",text,profile.displayName).catch(err=>console.warn("Message notification failed:",err));$("#messageForm").reset();resizeChatMessageInput();updateChatComposerButton();chatRef.set({members:[me.uid,friendUid],updatedAt:serverTime()},{merge:true}).catch(err=>console.warn("Chat metadata update failed:",err));}catch(err){connectToast("Message failed: "+err.message);}finally{if(send)send.disabled=false;}};
 function watchNotifications(){
   if(stopNotifications)stopNotifications();
 
@@ -2062,7 +2071,7 @@ $("#notifications").onclick=async e=>{
       setPage("friends");
     }
   }catch(err){
-    alert("Could not open notification: "+err.message);
+    connectToast("Could not open notification: "+err.message);
   }
 };
 $("#markAllRead").onclick=async()=>{const snap=await db.collection("notifications").where("to","==",me.uid).where("read","==",false).limit(30).get();if(snap.empty)return;const batch=db.batch();snap.docs.forEach(d=>batch.update(d.ref,{read:true}));await batch.commit();};
@@ -2103,13 +2112,13 @@ auth.onAuthStateChanged(async u=>{
     if(window.connectStopNotifications)window.connectStopNotifications();
     return;
   }
-  setScreen(false);
+  setScreen(true);
   try{
     let suspensionHandled=false,suspensionReason="";
     const handleSuspension=()=>{
       if(suspensionHandled)return;
       suspensionHandled=true;
-      alert("This Connect Social account is suspended. Reason: "+(suspensionReason||"Community rules review")+". Contact the app administrator if you believe this is a mistake.");
+      connectToast("This Connect Social account is suspended. Reason: "+(suspensionReason||"Community rules review")+". Contact the app administrator if you believe this is a mistake.");
       auth.signOut();
     };
     stopAccountStatus=db.collection("users").doc(u.uid).onSnapshot(s=>{
@@ -2139,9 +2148,16 @@ auth.onAuthStateChanged(async u=>{
       window.addEventListener("beforeunload",()=>presence(false));
     }
   }catch(e){
-    console.error(e);
-    setScreen(false);
-    alert("Connect could not load your profile. Check Firebase setup and security rules: "+e.message);
+    console.error("Connect Social startup/network issue:",e);
+    if(isOfflineError(e)){
+      setScreen(true);
+      if(!profile){try{const cached=localStorage.getItem("connectProfileCache:"+u.uid);if(cached)profile=JSON.parse(cached);}catch(cacheError){}}
+      if(profile)renderProfile();
+      connectToast("You are offline. Please check your connection and try again.",{retry:()=>window.location.reload(),error:e});
+      return;
+    }
+    setScreen(true);
+    connectToast("Connect Social could not refresh your account right now. Please try again.",{retry:()=>window.location.reload()});
   }
 });
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));
@@ -2191,7 +2207,7 @@ function socialEditPostModal(postId,oldText){
   modal.innerHTML='<section class="social-edit-dialog" role="dialog" aria-modal="true"><h3>Edit post</h3><textarea maxlength="5000"></textarea><div><button type="button" data-post-edit-cancel>Cancel</button><button type="button" class="primary" data-post-edit-save>Save</button></div></section>';
   modal.querySelector("textarea").value=oldText||"";document.body.appendChild(modal);
   modal.querySelector("[data-post-edit-cancel]").onclick=()=>modal.remove();
-  modal.querySelector("[data-post-edit-save]").onclick=async()=>{const text=modal.querySelector("textarea").value.trim();if(!text){alert("A post cannot be empty.");return;}try{const ref=db.collection("posts").doc(postId),s=await ref.get();if(!s.exists||s.data().uid!==me.uid)throw new Error("You can only edit your own posts.");await ref.update({text:text,edited:true,updatedAt:serverTime()});modal.remove();if(activeSocialPostId===postId)await openSocialPost(postId);}catch(err){alert("Could not save post: "+err.message);}};
+  modal.querySelector("[data-post-edit-save]").onclick=async()=>{const text=modal.querySelector("textarea").value.trim();if(!text){connectToast("A post cannot be empty.");return;}try{const ref=db.collection("posts").doc(postId),s=await ref.get();if(!s.exists||s.data().uid!==me.uid)throw new Error("You can only edit your own posts.");await ref.update({text:text,edited:true,updatedAt:serverTime()});modal.remove();if(activeSocialPostId===postId)await openSocialPost(postId);}catch(err){connectToast("Could not save post: "+err.message);}};
 }
 async function socialDeletePost(postId){
   const ref=db.collection("posts").doc(postId),s=await ref.get();
@@ -2365,7 +2381,7 @@ window.addEventListener("resize",()=>{
       return;
     }
     const like=e.target.closest("[data-comment-like]");
-    if(like){const r=db.collection("posts").doc(activeSocialPostId).collection("comments").doc(like.dataset.commentLike).collection("likes").doc(me.uid);try{await db.runTransaction(async tx=>{const s=await tx.get(r);if(s.exists)tx.delete(r);else tx.set(r,{uid:me.uid,createdAt:serverTime()});});await openSocialPost(activeSocialPostId);}catch(err){alert("Could not update comment like: "+err.message);}return;}
+    if(like){const r=db.collection("posts").doc(activeSocialPostId).collection("comments").doc(like.dataset.commentLike).collection("likes").doc(me.uid);try{await db.runTransaction(async tx=>{const s=await tx.get(r);if(s.exists)tx.delete(r);else tx.set(r,{uid:me.uid,createdAt:serverTime()});});await openSocialPost(activeSocialPostId);}catch(err){connectToast("Could not update comment like: "+err.message);}return;}
     const reply=e.target.closest("[data-comment-reply]");
     if(reply){const row=reply.closest("[data-comment-id]");socialReplyTarget={id:row?.dataset.commentParent||reply.dataset.commentReply,name:row?.dataset.commentName||"Member"};socialEditingCommentId=null;socialUpdateComposerState();const input=root.querySelector("#socialOverlayCommentForm input");input.focus();input.scrollIntoView({block:"nearest",behavior:"smooth"});return;}
     const menu=e.target.closest("[data-comment-menu]");
@@ -2379,7 +2395,7 @@ window.addEventListener("resize",()=>{
       if(socialEditingCommentId){const d=ref.doc(socialEditingCommentId),s=await d.get();if(!s.exists||s.data().uid!==me.uid)throw new Error("You can only edit your own comments.");await d.update({text:text,edited:true,updatedAt:serverTime()});}
       else{const data={uid:me.uid,displayName:profile.displayName,username:profile.username,photoURL:profile.photoURL||"",text:text,createdAt:serverTime()};if(socialReplyTarget)data.parentId=socialReplyTarget.id;await ref.add(data);}
       socialResetComposer();await openSocialPost(activeSocialPostId);
-    }catch(err){alert("Could not save comment: "+err.message);}
+    }catch(err){connectToast("Could not save comment: "+err.message);}
   },true);
 })();
 document.addEventListener("click",async e=>{
@@ -2388,9 +2404,9 @@ document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-social-sheet-action]");if(!b)return;
   const sheet=b.closest(".social-sheet-backdrop"),kind=b.dataset.socialSheetAction;
   try{
-    if(kind==="edit-post"||kind==="delete-post"){const id=sheet.dataset.postId,s=await db.collection("posts").doc(id).get();if(!s.exists||s.data().uid!==me.uid)throw new Error("You can only manage your own posts.");sheet.remove();if(kind==="edit-post")socialEditPostModal(id,s.data().text||"");else if(await socialConfirmDelete("Delete this post? This cannot be undone.")){await socialDeletePost(id);alert("Post deleted");}}
+    if(kind==="edit-post"||kind==="delete-post"){const id=sheet.dataset.postId,s=await db.collection("posts").doc(id).get();if(!s.exists||s.data().uid!==me.uid)throw new Error("You can only manage your own posts.");sheet.remove();if(kind==="edit-post")socialEditPostModal(id,s.data().text||"");else if(await socialConfirmDelete("Delete this post? This cannot be undone.")){await socialDeletePost(id);connectToast("Post deleted");}}
     else if(kind==="edit-comment"||kind==="delete-comment"){const id=sheet.dataset.commentId,r=db.collection("posts").doc(activeSocialPostId).collection("comments").doc(id),s=await r.get();if(!s.exists||s.data().uid!==me.uid)throw new Error("You can only manage your own comments.");sheet.remove();if(kind==="edit-comment"){socialEditingCommentId=id;socialEditingCommentText=s.data().text||"";socialReplyTarget=null;const form=document.getElementById("socialOverlayCommentForm");form.elements.comment.value=socialEditingCommentText;socialUpdateComposerState();form.elements.comment.focus();}else if(await socialConfirmDelete("Delete this comment? This cannot be undone."))await socialDeleteComment(id);}
     else if(kind==="share-post"){sheet.remove();await runSocialPostAction("share");}
     else if(kind==="report-post"){sheet.remove();await runSocialPostAction("report");}
-  }catch(err){alert("Could not complete this action: "+err.message);}
+  }catch(err){connectToast("Could not complete this action: "+err.message);}
 });
