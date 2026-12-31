@@ -12,7 +12,7 @@ function verifiedName(uid,name,isVerified=false){const verified=isVerified===tru
 const show=(el,on)=>{if(el)el.classList.toggle("hidden",!on);};
 const setRequired=(selector,value)=>{const el=$(selector);if(el)el.required=!!value;};
 function note(id,msg){$(id).textContent=msg;}
-function captionMarkup(value){const text=String(value||"");return '<div class="post-caption-wrap"><div class="post-caption is-collapsed">'+esc(text)+'</div>'+(text?'<button type="button" class="caption-toggle" data-caption-toggle aria-expanded="false" hidden>... See more ∨</button>':"")+'</div>';}
+function captionMarkup(value){const text=String(value||"");return '<div class="post-caption-wrap"><div class="post-caption is-collapsed">'+esc(text)+'</div>'+(text?'<button type="button" class="see-more-btn" data-caption-toggle aria-expanded="false" hidden>... See more ∨</button>':"")+'</div>';}
 function refreshCaptionToggles(root=document){
   const wraps=[];
   if(root&&root.matches&&root.matches(".post-caption-wrap"))wraps.push(root);
