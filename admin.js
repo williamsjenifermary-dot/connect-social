@@ -88,8 +88,8 @@
       const memberRef=db.collection("users").doc(uid);
       const reason=prompt(manualGrant?"Why should this member receive a free manual verification badge?":"Why is this manual verification badge being revoked?");
       if(reason===null)return;
-      if(!reason.trim()){alert("Please enter a reason.");return;}
-      if(reason.trim().length>500){alert("Please keep the reason under 500 characters.");return;}
+      if(!reason.trim()){window.connectToast("Please enter a reason.");return;}
+      if(reason.trim().length>500){window.connectToast("Please keep the reason under 500 characters.");return;}
       const action=manualGrant?"granted":"revoked";
       if(!confirm(manualGrant?"Grant this member a blue verification badge without a subscription?":"Revoke this manually granted verification badge?"))return;
       const button=manualGrant||manualRevoke;
@@ -108,40 +108,40 @@
         batch.set(auditRef,{action,targetUid:uid,reason:reason.trim(),adminUid:auth.currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
         await batch.commit();
         await refresh();
-        alert(manualGrant?"Manual verification badge granted. No subscription or payment was required.":"Manual verification badge revoked.");
-      }catch(err){button.disabled=false;alert("Could not update verification: "+err.message);}
+        window.connectToast(manualGrant?"Manual verification badge granted. No subscription or payment was required.":"Manual verification badge revoked.");
+      }catch(err){button.disabled=false;window.connectToast("Could not update verification: "+err.message);}
       return;
     }
     const accountButton=e.target.closest("[data-admin-account-action]");
     if(accountButton){
       const uid=accountButton.dataset.id,action=accountButton.dataset.adminAccountAction;
-      if(uid===auth.currentUser.uid){alert("You cannot suspend your own administrator account.");return;}
+      if(uid===auth.currentUser.uid){window.connectToast("You cannot suspend your own administrator account.");return;}
       if(action==="suspend"){
         const reason=prompt("Why are you suspending this account? (This reason is visible to the member.)");
         if(reason===null)return;
-        if(!reason.trim()){alert("Please enter a reason for the suspension.");return;}
+        if(!reason.trim()){window.connectToast("Please enter a reason for the suspension.");return;}
         if(!confirm("Suspend this member's Connect Social account?"))return;
         accountButton.disabled=true;
         try{
           await db.collection("users").doc(uid).update({suspended:true,suspensionReason:reason.trim().slice(0,300),suspendedAt:firebase.firestore.FieldValue.serverTimestamp(),suspendedBy:auth.currentUser.uid});
           await refresh();
-          alert("Account suspended. The member will be signed out and blocked from using the app.");
-        }catch(err){accountButton.disabled=false;alert("Could not suspend account: "+err.message);}
+          window.connectToast("Account suspended. The member will be signed out and blocked from using the app.");
+        }catch(err){accountButton.disabled=false;window.connectToast("Could not suspend account: "+err.message);}
       }else{
         if(!confirm("Restore this member's Connect Social account?"))return;
         accountButton.disabled=true;
         try{
           await db.collection("users").doc(uid).update({suspended:false,suspensionReason:"",suspendedAt:null,suspendedBy:null});
           await refresh();
-          alert("Account restored. The member can sign in again.");
-        }catch(err){accountButton.disabled=false;alert("Could not restore account: "+err.message);}
+          window.connectToast("Account restored. The member can sign in again.");
+        }catch(err){accountButton.disabled=false;window.connectToast("Could not restore account: "+err.message);}
       }
       return;
     }
     const profileButton=e.target.closest("[data-admin-view-profile]");
     if(profileButton){
       if(typeof openPublicProfile==="function")openPublicProfile(profileButton.dataset.adminViewProfile);
-      else alert("Profile viewer is not available. Please refresh the page.");
+      else window.connectToast("Profile viewer is not available. Please refresh the page.");
       return;
     }
     const b=e.target.closest("[data-admin-delete]");
@@ -150,6 +150,6 @@
     if(!confirm("Remove this "+kind+" from Connect Social?"))return;
     b.disabled=true;
     try{await db.collection(kind==="post"?"posts":"stories").doc(b.dataset.id).delete();await refresh();}
-    catch(err){b.disabled=false;alert("Could not remove content: "+err.message);}
+    catch(err){b.disabled=false;window.connectToast("Could not remove content: "+err.message);}
   });
 })();
