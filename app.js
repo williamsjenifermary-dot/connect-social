@@ -538,7 +538,8 @@ function watchPosts(){
 
         commentStops.push(stopReactions);
       });
-    });
+    },err=>{console.warn('Feed listener unavailable:',err);if(isOfflineError(err))connectToast('You are offline. Please check your connection and try again.',{retry:()=>watchPosts(),error:err});});
+
 }
 
 let stopMyProfilePosts=null, myProfilePostStops=[];
@@ -1631,7 +1632,8 @@ updateChatComposerButton();
     const unread=(restricted?[]:visible).filter(d=>{
       const m=d.data();
       return m.uid!==me.uid&&m.readBy!==me.uid&&m.deletedForEveryone!==true;
-    });
+    },err=>{console.warn('Messages listener unavailable:',err);if(isOfflineError(err))connectToast('You are offline. Please check your connection and try again.',{retry:()=>watchMessages(),error:err});});
+
     unread.forEach(d=>d.ref.update({readBy:me.uid,readAt:serverTime()}).catch(err=>console.warn("Could not mark message as read:",err)));
     const lastOwnMessage=[...visible].reverse().find(d=>{const m=d.data();return m.uid===me.uid&&!(Array.isArray(m.deletedFor)&&m.deletedFor.includes(me.uid));});
     const renderDocs=restricted&&!chatRequestReviewOpen?visible.filter(d=>d.data().uid===me.uid):visible;
