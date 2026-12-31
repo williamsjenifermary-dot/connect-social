@@ -114,7 +114,7 @@ async function openPublicProfile(uid){
         <h2>${verifiedName(uid,p.displayName||p.username||"User",p.verified)}</h2>
         <p>@${esc(p.username||"")}</p>
         ${p.country&&p.showCountryPublicly!==false?'<p class="profile-country">📍 '+esc(p.country)+'</p>':""}
-        ${p.location&&p.showLocationPublicly!==false?'<p class="profile-location">📍 '+esc(p.location)+'</p>':""}
+        ${(p.location||p.city)&&p.showLocationPublicly!==false?'<p class="profile-location">📍 '+esc(p.location||p.city)+'</p>':""}
         <p>${esc(p.bio||"No bio yet.")}</p>
         ${p.showAgePublicly&&Number.isInteger(p.age)?'<p>Age: '+p.age+'</p>':""}
         <div class="follow-stats"><span><b id="publicFollowersCount">${followersSnap.size}</b> Followers</span><span><b>${followingSnap.size}</b> Following</span></div>
