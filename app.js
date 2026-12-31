@@ -195,9 +195,15 @@ const pageIdByKey={
   profile:"profilePage"
 };
 function closeMobileMoreMenu(){
-  const menu=$("#mobileMoreMenu"),button=$("#mobileMoreBtn");
+  const menu=$("#mobileMoreMenu"),button=document.querySelector('.mobile-bottom-nav [data-page="more"]');
   if(menu)menu.classList.add("hidden");
   if(button)button.setAttribute("aria-expanded","false");
+}
+function toggleMobileMoreMenu(){
+  const menu=$("#mobileMoreMenu"),button=document.querySelector('.mobile-bottom-nav [data-page="more"]');
+  if(!menu)return;
+  const open=menu.classList.toggle("hidden")===false;
+  if(button)button.setAttribute("aria-expanded",String(open));
 }
 function showPageDiagnostic(pageId,error,label){
   const messages={
@@ -271,26 +277,18 @@ document.addEventListener("click",e=>{
     return;
   }
   const navButton=e.target.closest("button[data-page]");
-  if(navButton&&navButton.id!=="mobileMoreBtn"){
+  if(navButton){
     e.preventDefault();
+    if(navButton.dataset.page==="more"){toggleMobileMoreMenu();return;}
     setPage(navButton.dataset.page);
     return;
   }
-  const menu=$("#mobileMoreMenu"),moreButton=$("#mobileMoreBtn");
-  if(menu&&!menu.classList.contains("hidden")&&!e.target.closest("#mobileMoreMenu")&&!e.target.closest("#mobileMoreBtn")){
+  const menu=$("#mobileMoreMenu");
+  if(menu&&!menu.classList.contains("hidden")&&!e.target.closest("#mobileMoreMenu")){
     closeMobileMoreMenu();
   }
 });
-$("#mobileMoreBtn").onclick=e=>{
-  e.preventDefault();
-  const menu=$("#mobileMoreMenu"),button=$("#mobileMoreBtn");
-  if(!menu)return;
-  const open=menu.classList.toggle("hidden")===false;
-  button.setAttribute("aria-expanded",String(open));
-};
 $("#mobileLogoutBtn").onclick=()=>$("#logoutBtn").click();
-$("#mobileLogoutBtn").onclick=()=>$("#logoutBtn").click();
-$("#headerNotifications").onclick=()=>setPage("notifications");
 $("#headerProfile").onclick=()=>setPage("profile");
 function resetPhoneFlow(){phoneConfirmation=null;$("#smsCode").value="";show($("#smsCodeField"),false);$("#authSubmit").textContent=mode==="login"?"Send verification code":"Send verification code";if(recaptchaVerifier){try{recaptchaVerifier.clear();}catch(e){}recaptchaVerifier=null;}$("#recaptcha-container").innerHTML="";}
 function resetEmailCodeFlow(){emailCodeSent=false;emailCodeVerified=false;dobCompleted=false;phoneSignupVerified=false;pendingPhoneUser=null;pendingBirth=null;emailCodeAddress="";$("#emailCode").value="";show($("#emailCodeField"),false);show($("#emailCodeVerify"),false);$("#firstName").value="";$("#lastName").value="";document.querySelectorAll('input[name="signupGenderChoice"]').forEach(r=>r.checked=false);$("#signupGender").value="";$("#signupBirthDay").value="";$("#signupBirthMonth").value="";$("#signupBirthYear").value="";$("#signupCountry").value="";$("#signupCity").value="";$("#password").value="";}
@@ -434,7 +432,7 @@ const savedAndroidTheme=window.AndroidConnect&&typeof window.AndroidConnect.getS
 async function loadProfile(){const ref=db.collection("users").doc(me.uid);const snap=await ref.get();const fallback=cleanName(pendingSignupUsername)||cleanName((me.email||"").split("@")[0])||cleanName((me.phoneNumber||"").replace(/\D/g,"").slice(-8))||"member"+String(me.uid).slice(0,6);profile=snap.exists?snap.data():{uid:me.uid,username:fallback,displayName:me.displayName||fallback,bio:"",photoURL:""};try{await ref.set({uid:me.uid,username:profile.username||fallback,usernameLower:(profile.username||fallback).toLowerCase(),displayName:profile.displayName||me.displayName||fallback,online:true,lastSeen:serverTime()},{merge:true});}catch(syncError){console.warn("Profile loaded; startup profile sync was blocked:",syncError);}renderProfile();}
 function composerAvatarMarkup(){const name=profile?.displayName||profile?.username||"User",photo=profile?.photoURL||profile?.profilePicture||profile?.avatar||"";return photo?'<img class="composer-avatar-photo" src="'+esc(photo)+'" alt="">':'<span class="composer-avatar-fallback">'+esc(initials(name))+'</span>';}
 function updateComposerAvatars(){document.querySelectorAll("[data-open-own-profile]").forEach(button=>{button.innerHTML=composerAvatarMarkup();const photo=button.querySelector("img");if(photo)photo.onerror=()=>{button.innerHTML='<span class="composer-avatar-fallback">'+esc(initials(profile?.displayName||profile?.username||"User"))+'</span>';};});}
-function renderProfile(){const name=profile.displayName||profile.username;$("#currentUser").innerHTML=verifiedName(me.uid,name,profile.verified);const headerAvatar=$("#headerProfileAvatar");if(headerAvatar){const fallbackAvatar=profile.gender==="male"?"👨":profile.gender==="female"?"👩":"👤";headerAvatar.innerHTML=profile.photoURL?'<img src="'+esc(profile.photoURL)+'" alt="My profile">':fallbackAvatar;const headerPhoto=headerAvatar.querySelector("img");if(headerPhoto)headerPhoto.onerror=()=>{headerAvatar.textContent=fallbackAvatar;};}const mobileProfile=$("#mobileProfileIcon");if(mobileProfile)mobileProfile.innerHTML=profile.photoURL?'<img src="'+esc(profile.photoURL)+'" alt="" class="mobile-nav-avatar">':"👤";const profileName=$("#profileName");if(profileName)profileName.innerHTML=verifiedName(me.uid,name,profile.verified);const profileBio=$("#profileBio");if(profileBio)profileBio.textContent=profile.bio||"No bio yet.";$("#profileAvatar").innerHTML=profile.photoURL?'<img src="'+esc(profile.photoURL)+'" alt="Profile picture">':avatar("",name,profile.gender);const ownName=$("#myProfileName"),ownUsername=$("#myProfileUsername"),ownBio=$("#myProfileBio"),ownAvatar=$("#myProfileAvatar"),ownCover=$("#myProfileCover");if(ownName)ownName.innerHTML=verifiedName(me.uid,name,profile.verified);if(ownUsername)ownUsername.textContent="@"+(profile.username||"");const ownCountry=$("#myProfileCountry");if(ownCountry)ownCountry.textContent=profile.country?"📍 "+profile.country:"";let ownLocation=$("#myProfileLocation");if(!ownLocation&&ownCountry){ownLocation=document.createElement("p");ownLocation.id="myProfileLocation";ownCountry.insertAdjacentElement("afterend",ownLocation);}if(ownLocation){const city=profile.location||profile.city||"";ownLocation.innerHTML=city?("📍 "+esc(city)+(profile.showLocationPublicly===false?' <span class="private-location-badge">Only you</span>':"")):"";ownLocation.classList.toggle("hidden",!city);}if(ownBio)ownBio.textContent=profile.bio||"No bio yet.";if(ownAvatar)ownAvatar.innerHTML=profile.photoURL?'<img src="'+esc(profile.photoURL)+'" alt="Profile picture">':(profile.gender==="male"?"👨":profile.gender==="female"?"👩":"👤");if(ownCover)ownCover.innerHTML=profile.coverPhotoURL?'<img src="'+esc(profile.coverPhotoURL)+'" alt="Cover photo">':"";$("#displayName").value=profile.displayName||"";$("#bioInput").value=profile.bio||"";updateComposerAvatars();}
+function renderProfile(){const name=profile.displayName||profile.username;const currentUser=$("#currentUser");if(currentUser)currentUser.innerHTML=verifiedName(me.uid,name,profile.verified);const headerAvatar=$("#headerProfileAvatar");if(headerAvatar){const fallbackAvatar=profile.gender==="male"?"👨":profile.gender==="female"?"👩":"👤";headerAvatar.innerHTML=profile.photoURL?'<img src="'+esc(profile.photoURL)+'" alt="My profile">':fallbackAvatar;const headerPhoto=headerAvatar.querySelector("img");if(headerPhoto)headerPhoto.onerror=()=>{headerAvatar.textContent=fallbackAvatar;};}const profileName=$("#profileName");if(profileName)profileName.innerHTML=verifiedName(me.uid,name,profile.verified);const profileBio=$("#profileBio");if(profileBio)profileBio.textContent=profile.bio||"No bio yet.";$("#profileAvatar").innerHTML=profile.photoURL?'<img src="'+esc(profile.photoURL)+'" alt="Profile picture">':avatar("",name,profile.gender);const ownName=$("#myProfileName"),ownUsername=$("#myProfileUsername"),ownBio=$("#myProfileBio"),ownAvatar=$("#myProfileAvatar"),ownCover=$("#myProfileCover");if(ownName)ownName.innerHTML=verifiedName(me.uid,name,profile.verified);if(ownUsername)ownUsername.textContent="@"+(profile.username||"");const ownCountry=$("#myProfileCountry");if(ownCountry)ownCountry.textContent=profile.country?"📍 "+profile.country:"";let ownLocation=$("#myProfileLocation");if(!ownLocation&&ownCountry){ownLocation=document.createElement("p");ownLocation.id="myProfileLocation";ownCountry.insertAdjacentElement("afterend",ownLocation);}if(ownLocation){const city=profile.location||profile.city||"";ownLocation.innerHTML=city?("📍 "+esc(city)+(profile.showLocationPublicly===false?' <span class="private-location-badge">Only you</span>':"")):"";ownLocation.classList.toggle("hidden",!city);}if(ownBio)ownBio.textContent=profile.bio||"No bio yet.";if(ownAvatar)ownAvatar.innerHTML=profile.photoURL?'<img src="'+esc(profile.photoURL)+'" alt="Profile picture">':(profile.gender==="male"?"👨":profile.gender==="female"?"👩":"👤");if(ownCover)ownCover.innerHTML=profile.coverPhotoURL?'<img src="'+esc(profile.coverPhotoURL)+'" alt="Cover photo">':"";$("#displayName").value=profile.displayName||"";$("#bioInput").value=profile.bio||"";updateComposerAvatars();}
 $("#myProfileEdit").onclick=()=>{const settings=document.querySelector("#profileSettingsArea");if(settings){settings.classList.remove("hidden");document.body.classList.add("profile-settings-open");}const tab=document.querySelector('[data-profile-tab="edit"]');if(tab)tab.click();window.scrollTo(0,0);};
 $("#closeProfileSettings").onclick=()=>{const settings=document.querySelector("#profileSettingsArea");if(settings)settings.classList.add("hidden");document.body.classList.remove("profile-settings-open");window.scrollTo(0,0);};$("#myProfileShare").onclick=async()=>{const shareData={title:(profile.displayName||profile.username)+" on Connect Social",text:"Connect with "+(profile.displayName||profile.username)+" on Connect Social.",url:window.location.href};try{if(navigator.share)await navigator.share(shareData);else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(shareData.url);alert("Connect Social link copied.");}else alert("Sharing is not supported in this browser.");}catch(err){if(err.name!=="AbortError")alert("Could not share this profile.");}};
 // Profile settings save is handled by profile-settings.js.
@@ -2091,6 +2089,7 @@ auth.onAuthStateChanged(async u=>{
     show($("#homeView"),authenticated);
     show(mobileNav,authenticated);
     if(headerActions)headerActions.classList.toggle("hidden",!authenticated);
+    if(!authenticated)closeMobileMoreMenu();
     document.body.classList.toggle("authenticated",authenticated);
   };
   if(stopAccountStatus){stopAccountStatus();stopAccountStatus=null;}
