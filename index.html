@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f0f2f5"><title>Connect Social</title>
-<link rel="stylesheet" href="style.css?v=profile-photo-sticky-save-20261230"><link rel="stylesheet" href="channels-coming-soon.css?v=premium-coming-soon-20261223"><link rel="stylesheet" href="refresh.css?v=find-friends-design-20261203"><link rel="stylesheet" href="premium-subscription.css?v=premium-subscription-status-20261201"><link rel="stylesheet" href="premium-subscription-admin.css?v=premium-admin-panel-20261201"><link rel="stylesheet" href="chat-fullscreen.css?v=chat-menu-rebuild-20261223"><link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css?v=profile-tabs-pill-redesign-20261231"><link rel="stylesheet" href="channels-coming-soon.css?v=premium-coming-soon-20261223"><link rel="stylesheet" href="refresh.css?v=find-friends-design-20261203"><link rel="stylesheet" href="premium-subscription.css?v=premium-subscription-status-20261201"><link rel="stylesheet" href="premium-subscription-admin.css?v=premium-admin-panel-20261201"><link rel="stylesheet" href="chat-fullscreen.css?v=chat-menu-rebuild-20261223"><link rel="manifest" href="manifest.json">
 </head>
 <body>
 <div class="app">
@@ -277,16 +277,14 @@
   <div class="profile-settings-head"><div><h2>Profile settings</h2><p class="muted">Manage your profile and account preferences.</p></div></div>
   <div class="profile-settings-layout">
     <nav class="profile-settings-nav" aria-label="Profile settings sections">
-      <button type="button" class="profile-tab active" data-profile-tab="edit">Edit profile</button>
-      <button type="button" class="profile-tab" data-profile-tab="account">Account</button>
-      <button type="button" class="profile-tab" data-profile-tab="privacy">Privacy</button>
-      <button type="button" class="profile-tab" data-profile-tab="preview">Profile preview</button>
+      <button type="button" class="profile-tab active" data-profile-tab="edit"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20c.7-3.5 3.1-5.5 7-5.5s6.3 2 7 5.5"></path></svg><span>Edit profile</span></button>
+      <button type="button" class="profile-tab" data-profile-tab="account"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"></path><path d="m19.4 13.5 1.1.9-1.6 2.8-1.4-.5a7.8 7.8 0 0 1-1.6.9l-.3 1.5h-3.2l-.3-1.5a7.8 7.8 0 0 1-1.6-.9l-1.4.5-1.6-2.8 1.1-.9a7 7 0 0 1 0-1.8l-1.1-.9 1.6-2.8 1.4.5a7.8 7.8 0 0 1 1.6-.9l.3-1.5h3.2l.3 1.5a7.8 7.8 0 0 1 1.6.9l1.4-.5 1.6 2.8-1.1.9a7 7 0 0 1 0 1.8Z"></path></svg><span>Account</span></button>
+      <button type="button" class="profile-tab" data-profile-tab="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 19 6v5c0 4.7-2.8 8-7 10-4.2-2-7-5.3-7-10V6l7-3Z"></path><path d="m9 12 2 2 4-4"></path></svg><span>Privacy</span></button>
+      <button type="button" class="profile-tab" data-profile-tab="preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.3 6.5-9.5 6.5S2.5 12 2.5 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg><span>Preview</span></button>
     </nav>
     <div class="profile-settings-content">
       <section class="card profile-panel" data-profile-panel="edit">
-        <h3>Edit your profile</h3>
-        <p class="muted profile-panel-intro">Choose how people see you on Connect.</p>
-        <div class="profile-cover-composer">
+                <div class="profile-cover-composer">
           <div id="coverPhotoPreview" class="cover-photo-preview">Add a cover photo</div>
           <label class="cover-photo-upload">▧ Change cover photo<input id="coverPhotoInput" type="file" accept="image/*"></label>
           <div class="profile-photo-overlap"><div class="avatar large" id="profileAvatar">?</div></div>
