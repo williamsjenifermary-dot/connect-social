@@ -106,7 +106,7 @@
         if(!snap.empty){const batch=db.batch();snap.docs.forEach(d=>batch.delete(d.ref));await batch.commit();}
       }while(!snap.empty);
       selected.clear();selectionMode=false;
-    }catch(err){alert("Could not delete all notifications: "+err.message);}
+    }catch(err){window.connectToast("Could not delete all notifications: "+err.message);}
   }
   async function markAllRead(){
     if(!me)return;
@@ -116,7 +116,7 @@
         snap=await db.collection("notifications").where("to","==",me.uid).where("read","==",false).limit(400).get();
         if(!snap.empty){const batch=db.batch();snap.docs.forEach(d=>batch.update(d.ref,{read:true}));await batch.commit();}
       }while(!snap.empty);
-    }catch(err){alert("Could not mark notifications as read: "+err.message);}
+    }catch(err){window.connectToast("Could not mark notifications as read: "+err.message);}
   }
   function closeNotificationDetails(){const modal=document.getElementById("notificationDetailModal");if(modal)modal.remove();}
   async function showNotificationDetails(n){
@@ -217,25 +217,25 @@
     close.focus();
   }
   async function openPostNotification(postId){
-    if(!postId){alert("This notification does not contain a post link.");return;}
+    if(!postId){window.connectToast("This notification does not contain a post link.");return;}
     setPage("feed");
     let post=document.getElementById("post-"+postId);
     if(!post){
       const snap=await db.collection("posts").doc(postId).get();
-      if(!snap.exists){alert("This post is no longer available.");return;}
+      if(!snap.exists){window.connectToast("This post is no longer available.");return;}
       const owner=snap.data().uid;
       if(owner&&typeof openPublicProfile==="function")await openPublicProfile(owner);
       post=document.getElementById("post-"+postId);
     }
     if(post)post.scrollIntoView({behavior:"smooth",block:"center"});
-    else alert("The post exists, but it is not currently displayed in the feed.");
+    else window.connectToast("The post exists, but it is not currently displayed in the feed.");
   }
   async function openStoryNotification(storyId){
-    if(!storyId){alert("This notification does not contain a story link.");return;}
+    if(!storyId){window.connectToast("This notification does not contain a story link.");return;}
     const ref=db.collection("stories").doc(storyId),snap=await ref.get();
-    if(!snap.exists){alert("This story is no longer available.");return;}
+    if(!snap.exists){window.connectToast("This story is no longer available.");return;}
     const story=snap.data();
-    if(!story.createdAt||story.createdAt.toMillis()<=Date.now()-24*60*60*1000){alert("This story has expired.");return;}
+    if(!story.createdAt||story.createdAt.toMillis()<=Date.now()-24*60*60*1000){window.connectToast("This story has expired.");return;}
     setPage("feed");
     if(story.uid!==me.uid){
       const viewRef=ref.collection("views").doc(me.uid),viewSnap=await viewRef.get();
@@ -258,7 +258,7 @@
     else if(type==="new_story"||type==="story_view"){await openStoryNotification(storyId);}
     else if(type==="message"&&from){
       if(typeof openFriendChat==="function")await openFriendChat(from);
-      else{setPage("chats");alert("Open the conversation from your Messages list.");}
+      else{setPage("chats");window.connectToast("Open the conversation from your Messages list.");}
     }else if(type==="friend_request"||type==="friend_accepted"||type==="follow"){
       if(from&&typeof openPublicProfile==="function")await openPublicProfile(from);
       else setPage("friends");
@@ -275,12 +275,12 @@
         if(action.dataset.noticeAction==="read")await markOneRead(id);
         else if(action.dataset.noticeAction==="select"){selectionMode=true;selected.add(id);render();}
         else if(action.dataset.noticeAction==="delete"){await db.collection("notifications").doc(id).delete();selected.delete(id);}
-      }catch(err){alert("Notification action failed: "+err.message);}
+      }catch(err){window.connectToast("Notification action failed: "+err.message);}
       return;
     }
     if(e.target.closest("button,input"))return;
     const row=e.target.closest(".notification-item");if(!row)return;
-    try{await openNotification(row);}catch(err){alert("Could not open notification: "+err.message);}
+    try{await openNotification(row);}catch(err){window.connectToast("Could not open notification: "+err.message);}
   };
   host.onchange=e=>{
     const input=e.target.closest("[data-notice-select]");if(!input)return;
@@ -294,7 +294,7 @@
     if(e.target.closest("#notificationDeleteSelected")){
       if(!selected.size)return;
       if(!confirm("Delete the selected notifications?"))return;
-      try{await deleteIds([...selected]);selected.clear();selectionMode=false;render();}catch(err){alert("Could not delete selected notifications: "+err.message);}return;
+      try{await deleteIds([...selected]);selected.clear();selectionMode=false;render();}catch(err){window.connectToast("Could not delete selected notifications: "+err.message);}return;
     }
     if(e.target.closest("#notificationSelectAll")){if(selectionMode&&selected.size===docs.length){selected.clear();}else{selectionMode=true;docs.forEach(d=>selected.add(d.id));}render();return;}
     if(e.target.closest("#notificationDeleteAll")){await deleteAll();return;}
