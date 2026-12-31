@@ -5144,3 +5144,7 @@ body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .mobile-bot
 main{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important;}
 .content{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important;}
 @media(max-width:760px){.topbar .top-actions{gap:10px!important;}.topbar #themeBtn{padding:7px 10px!important;font-size:12px!important;}}
+
+/* Align the More drawer with the right edge of the centered shared navigation on wide screens. */
+.mobile-more-menu{right:max(10px,calc((100vw - 760px)/2 + 10px))!important;}
+@media(max-width:760px){.mobile-more-menu{right:10px!important;}}
