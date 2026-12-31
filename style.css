@@ -5040,3 +5040,6 @@ body:has(#chatsPage:not(.hidden) #chatConversationView:not(.hidden)) .mobile-bot
 
 /* Keep the shared app navigation above the profile editor's scroll layer. */
 #profileSettingsArea{z-index:850!important;padding-bottom:100px!important}
+
+/* Hide scrollbars without disabling scrolling anywhere. */
+*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}html,body{scrollbar-width:none!important;overflow-x:hidden!important}#profileSettingsArea .profile-settings-nav{scrollbar-width:none!important;-ms-overflow-style:none!important}#profileSettingsArea .profile-settings-nav::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}.private-location-badge{display:inline-flex;align-items:center;margin-left:6px;padding:2px 7px;border:1px solid rgba(45,125,255,.35);border-radius:999px;background:rgba(45,125,255,.12);color:#60a5fa;font-size:11px;font-weight:700;vertical-align:middle}
