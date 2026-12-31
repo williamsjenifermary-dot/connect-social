@@ -156,7 +156,7 @@
     try {
       const db = firebase.firestore();
       const snap = await db.collection("users").doc(uid).get();
-      if (!snap.exists) { alert("This profile is no longer available."); return; }
+      if (!snap.exists) { window.connectToast("This profile is no longer available."); return; }
       const p = snap.data();
       const isMe = uid === me.uid;
       const [postsSnap, followersSnap, followingSnap, myFollowSnap, myFriendSnap, outgoingSnap, incomingSnap] = await Promise.all([
@@ -215,7 +215,7 @@
       if (profilePage) profilePage.classList.remove("hidden");
       if (typeof refreshFollowButtons === "function") await refreshFollowButtons($("#publicProfileContent"));
     } catch (err) {
-      alert("Could not load profile: " + err.message);
+      window.connectToast("Could not load profile: " + err.message);
     }
   };
 
@@ -240,7 +240,7 @@
         await openPublicProfile(uid);
       } catch (err) {
         unfriend.disabled = false;
-        alert("Could not unfriend this person: " + err.message);
+        window.connectToast("Could not unfriend this person: " + err.message);
       }
       return;
     }
@@ -260,7 +260,7 @@
         add.textContent = "Request Sent";
       } catch (err) {
         add.disabled = false;
-        alert("Could not send friend request: " + err.message);
+        window.connectToast("Could not send friend request: " + err.message);
       }
       return;
     }
@@ -281,7 +281,7 @@
         await openPublicProfile(request.from);
       } catch (err) {
         accept.disabled = false;
-        alert("Could not accept friend request: " + err.message);
+        window.connectToast("Could not accept friend request: " + err.message);
       }
     }
   });
