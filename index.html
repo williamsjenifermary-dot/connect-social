@@ -7,7 +7,7 @@
 </head>
 <body>
 <div class="app">
-<header class="topbar"><div class="brand" id="topbarBrand">Connect Social<span>•</span></div><div class="top-actions"><button type="button" id="mobileMoreBtn" class="top-more-btn" aria-label="More options" aria-expanded="false">•••</button><div id="headerAccountActions" class="header-account-actions hidden"><button type="button" id="headerNotifications" class="header-icon-btn" aria-label="Notifications" title="Notifications">🔔<i id="headerNotificationDot"></i></button><button type="button" id="headerProfile" class="header-profile-btn" aria-label="My profile" title="My profile"><span id="headerProfileAvatar" class="header-avatar">👤</span></button></div><span id="currentUser" class="user-pill">Guest</span><button id="themeBtn" class="secondary">🌙 Dark</button></div></header>
+<header class="topbar"><div class="brand" id="topbarBrand">Connect Social<span>•</span></div><div class="top-actions"><div id="headerAccountActions" class="header-account-actions hidden"><button type="button" id="headerProfile" class="header-profile-btn" aria-label="My profile" title="My profile"><span id="headerProfileAvatar" class="header-avatar">👤</span></button></div><button id="themeBtn" class="secondary" type="button" aria-label="Switch theme">🌙 Dark</button></div></header>
 <main>
 <section id="authView" class="view auth-view"><div class="card auth-card">
 <div class="auth-brand" id="authBrand">Connect<span>•</span></div>
@@ -440,7 +440,7 @@
     </div>
   </div>
   </div>
-</section></div><div id="bottomNavigationMount"></div><div id="mobileMoreMenu" class="mobile-more-menu hidden"><button data-page="channels">📣 Channels</button><button data-page="notifications">🔔 Notifications <i id="mobileNotificationMenuDot" class="mobile-nav-dot"></i></button><button data-page="reports">⚑ Report Center</button><button data-page="support">? Live Support</button><button id="mobileAdminNav" class="hidden" data-page="admin">🛡️ Admin</button><button data-page="profile">👤 My Profile</button><button data-page="premium">💎 Premium Verification</button><button id="mobileLogoutBtn" type="button">↪ Log out</button></div></section>
+</section></div><div id="bottomNavigationMount"></div><div id="mobileMoreMenu" class="mobile-more-menu hidden" role="menu" aria-label="More options"><button type="button" role="menuitem" data-page="profile">👤 My Profile</button><button type="button" role="menuitem" data-page="premium">💎 Premium Verification</button><button type="button" role="menuitem" data-page="channels">📣 Channels</button><button type="button" role="menuitem" data-page="reports">⚑ Report Center</button><button type="button" role="menuitem" data-page="support">💬 Live Support</button><button id="mobileAdminNav" class="hidden" type="button" role="menuitem" data-page="admin">🛡️ Admin</button><button id="mobileLogoutBtn" type="button" role="menuitem">↪ Log out</button></div></section>
 </main></div>
 <div id="chatMenu" aria-label="Chat options"></div>
 <div id="chatPhotoViewer" class="chat-photo-viewer hidden" role="dialog" aria-modal="true" aria-label="Photo viewer">
